@@ -12,7 +12,7 @@ function fieldHtml(f,v){const id='f-'+f.k,lab=`<label for="${id}">${esc(f.l)}${f
     case'select':inp=`<select id="${id}"${f.ch?` data-ch="${f.ch}"`:''}>`+f.o.map(o=>{const[val,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}"${String(v??'')===String(val)?' selected':''}>${esc(l)}</option>`}).join('')+'</select>';break;
     case'check':return`<div class="fld full"><label class="chk" style="text-transform:none;font:inherit;color:inherit"><input type="checkbox" id="${id}"${(f.off?v===true:v!==false)?' checked':''}> ${esc(f.l)}</label></div>`;
     case'refs':return`<div class="fld full"><span class="lab">${esc(f.l)}</span><div class="refs">`+f.o.map(([val,l])=>`<label class="chk" style="text-transform:none;font:inherit;color:inherit"><input type="checkbox" data-ref="${esc(f.k)}" value="${esc(val)}"${(v||[]).includes(val)?' checked':''}> ${esc(l)}</label>`).join('')+(f.o.length?'':'<small>Ainda não há trabalhadores registados.</small>')+'</div></div>';
-    case'swatch':return`<div class="fld full"><span class="lab">${esc(f.l)}</span><div class="sw">`+CORES.map(c=>`<label><input type="radio" name="${id}" value="${c}"${(v||CORES[0])===c?' checked':''} aria-label="Cor ${c}"><i style="background:${c}"></i></label>`).join('')+'</div></div>';
+    case'swatch':{const cv=CORES.includes(v)?v:CORES[0];return`<div class="fld full"><span class="lab" id="${id}-lab">${esc(f.l)}</span><details class="cor-menu"><summary aria-labelledby="${id}-lab"><i style="background:${cv}"></i><span>${esc(COR_NOMES[cv]||'Cor')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="cor-grelha" role="radiogroup" aria-labelledby="${id}-lab">`+CORES.map(c=>`<label title="${esc(COR_NOMES[c]||c)}"><input type="radio" name="${id}" value="${c}"${cv===c?' checked':''} aria-label="${esc(COR_NOMES[c]||c)}"><i style="background:${c}"></i><span>${esc(COR_NOMES[c]||'')}</span></label>`).join('')+'</div></details></div>';}
     default:inp=`<input id="${id}" type="${f.t||'text'}"${f.t==='number'?' step="any" inputmode="decimal"':''} value="${esc(v)}"${f.ph?` placeholder="${esc(f.ph)}"`:''}>`}
   return`<div class="fld${f.full||f.t==='textarea'?' full':''}">${lab}${inp}${hint}</div>`}
 function readForm(fields,root){const o={};for(const f of fields){if(f.t==='head')continue;
@@ -99,3 +99,9 @@ openForm=function(o){const f=o.fields||[],i=f.findIndex(x=>x.k==='clienteId'&&x.
       ks.forEach(k=>delete v[k]);return save(v)}}));
   const sel=$('#f-clienteId'),liga=()=>{const on=!!sel&&sel.value==='__novo';ks.forEach(k=>{const e=$('#f-'+k);if(e){const w=e.closest('.fld')||e.parentElement;w.style.display=on?'':'none'}})};
   if(sel){sel.addEventListener('change',()=>{liga();if(sel.value==='__novo'){const e=$('#f-novoCliNome');if(e)e.focus()}});liga()}};
+
+// Cor de identificação (obras, equipas): menu fechado com a cor escolhida; abre uma grelha com os nomes.
+const COR_NOMES={'#B08A55':'Bronze','#2563EB':'Azul','#16A34A':'Verde','#EA580C':'Laranja','#7C3AED':'Roxo','#DC2626':'Vermelho','#0891B2':'Azul-petróleo','#6B7280':'Cinzento'};
+document.addEventListener('change',e=>{const r=e.target;if(!r||r.type!=='radio')return;const m=r.closest&&r.closest('.cor-menu');if(!m)return;
+  const sm=m.querySelector('summary');sm.querySelector('i').style.background=r.value;sm.querySelector('span').textContent=COR_NOMES[r.value]||'Cor';m.open=false;sm.focus()});
+document.addEventListener('click',e=>{document.querySelectorAll('.cor-menu[open]').forEach(m=>{if(!m.contains(e.target))m.open=false})});
