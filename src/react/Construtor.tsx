@@ -10,7 +10,7 @@ import { obrasEnc } from "./Estaleiro";
 // Menu acordado para o construtor (e o administrador), 14/12/2026, com os esboços da Beatriz:
 // barra de baixo Hoje · Operações · Equipas · Gestão · Mais; no topo o contexto à esquerda e, à direita,
 // a lua, o balão das mensagens e as iniciais; cada secção tem uma linha de quadrados e o filtro de obra.
-export const novoMenu = (X: any) => !!(X && X.S && !convidado(X) && ["construtor", "admin", "encarregado"].includes(X.perfil) && X.role !== "dono");
+export const novoMenu = (X: any) => !!(X && X.S && !convidado(X) && ["construtor", "admin", "encarregado", "arquiteto", "engenheiro"].includes(X.perfil) && X.role !== "dono");
 
 // Telemóvel (até 820 px): os ecrãs simplificados dos esboços.
 const MQ = "(max-width: 820px)";
@@ -38,8 +38,20 @@ export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boo
   "Desenhos": { q: ["desenhos"], extra: [], filtro: true },
   "Mais": { q: ["contactos"], extra: ["ajuda"], filtro: false },
 };
-export const seccoes = (X: any) => (X && X.perfil === "encarregado" ? SEC_ENC : SECCOES);
-export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : BARRA_SEC);
+// Arquiteto e engenheiro (PDF de 15/12/2026): Hoje · Desenhos · Pedidos · Visitas · Mais. Sem custos da construtora.
+// Desenhos: peças desenhadas, projetos e licenciamento (mapas, fichas técnicas, 3D e IFC entram num pedido à parte).
+// Pedidos: dúvidas da obra e tarefas (as amostras para aprovar chegam com as fichas técnicas). Visitas: agenda, fotos e diário (só leitura).
+const SEC_PROJ = (eng: boolean): Record<string, { q: string[]; extra: string[]; filtro: boolean }> => ({
+  "Desenhos": { q: ["desenhos", "projetos", "licenciamento"], extra: ["documentos"], filtro: true },
+  "Pedidos": { q: ["mensagens", "tarefas"], extra: ["avisos"], filtro: true },
+  "Visitas": { q: ["agenda", "fotos", "diario"], extra: ["obras", "painel", "hoje"], filtro: true },
+  "Cadastro": { q: eng ? [] : ["clientes", "colaboradores"], extra: [], filtro: false },
+  "Conta": { q: eng ? ["ajuda"] : ["definicoes", "ajuda"], extra: ["contactos"], filtro: false },
+});
+export const SEC_ARQ = SEC_PROJ(false);
+export const SEC_ENG = SEC_PROJ(true);
+export const seccoes = (X: any) => (X && X.perfil === "encarregado" ? SEC_ENC : X && X.perfil === "arquiteto" ? SEC_ARQ : X && X.perfil === "engenheiro" ? SEC_ENG : SECCOES);
+export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : X && ["arquiteto", "engenheiro"].includes(X.perfil) ? ["Desenhos", "Pedidos", "Visitas"] : BARRA_SEC);
 // Nomes para quem ainda não tem conta (demonstração), iguais aos dos esboços.
 const NOMES_DEMO: Record<string, string> = { construtor: "Luís Pereira", admin: "Luís Pereira", encarregado: "Rui Martins", pm: "Ana Costa", arquiteto: "Sofia Lopes", engenheiro: "Vítor Santos", cliente: "Dono de obra" };
 export const nomePessoa = (X: any) => String((X.membro && (X.membro.nome || X.membro.email)) || (X.mode !== "cloud" && NOMES_DEMO[X.perfil]) || (X.PERFIS[X.perfil] || {}).nome || "").replace(/@.*/, "");
@@ -50,6 +62,7 @@ const NOME: Record<string, string> = {
   clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreit.", precos: "Preços", despesas: "Despesas",
   definicoes: "Definições", historico: "Histórico", ajuda: "Ajuda",
   ocorrencias: "Ocorrências", materiais: "Materiais", maquinas: "Máquinas", contactos: "Contactos", desenhos: "Desenhos", agenda: "Agenda",
+  projetos: "Projetos", licenciamento: "Licenciam.", mensagens: "Dúvidas", fotos: "Fotos", diario: "Diário", colaboradores: "Colaborad.",
 };
 export const nomeEntrada = (h: string) => NOME[h] || h;
 export const ICONES: Record<string, string> = {
@@ -81,6 +94,15 @@ export const ICONES: Record<string, string> = {
   desenhos: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   "Equipa": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
   "Desenhos": '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  "Pedidos": '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8.5a1.6 1.6 0 1 1 1.6 1.6c-.9.3-1.6.8-1.6 1.7M12 14v.01"/>',
+  "Visitas": '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15.5l2 2 4-4"/>',
+  projetos: '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
+  licenciamento: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
+  mensagens: '<path d="M4 5h16v11H9l-5 4z"/>',
+  fotos: '<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>',
+  diario: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  clientes: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
+  colaboradores: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5.5"/>',
 };
 export const ic = (X: any, h: string) => ICONES[h] || iconDe(X, h);
 const NOVAS = ["documentos", "tesouraria"];
@@ -386,6 +408,19 @@ export function MaisColuna({ X, fechar }: { X: any; fechar: () => void }) {
       </div>
     );
   const gs = ["Cadastro", "Conta"].filter((g) => quadrosDe(X, g).length);
+  if (["arquiteto", "engenheiro"].includes(X.perfil))
+    return (
+      <div className="mais-coluna" role="menu" aria-label="Mais">
+        <a role="menuitem" href="#contactos" className="sm-q" onClick={fechar}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.contactos }} /><span>Contactos</span>
+        </a>
+        {gs.map((g) => (
+          <a key={g} role="menuitem" href={"#" + entradaSecao(g, quadrosDe(X, g))} className="sm-q" onClick={fechar}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES[g] }} /><span>{g}</span>
+          </a>
+        ))}
+      </div>
+    );
   if (X.perfil === "admin") {
     const it: [string, string][] = [["utilizadores", "Utilizadores"], ["plano", "Plano"], ["ia", "Uso da IA"]];
     return (
