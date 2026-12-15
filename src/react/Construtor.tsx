@@ -418,6 +418,9 @@ export function MaisColuna({ X, fechar }: { X: any; fechar: () => void }) {
   if (X.perfil === "encarregado")
     return (
       <div className="mais-coluna" role="menu" aria-label="Mais">
+        <a role="menuitem" href="#agenda" className="sm-q" onClick={fechar}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.agenda }} /><span>Agenda</span>
+        </a>
         <a role="menuitem" href="#contactos" className="sm-q" onClick={fechar}>
           <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.contactos }} /><span>Contactos</span>
         </a>

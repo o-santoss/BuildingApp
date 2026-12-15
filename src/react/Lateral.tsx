@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, useLegacy } from "./bridge";
 import { iconDe, menuDe } from "./NavMenu";
 import NavMenu from "./NavMenu";
@@ -12,10 +12,10 @@ import { obrasEnc } from "./Estaleiro";
 // Uma secção com opções (uma obra, Operações, Equipas, Gestão…) abre ao lado uma coluna estreita com elas.
 // O botão de cima abre e fecha o menu completo à mão.
 const KA = "lpjcdb-menu-aberto";
-let aberto = false;
-try { aberto = localStorage.getItem(KA) === "1"; } catch (e) { /* sem armazenamento */ }
+// Um só menu no computador (15/12/2026): o menu completo antigo deixou de existir; limpa a escolha guardada.
+const aberto = false;
+try { localStorage.removeItem(KA); } catch (e) { /* sem armazenamento */ }
 const subsA = new Set<() => void>();
-const setAberto = (v: boolean) => { aberto = v; try { localStorage.setItem(KA, v ? "1" : "0"); } catch (e) { /* sem armazenamento */ } subsA.forEach((f) => f()); };
 const useAberto = () => useSyncExternalStore((f) => { subsA.add(f); return () => subsA.delete(f); }, () => aberto);
 
 export function railAtivo(X: any) {
@@ -42,7 +42,7 @@ function itens(X: any): Item[] {
   const todos = grupos.flatMap((g) => g[1]);
   const home = todos.includes("resumo") ? "resumo" : todos.includes("hoje") ? "hoje" : todos[0];
   out.push({ k: "hoje", nome: "Hoje", href: "#" + home, icone: ICONES.resumo, on: r === home, badge: novoMenu(X) ? avisosHoje(X).length : 0 });
-  if (todos.includes("agenda") || novoMenu(X)) out.push({ k: "agenda", nome: "Agenda", href: "#agenda", icone: ICONES.agenda, on: r === "agenda" });
+  if (todos.includes("agenda") && !novoMenu(X)) out.push({ k: "agenda", nome: "Agenda", href: "#agenda", icone: ICONES.agenda, on: r === "agenda" });
   if (novoMenu(X)) {
     const s = secaoDe(X);
     barraSec(X).forEach((g) => {
@@ -80,7 +80,20 @@ export default function Lateral() {
   const movel = useMovel();
   const ab = useAberto();
   const [mais, setMais] = useState(false);
+  const maisBt = useRef<HTMLButtonElement>(null);
+  const maisCx = useRef<HTMLDivElement>(null);
   const ativo = railAtivo(X) && !movel;
+  // A coluna do «Mais» abre para baixo a partir do botão; se não couber no ecrã, sobe o necessário
+  // e, se mesmo assim não couber, rola por dentro. Nada fica escondido no fundo do ecrã.
+  useLayoutEffect(() => {
+    if (!mais || !maisBt.current || !maisCx.current) return;
+    const col = maisCx.current.querySelector(".mais-coluna") as HTMLElement | null;
+    if (!col) return;
+    const m = 10, b = maisBt.current.getBoundingClientRect();
+    col.style.maxHeight = window.innerHeight - 2 * m + "px";
+    const h = col.scrollHeight;
+    col.style.top = Math.max(m, Math.min(b.top, window.innerHeight - m - Math.min(h, window.innerHeight - 2 * m))) + "px";
+  }, [mais]);
   useEffect(() => {
     document.body.classList.toggle("rail", ativo && !ab);
     document.body.classList.toggle("rail-aberto", ativo && ab);
@@ -89,19 +102,12 @@ export default function Lateral() {
   useEffect(() => { setMais(false); }, [rota]);
   if (!X || !X.S) return null;
   if (!ativo) return <NavMenu />;
-  const alternar = (
-    <button type="button" className="rail-alt" aria-label={ab ? "Recolher o menu" : "Abrir o menu completo"} aria-expanded={ab} onClick={() => setAberto(!ab)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M9.5 5v14" /></svg>
-    </button>
-  );
-  if (ab) return <>{alternar}<NavMenu /></>;
   const its = itens(X);
   const obras = obrasRail(X);
   const r: string = X.route || "";
   const obAtual = r.startsWith("obra-") ? r.slice(5) : "";
   return (
     <div className="rail-in">
-      {alternar}
       {its.map((i) => (
         <a key={i.k} href={i.href} className={cx("rail-i", i.on && !mais && "on")} aria-current={i.on ? "page" : undefined}>
           <span className="rail-ic">
@@ -111,12 +117,12 @@ export default function Lateral() {
           <span className="rail-n">{i.nome}</span>
         </a>
       ))}
-      <button type="button" className={cx("rail-i", mais && "on")} aria-expanded={mais} aria-haspopup="menu" onClick={() => setMais(!mais)}>
+      <button ref={maisBt} type="button" className={cx("rail-i", mais && "on")} aria-expanded={mais} aria-haspopup="menu" onClick={() => setMais(!mais)}>
         <span className="rail-ic"><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.mais }} /></span>
         <span className="rail-n">Mais</span>
       </button>
       {mais ? (
-        <div className="rail-mais" onClick={(e) => { if ((e.target as Element).closest("a,button")) setTimeout(() => setMais(false), 0); }}>
+        <div className="rail-mais" ref={maisCx} onClick={(e) => { if ((e.target as Element).closest("a,button")) setTimeout(() => setMais(false), 0); }}>
           {novoMenu(X) ? <MaisColuna X={X} fechar={() => setMais(false)} /> : <MaisAntigo X={X} fechar={() => setMais(false)} />}
         </div>
       ) : null}
