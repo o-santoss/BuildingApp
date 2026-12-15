@@ -2,6 +2,14 @@
 
 Este guia é para quem **não programa**. Não precisas de saber Git nem de escrever código: pedes ao Claude em português e ele trata do resto. O Afonso revê tudo antes de entrar na app oficial.
 
+## Quem está no repositório
+
+| Pessoa | Utilizador no GitHub | Papel |
+| --- | --- | --- |
+| Afonso | `o-santoss` | Dono do repositório. Revê e aprova todos os PRs. |
+| Beatriz | `beaunisantos-cmd` | Pede alterações ao Claude. |
+| Luís | `luispjasmins-boop` | Pede alterações ao Claude. |
+
 ## As 4 palavras que vais ouvir
 
 - **Repositório**: a pasta online (no GitHub) onde está o código da app.
@@ -11,8 +19,8 @@ Este guia é para quem **não programa**. Não precisas de saber Git nem de escr
 
 ## Preparar (só uma vez)
 
-1. Cria uma conta em [github.com](https://github.com) (se ainda não tiveres) e manda o teu nome de utilizador ao Afonso.
-2. Vais receber um email do GitHub com um convite para o repositório **buildingapp**. Clica em **Accept invitation**.
+1. Já foste adicionado ao repositório pelo Afonso.
+2. Se ainda não aceitaste, vais encontrar um email do GitHub com um convite para o repositório **buildingapp**. Clica em **Accept invitation**.
 3. Abre [claude.ai/code](https://claude.ai/code) (ou a app do Claude, separador Code) e entra com a tua conta.
 4. Liga o GitHub quando o Claude pedir (botão **Connect GitHub**) e autoriza o acesso ao repositório `o-santoss/buildingapp`.
 

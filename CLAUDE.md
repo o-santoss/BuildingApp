@@ -1,7 +1,7 @@
 # Regras do projeto para o Claude
 
 Este repositório é a app **LPJ Construction Desk** (React + Vite + TypeScript, dados no Supabase).
-Trabalham nele o Afonso (programador, dono do repositório) e duas pessoas que **não são programadoras** e que pedem alterações ao Claude em português. Lê este ficheiro todo antes de mexer em código.
+Trabalham nele o Afonso (`o-santoss`, programador, dono do repositório) e duas pessoas que **não são programadoras** e que pedem alterações ao Claude em português: Beatriz (`beaunisantos-cmd`) e Luís (`luispjasmins-boop`). Lê este ficheiro todo antes de mexer em código.
 
 ## Como falar com quem pede
 
@@ -14,7 +14,7 @@ Trabalham nele o Afonso (programador, dono do repositório) e duas pessoas que *
 
 1. **Nunca** faças commit nem push para o `main`. O `main` está protegido e é o que está publicado.
 2. Começa sempre a partir do `main` mais recente: `git fetch origin main && git checkout -b <ramo> origin/main`.
-   Nome do ramo: `<nome-da-pessoa>/<descricao-curta>`, por exemplo `beatriz/botao-exportar-pdf`.
+   Nome do ramo: `<nome-da-pessoa>/<descricao-curta>`, por exemplo `beatriz/botao-exportar-pdf` ou `luis/nif-na-fatura`.
 3. Faz alterações **pequenas e focadas**: um pedido = um ramo = um PR. Não aproveites para "arrumar" outro código.
 4. Antes de abrir o PR, corre `npm ci` (se ainda não houver `node_modules`) e `npm run build`. **O build tem de passar.**
 5. Abre o pull request para o `main` com o modelo de `.github/pull_request_template.md`, em português simples, e pede revisão a `o-santoss`.
