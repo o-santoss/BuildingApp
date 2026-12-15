@@ -947,3 +947,11 @@ a{color:var(--petroleo)}
   .hc-aprov .hc-bts .btn{white-space:nowrap}
 }
 @media (min-width:821px){.hc-grelha.so-pc{display:grid}}
+
+/* Dono de obra (esboços de 15/12/2026): balão das mensagens no topo e «Mais» em coluna de quadrados */
+.ptop .p-balao{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--texto);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ptop .p-balao svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ptop .p-balao .badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:18px;background:var(--laranja);color:#fff}
+.p-mais-col .sm-q.on svg{stroke:#fff}
+@media (min-width:821px){.p-mais-col{display:none}}
+.ptop .toolbar{flex:1}.ptop .p-balao{margin-left:auto}
