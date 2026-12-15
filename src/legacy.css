@@ -986,3 +986,10 @@ a{color:var(--petroleo)}
 .fx-canvas{width:100%;height:auto;border:1px solid var(--borda);border-radius:10px;touch-action:none;cursor:crosshair;background:#fff}
 .msg-pop-cab .mp-perg{font-weight:700;color:var(--laranja);text-decoration:none;margin-right:8px}
 @media (max-width:520px){.fx-2{grid-template-columns:1fr}.fx-media{grid-template-columns:1fr}}
+/* Dono de obra (esboços de 15/12/2026): balão das mensagens no topo e «Mais» em coluna de quadrados */
+.ptop .p-balao{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--texto);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ptop .p-balao svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ptop .p-balao .badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:18px;background:var(--laranja);color:#fff}
+.p-mais-col .sm-q.on svg{stroke:#fff}
+@media (min-width:821px){.p-mais-col{display:none}}
+.ptop .toolbar{flex:1}.ptop .p-balao{margin-left:auto}
