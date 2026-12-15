@@ -18,7 +18,7 @@ Trabalham nele o Afonso (`o-santoss`, programador, dono do repositório) e duas 
 3. Faz alterações **pequenas e focadas**: um pedido = um ramo = um PR. Não aproveites para "arrumar" outro código.
 4. Antes de abrir o PR, corre `npm ci` (se ainda não houver `node_modules`) e `npm run build`. **O build tem de passar.**
 5. Abre o pull request para o `main` com o modelo de `.github/pull_request_template.md`, em português simples, e pede revisão a `o-santoss`.
-6. Dá à pessoa o link do PR e explica que daqui a 1 ou 2 minutos aparece lá um comentário da Vercel com o link de **pré-visualização**, onde pode experimentar a alteração.
+6. Dá à pessoa o link do PR e explica que daqui a 1 ou 2 minutos aparece lá um comentário do Cloudflare Pages com o link de **pré-visualização**, onde pode experimentar a alteração.
 7. Se o Afonso pedir mudanças no PR, faz commits novos **no mesmo ramo** (sem force-push).
 8. Se o `main` mudou entretanto e há conflitos, junta o `main` ao ramo (`git merge origin/main`), resolve, volta a correr o build e explica à pessoa o que aconteceu.
 9. Só o Afonso faz merge. Nunca faças merge de um PR, nem o aproves.

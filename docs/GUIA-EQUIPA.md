@@ -37,8 +37,8 @@ Este guia é para quem **não programa**. Não precisas de saber Git nem de escr
 ## Ver a alteração antes de entrar na app oficial
 
 1. Abre o link do PR.
-2. Passado 1 ou 2 minutos aparece um comentário da **Vercel** com um link "Preview" (ou "Visit Preview"). Clica.
-3. Acrescenta `?demo` ao fim do endereço para ver a app com dados de exemplo. Exemplo: `https://...vercel.app/?demo`
+2. Passado 1 ou 2 minutos aparece um comentário do **Cloudflare Pages** com um link de pré-visualização ("Branch Preview URL"). Clica.
+3. Acrescenta `?demo` ao fim do endereço para ver a app com dados de exemplo. Exemplo: `https://...pages.dev/?demo`
 4. Se não estiver como querias, volta à **mesma sessão** do Claude e diz o que falta. O link de pré-visualização atualiza sozinho.
 
 A pré-visualização **não** mexe nos dados reais da empresa. Podes experimentar à vontade.

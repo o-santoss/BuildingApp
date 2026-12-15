@@ -4,7 +4,7 @@
 
 ## Como ver
 
-<!-- Que ecrã abrir na pré-visualização da Vercel (link aparece mais abaixo, nos comentários do PR). Lembrete: na pré-visualização usar `?demo` no fim do endereço. -->
+<!-- Que ecrã abrir na pré-visualização do Cloudflare Pages (link aparece mais abaixo, nos comentários do PR). Lembrete: na pré-visualização usar `?demo` no fim do endereço. -->
 
 ## Verificações
 
