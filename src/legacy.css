@@ -1032,3 +1032,9 @@ a{color:var(--petroleo)}
 .sm-filtro select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;font-size:16px}
 .sm-filtro:focus-within{outline:2px solid var(--petroleo,#0E4A5A);outline-offset:2px}
 .col2-in .sm-filtro{padding:0 10px;gap:6px;min-height:44px;border-radius:12px}
+/* Computador: o Mais e as obras ficam encostados ao fundo do menu; o espaço do meio estica */
+@media (min-width:821px){
+  .rail-in{overflow-y:hidden}
+  .rail-espaco{flex:1 1 auto;min-height:4px}
+  .rail-obras{margin-top:6px}
+}

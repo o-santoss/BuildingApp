@@ -418,70 +418,48 @@ const IC_ADM: Record<string, string> = {
 export function abrirConta() {
   setTimeout(() => { const b = document.querySelector(".topo-ic .ti.ini") as HTMLElement | null; if (b) b.click(); }, 30);
 }
-export function MaisColuna({ X, fechar }: { X: any; fechar: () => void }) {
-  if (X.perfil === "encarregado")
-    return (
-      <div className="mais-coluna" role="menu" aria-label="Mais">
-        <a role="menuitem" href="#agenda" className="sm-q" onClick={fechar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.agenda }} /><span>Agenda</span>
-        </a>
-        <a role="menuitem" href="#contactos" className="sm-q" onClick={fechar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.contactos }} /><span>Contactos</span>
-        </a>
-        <button type="button" role="menuitem" className="sm-q" onClick={() => { fechar(); abrirConta(); }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.Conta }} /><span>Conta</span>
-        </button>
-      </div>
-    );
+// As entradas do «Mais» de cada perfil, numa só lista: o telemóvel mostra-as todas na coluna do Mais;
+// o computador põe no próprio menu as que couberem e deixa o resto no Mais (Lateral.tsx).
+export type ItemMais = { k: string; nome: string; icone: string; href?: string; acao?: (X: any) => void };
+export function itensMais(X: any): ItemMais[] {
   const gs = ["Cadastro", "Conta"].filter((g) => quadrosDe(X, g).length);
+  const grupo = (g: string): ItemMais => ({ k: g, nome: g, icone: ICONES[g], href: "#" + entradaSecao(g, quadrosDe(X, g)) });
+  if (X.perfil === "encarregado")
+    return [
+      { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },
+      { k: "contactos", nome: "Contactos", icone: ICONES.contactos, href: "#contactos" },
+      { k: "Conta", nome: "Conta", icone: ICONES.Conta, acao: () => abrirConta() },
+    ];
   if (["arquiteto", "engenheiro"].includes(X.perfil))
-    return (
-      <div className="mais-coluna" role="menu" aria-label="Mais">
-        <a role="menuitem" href="#contactos" className="sm-q" onClick={fechar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.contactos }} /><span>Contactos</span>
-        </a>
-        {["Projeto", ...gs].filter((g) => quadrosDe(X, g).length).map((g) => (
-          <a key={g} role="menuitem" href={"#" + entradaSecao(g, quadrosDe(X, g))} className="sm-q" onClick={fechar}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES[g] }} /><span>{g}</span>
-          </a>
-        ))}
-      </div>
-    );
-  if (X.perfil === "admin") {
-    const it: [string, string][] = [["utilizadores", "Utilizadores"], ["plano", "Plano"], ["ia", "Uso da IA"]];
-    return (
-      <div className="mais-coluna" role="menu" aria-label="Mais">
-        {it.map(([k, nome]) => (
-          <button key={k} type="button" role="menuitem" className="sm-q" onClick={() => { fechar(); irDefinicoes(X, k); }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC_ADM[k] }} /><span>{nome}</span>
-          </button>
-        ))}
-        <a role="menuitem" href={"#" + entradaSecao("Cadastro", quadrosDe(X, "Cadastro"))} className="sm-q" onClick={fechar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.Cadastro }} /><span>Cadastro</span>
-        </a>
-        <a role="menuitem" href="#agenda" className="sm-q" onClick={fechar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.agenda }} /><span>Agenda</span>
-        </a>
-        <button type="button" role="menuitem" className="sm-q" onClick={() => { fechar(); irDefinicoes(X, "permissoes"); }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC_ADM.permissoes }} /><span>Permissões</span>
-        </button>
-        <a role="menuitem" href={"#" + entradaSecao("Conta", quadrosDe(X, "Conta"))} className="sm-q" onClick={fechar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.Conta }} /><span>Conta</span>
-        </a>
-      </div>
-    );
-  }
+    return [{ k: "contactos", nome: "Contactos", icone: ICONES.contactos, href: "#contactos" } as ItemMais]
+      .concat(["Projeto", ...gs].filter((g) => quadrosDe(X, g).length).map(grupo));
+  if (X.perfil === "admin")
+    return [
+      { k: "utilizadores", nome: "Utilizadores", icone: IC_ADM.utilizadores, acao: (Y: any) => irDefinicoes(Y, "utilizadores") },
+      { k: "plano", nome: "Plano", icone: IC_ADM.plano, acao: (Y: any) => irDefinicoes(Y, "plano") },
+      { k: "ia", nome: "Uso da IA", icone: IC_ADM.ia, acao: (Y: any) => irDefinicoes(Y, "ia") },
+      grupo("Cadastro"),
+      { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },
+      { k: "permissoes", nome: "Permissões", icone: IC_ADM.permissoes, acao: (Y: any) => irDefinicoes(Y, "permissoes") },
+      grupo("Conta"),
+    ];
+  return [{ k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" } as ItemMais].concat(gs.map(grupo));
+}
+export function MaisColuna({ X, fechar, so }: { X: any; fechar: () => void; so?: ItemMais[] }) {
+  const its = so || itensMais(X);
   return (
     <div className="mais-coluna" role="menu" aria-label="Mais">
-      <a role="menuitem" href="#agenda" className="sm-q" onClick={fechar}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.agenda }} /><span>Agenda</span>
-      </a>
-      {gs.map((g) => (
-        <a key={g} role="menuitem" href={"#" + entradaSecao(g, quadrosDe(X, g))} className="sm-q" onClick={fechar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES[g] }} />
-          <span>{g}</span>
-        </a>
-      ))}
+      {its.map((i) =>
+        i.href ? (
+          <a key={i.k} role="menuitem" href={i.href} className="sm-q" onClick={fechar}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: i.icone }} /><span>{i.nome}</span>
+          </a>
+        ) : (
+          <button key={i.k} type="button" role="menuitem" className="sm-q" onClick={() => { fechar(); if (i.acao) i.acao(X); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: i.icone }} /><span>{i.nome}</span>
+          </button>
+        ),
+      )}
     </div>
   );
 }

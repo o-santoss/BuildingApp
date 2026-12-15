@@ -3,7 +3,7 @@ import { convidado, cx, L, useLegacy } from "./bridge";
 import { iconDe, menuDe } from "./NavMenu";
 import NavMenu from "./NavMenu";
 import { setFiltroObra, usoObras } from "./filtro";
-import { barraSec, entradaSecao, FiltroObra, ic, ICONES, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, BOTOES_OBRA, useMovel } from "./Construtor";
+import { barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, BOTOES_OBRA, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
 
@@ -82,6 +82,8 @@ export default function Lateral() {
   const [mais, setMais] = useState(false);
   const maisBt = useRef<HTMLButtonElement>(null);
   const maisCx = useRef<HTMLDivElement>(null);
+  const [alt, setAlt] = useState(typeof window !== "undefined" ? window.innerHeight : 800);
+  useEffect(() => { const f = () => setAlt(window.innerHeight); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   const ativo = railAtivo(X) && !movel;
   // A coluna do «Mais» abre para baixo a partir do botão; se não couber no ecrã, sobe o necessário
   // e, se mesmo assim não couber, rola por dentro. Nada fica escondido no fundo do ecrã.
@@ -104,6 +106,14 @@ export default function Lateral() {
   if (!ativo) return <NavMenu />;
   const its = itens(X);
   const obras = obrasRail(X);
+  // Computador (15/12/2026): as obras ficam encostadas ao fundo (2 e o «…»), com o Mais logo por cima.
+  // O espaço que sobra entre as secções e o Mais recebe as entradas do Mais que couberem nesta altura de ecrã;
+  // as outras ficam dentro do Mais (que nunca fica vazio).
+  const extras = novoMenu(X) ? itensMais(X) : [];
+  const ITEM = 60, BLOCO_OBRAS = obras.length ? 180 : 0;
+  const livre = alt - 30 - (its.length + 1) * ITEM - BLOCO_OBRAS;
+  const nMenu = Math.max(0, Math.min(extras.length - 1, Math.floor(livre / ITEM)));
+  const noMenu = extras.slice(0, nMenu), noMais = extras.slice(nMenu);
   const r: string = X.route || "";
   const obAtual = r.startsWith("obra-") ? r.slice(5) : "";
   return (
@@ -117,24 +127,37 @@ export default function Lateral() {
           <span className="rail-n">{i.nome}</span>
         </a>
       ))}
+      {noMenu.map((i) => {
+        const on = !!i.href && (r === i.href.slice(1) || (!!secaoDe(X) && secaoDe(X)!.g === i.k));
+        const corpo = (
+          <>
+            <span className="rail-ic"><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: i.icone }} /></span>
+            <span className="rail-n">{i.nome}</span>
+          </>
+        );
+        return i.href
+          ? <a key={i.k} href={i.href} className={cx("rail-i", on && !mais && "on")} aria-current={on ? "page" : undefined}>{corpo}</a>
+          : <button key={i.k} type="button" className="rail-i" onClick={() => i.acao && i.acao(X)}>{corpo}</button>;
+      })}
+      <span className="rail-espaco" aria-hidden="true" />
       <button ref={maisBt} type="button" className={cx("rail-i", mais && "on")} aria-expanded={mais} aria-haspopup="menu" onClick={() => setMais(!mais)}>
         <span className="rail-ic"><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.mais }} /></span>
         <span className="rail-n">Mais</span>
       </button>
       {mais ? (
         <div className="rail-mais" ref={maisCx} onClick={(e) => { if ((e.target as Element).closest("a,button")) setTimeout(() => setMais(false), 0); }}>
-          {novoMenu(X) ? <MaisColuna X={X} fechar={() => setMais(false)} /> : <MaisAntigo X={X} fechar={() => setMais(false)} />}
+          {novoMenu(X) ? <MaisColuna X={X} so={noMais} fechar={() => setMais(false)} /> : <MaisAntigo X={X} fechar={() => setMais(false)} />}
         </div>
       ) : null}
       {obras.length ? (
         <div className="rail-obras" aria-label="Obras">
           <span className="rail-sep">Obras</span>
-          {obras.slice(0, 3).map((o: any) => (
+          {obras.slice(0, 2).map((o: any) => (
             <a key={o.id} href={"#obra-" + o.id} className={cx("rail-ob", obAtual === o.id && "on")} style={{ background: o.cor || X.CORES[0] }} title={nomeCurtoObra(o)} aria-label={nomeCurtoObra(o)} onClick={() => setFiltroObra(o.id, false)}>
               {iniciaisObra(o)}
             </a>
           ))}
-          {X.can("obras") || obras.length > 3 ? (
+          {X.can("obras") || obras.length > 2 ? (
             <a href="#obras" className={cx("rail-ob rail-ob-mais", r === "obras" && "on")} title="Mais obras" aria-label="Mais obras">
               <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.mais }} />
             </a>
