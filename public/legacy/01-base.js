@@ -83,7 +83,10 @@ const ACLS={enviado:'warn',aprovado:'ok',devolvido:'bad',faturado:'acc'};
 const CERT=['aprovado','faturado'];
 const ORC_ST={rascunho:'Rascunho',aprovado:'Aprovada',substituido:'Substituída'};
 const NATS=['Material','Mão de obra','Equipamento','Subempreitada','Outros'];
-const CORES=['#B08A55','#2563EB','#16A34A','#EA580C','#7C3AED','#DC2626','#0891B2','#6B7280'];
+const CORES=['#B08A55','#2563EB','#16A34A','#EA580C','#7C3AED','#DC2626','#0891B2','#6B7280','#1E3A8A','#0D9488','#4D7C0F','#A16207','#9A3412','#7F1D1D','#DB2777','#1F2937'];
+// Cores já usadas pelas obras em curso (ou propostas) ou pelas equipas ativas; uma obra nova recebe ao acaso uma cor livre.
+function coresUsadas(col){return Object.values(S[col]||{}).filter(r=>r&&!r.arquivada&&r.ativo!==false&&(col!=='obras'||r.estado==='proposta'||ATIVAS.includes(r.estado))).map(r=>r.cor).filter(Boolean)}
+function corLivre(col){const u=coresUsadas(col),l=CORES.filter(c=>!u.includes(c)),p=l.length?l:CORES;return p[Math.floor(Math.random()*p.length)]}
 
 /* ---------- cálculos ---------- */
 function artCusto(a){if(a.comp&&a.comp.length)return sum(a.comp,c=>num(c.qtd)*num(c.custo)*(1+num(c.quebra)/100));return num(a.custo)}
