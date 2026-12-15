@@ -165,7 +165,8 @@ export function FiltroObra({ X }: { X: any }) {
     return (
       <label className="sm-filtro">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" /></svg>
-        <span className="sm-pref">A minha obra:</span>
+        <span className="sm-val"><span className="sm-pref">A minha obra</span><span className="sm-txt">{nomeCurtoObra(atual)}</span></span>
+        <svg className="sm-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
         <select aria-label="A minha obra" value={atual.id} onChange={(e) => setFiltroObra(e.target.value)}>
           {os.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
         </select>
@@ -176,6 +177,9 @@ export function FiltroObra({ X }: { X: any }) {
   return (
     <label className="sm-filtro">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" /></svg>
+      {/* o nome à vista quebra em 2 linhas e acaba em «…»; o seletor do sistema fica por cima, invisível */}
+      <span className="sm-val" title={obras.some((o: any) => o.id === f) ? nomeCurtoObra(X.S.obras[f]) : "Todas as obras"}><span className="sm-txt">{obras.some((o: any) => o.id === f) ? nomeCurtoObra(X.S.obras[f]) : "Todas as obras"}</span></span>
+      <svg className="sm-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       <select aria-label="Obra" value={obras.some((o: any) => o.id === f) ? f : ""} onChange={(e) => setFiltroObra(e.target.value)}>
         <option value="">Todas as obras</option>
         {obras.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}

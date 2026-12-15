@@ -845,7 +845,7 @@ a{color:var(--petroleo)}
   .rail-mais .mais-coluna{position:fixed;left:86px;right:auto;bottom:auto;top:auto;margin-top:-60px;z-index:40}
   .rail-mais{position:relative;width:0;height:0}
   /* segunda coluna: as partes da obra ou as opções da secção */
-  body.com-col2 #col2{display:block;width:160px;flex:none;background:var(--superficie);border-right:1px solid var(--borda);overflow-y:auto}
+  body.com-col2 #col2{display:block;width:190px;flex:none;background:var(--superficie);border-right:1px solid var(--borda);overflow-y:auto}
   .col2-in{display:flex;flex-direction:column;gap:2px;padding:14px 8px;min-height:100%}
   .col2-cab{display:flex;flex-direction:column;padding:4px 8px 10px}
   .col2-cab strong{font-size:14px;color:var(--titulo,var(--texto))}
@@ -1022,3 +1022,13 @@ a{color:var(--petroleo)}
   .rail-mais .sm-q span{display:block;max-width:100%;overflow-wrap:normal;word-break:keep-all}
   .rail-mais .mais-coluna{gap:2px;padding:6px}
 }
+/* Filtro de obra: o nome nunca fica cortado a meio — quebra em 2 linhas e, se ainda for comprido, acaba em «…».
+   O seletor do sistema fica por cima, transparente, para abrir a lista de obras ao tocar em qualquer parte. */
+.sm-filtro{position:relative;min-width:0}
+.sm-filtro .sm-val{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:6px 0}
+.sm-filtro .sm-pref{font-size:11.5px;font-weight:600;color:var(--texto2);margin:0;white-space:normal}
+.sm-filtro .sm-txt{font-weight:600;font-size:14px;line-height:1.25;color:var(--texto);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sm-filtro .sm-seta{width:16px;height:16px;flex:none;stroke-width:2}
+.sm-filtro select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;font-size:16px}
+.sm-filtro:focus-within{outline:2px solid var(--petroleo,#0E4A5A);outline-offset:2px}
+.col2-in .sm-filtro{padding:0 10px;gap:6px;min-height:44px;border-radius:12px}
