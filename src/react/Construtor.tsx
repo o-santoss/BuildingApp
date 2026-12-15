@@ -10,6 +10,7 @@ import { obrasEnc } from "./Estaleiro";
 // Menu acordado para o construtor (e o administrador), 14/12/2026, com os esboços da Beatriz:
 // barra de baixo Hoje · Operações · Equipas · Gestão · Mais; no topo o contexto à esquerda e, à direita,
 // a lua, o balão das mensagens e as iniciais; cada secção tem uma linha de quadrados e o filtro de obra.
+export const novoMenu = (X: any) => !!(X && X.S && !convidado(X) && ["construtor", "admin", "encarregado", "pm"].includes(X.perfil) && X.role !== "dono");
 export const novoMenu = (X: any) => !!(X && X.S && !convidado(X) && ["construtor", "admin", "encarregado", "arquiteto", "engenheiro"].includes(X.perfil) && X.role !== "dono");
 
 // Telemóvel (até 820 px): os ecrãs simplificados dos esboços.
@@ -38,6 +39,17 @@ export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boo
   "Desenhos": { q: ["desenhos"], extra: ["mapas", "fichas", "media3d", "ifc"], filtro: true },
   "Mais": { q: ["contactos"], extra: ["ajuda"], filtro: false },
 };
+// Project manager (PDF de 15/12/2026): igual ao construtor, mas a Gestão passa a «Custos» (resultados das obras,
+// faturas recebidas e faturação), sem tesouraria nem contas com o Estado.
+export const SEC_PM: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
+  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento"], filtro: true },
+  "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
+  "Custos": { q: ["resultados", "faturas", "faturacao"], extra: [], filtro: true },
+  "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros"], extra: [], filtro: false },
+  "Conta": { q: ["ajuda"], extra: [], filtro: false },
+};
+export const seccoes = (X: any) => (X && X.perfil === "encarregado" ? SEC_ENC : X && X.perfil === "pm" ? SEC_PM : SECCOES);
+export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : X && X.perfil === "pm" ? ["Operações", "Equipas", "Custos"] : BARRA_SEC);
 // Arquiteto e engenheiro (PDF de 15/12/2026): Hoje · Desenhos · Pedidos · Visitas · Mais. Sem custos da construtora.
 // Desenhos: peças desenhadas, mapas, fichas técnicas, 3D e vídeos (o engenheiro não tem) e IFC.
 // Pedidos: perguntas, mensagens e tarefas. Visitas: agenda, fotos e diário (só leitura). Projetos e licenciamento no Mais.
@@ -71,6 +83,7 @@ export const ICONES: Record<string, string> = {
   "Operações": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
   "Equipas": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
   "Gestão": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+  "Custos": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   "Cadastro": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   "Conta": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
   agenda: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><circle cx="12" cy="15" r="1.5"/>',
