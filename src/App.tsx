@@ -1,3 +1,4 @@
+import { Fichas, Mapas, Media3D, Modelos, Perguntas } from "./react/DesenhosObra";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { LEGACY_FILES } from "./legacyFiles";
@@ -126,7 +127,7 @@ function ReactScreen() {
   if (L()) limparCompleto(L());
   const host = typeof document !== "undefined" ? document.getElementById("rx-view") : null;
   if (!screen || !host) return null;
-  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} /> };
+  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, mapas: <Mapas />, fichas: <Fichas />, media3d: <Media3D />, ifc: <Modelos />, perguntas: <Perguntas /> };
   return createPortal(ecras[screen], host);
 }
 

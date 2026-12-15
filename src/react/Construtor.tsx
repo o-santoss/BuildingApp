@@ -23,7 +23,7 @@ export function useMovel() {
 
 // Quadrados de cada secção (pela ordem dos esboços) e outros ecrãs que pertencem à secção.
 export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento"], filtro: true },
+  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "mapas", "fichas", "media3d", "ifc", "perguntas"], filtro: true },
   "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Gestão": { q: ["faturacao", "faturas", "tesouraria", "resultados", "estado"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "precos", "despesas"], extra: ["colaboradores"], filtro: false },
@@ -33,17 +33,18 @@ export const BARRA_SEC = ["Operações", "Equipas", "Gestão"];
 // Encarregado (PDF de 15/12/2026): Hoje · Operações (tarefas, ocorrências, materiais) · Equipa (presenças,
 // planeamento, máquinas) · Desenhos · Mais (contactos e conta). Sem dinheiro.
 export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["tarefas", "ocorrencias", "materiais"], extra: ["fotos", "diario", "hoje", "mensagens"], filtro: true },
+  "Operações": { q: ["tarefas", "ocorrencias", "materiais"], extra: ["fotos", "diario", "hoje", "mensagens", "perguntas"], filtro: true },
   "Equipa": { q: ["presencas", "planeamento", "maquinas"], extra: [], filtro: true },
-  "Desenhos": { q: ["desenhos"], extra: [], filtro: true },
+  "Desenhos": { q: ["desenhos"], extra: ["mapas", "fichas", "media3d", "ifc"], filtro: true },
   "Mais": { q: ["contactos"], extra: ["ajuda"], filtro: false },
 };
 // Arquiteto e engenheiro (PDF de 15/12/2026): Hoje · Desenhos · Pedidos · Visitas · Mais. Sem custos da construtora.
-// Desenhos: peças desenhadas, projetos e licenciamento (mapas, fichas técnicas, 3D e IFC entram num pedido à parte).
-// Pedidos: dúvidas da obra e tarefas (as amostras para aprovar chegam com as fichas técnicas). Visitas: agenda, fotos e diário (só leitura).
+// Desenhos: peças desenhadas, mapas, fichas técnicas, 3D e vídeos (o engenheiro não tem) e IFC.
+// Pedidos: perguntas, mensagens e tarefas. Visitas: agenda, fotos e diário (só leitura). Projetos e licenciamento no Mais.
 const SEC_PROJ = (eng: boolean): Record<string, { q: string[]; extra: string[]; filtro: boolean }> => ({
-  "Desenhos": { q: ["desenhos", "projetos", "licenciamento"], extra: ["documentos"], filtro: true },
-  "Pedidos": { q: ["mensagens", "tarefas"], extra: ["avisos"], filtro: true },
+  "Desenhos": { q: eng ? ["desenhos", "mapas", "fichas", "ifc"] : ["desenhos", "mapas", "fichas", "media3d", "ifc"], extra: ["documentos", ...(eng ? ["media3d"] : [])], filtro: true },
+  "Pedidos": { q: ["perguntas", "mensagens", "tarefas"], extra: ["avisos"], filtro: true },
+  "Projeto": { q: ["projetos", "licenciamento"], extra: [], filtro: false },
   "Visitas": { q: ["agenda", "fotos", "diario"], extra: ["obras", "painel", "hoje"], filtro: true },
   "Cadastro": { q: eng ? [] : ["clientes", "colaboradores"], extra: [], filtro: false },
   "Conta": { q: eng ? ["ajuda"] : ["definicoes", "ajuda"], extra: ["contactos"], filtro: false },
@@ -62,7 +63,7 @@ const NOME: Record<string, string> = {
   clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreit.", precos: "Preços", despesas: "Despesas",
   definicoes: "Definições", historico: "Histórico", ajuda: "Ajuda",
   ocorrencias: "Ocorrências", materiais: "Materiais", maquinas: "Máquinas", contactos: "Contactos", desenhos: "Desenhos", agenda: "Agenda",
-  projetos: "Projetos", licenciamento: "Licenciam.", mensagens: "Dúvidas", fotos: "Fotos", diario: "Diário", colaboradores: "Colaborad.",
+  projetos: "Projetos", licenciamento: "Licenciam.", mensagens: "Mensagens", mapas: "Mapas", fichas: "Fichas", media3d: "3D e vídeos", ifc: "IFC", perguntas: "Perguntas", fotos: "Fotos", diario: "Diário", colaboradores: "Colaborad.",
 };
 export const nomeEntrada = (h: string) => NOME[h] || h;
 export const ICONES: Record<string, string> = {
@@ -94,6 +95,12 @@ export const ICONES: Record<string, string> = {
   desenhos: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   "Equipa": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
   "Desenhos": '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  "Projeto": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
+  mapas: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/>',
+  fichas: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h4"/>',
+  media3d: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  ifc: '<path d="M4 7l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4"/><path d="M4 17l8 4 8-4"/>',
+  perguntas: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.7-.8 1.2v.9M12 17h.01"/>',
   "Pedidos": '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8.5a1.6 1.6 0 1 1 1.6 1.6c-.9.3-1.6.8-1.6 1.7M12 14v.01"/>',
   "Visitas": '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15.5l2 2 4-4"/>',
   projetos: '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
@@ -354,6 +361,7 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
         <div className="msg-pop-cab">
           {ob ? <button type="button" className="mp-volta" onClick={() => setAberta(null)} aria-label="Voltar às mensagens">‹</button> : null}
           <h3>{ob ? nomeCurtoObra(ob) + (aberta && aberta.canal === "interno" ? " · equipa" : " · cliente") : "Mensagens"}</h3>
+          {!ob ? <a href="#perguntas" className="mp-perg" onClick={() => { try { sessionStorage.setItem("lpjcdb-nova-pergunta", "1"); } catch (e) { /* */ } fechar(); }}>+ Pergunta</a> : null}
           {!ob ? <a href="#mensagens" onClick={fechar}>Ver todas</a> : null}
           <button type="button" className="mp-x" onClick={fechar} aria-label="Fechar">×</button>
         </div>
@@ -414,7 +422,7 @@ export function MaisColuna({ X, fechar }: { X: any; fechar: () => void }) {
         <a role="menuitem" href="#contactos" className="sm-q" onClick={fechar}>
           <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.contactos }} /><span>Contactos</span>
         </a>
-        {gs.map((g) => (
+        {["Projeto", ...gs].filter((g) => quadrosDe(X, g).length).map((g) => (
           <a key={g} role="menuitem" href={"#" + entradaSecao(g, quadrosDe(X, g))} className="sm-q" onClick={fechar}>
             <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES[g] }} /><span>{g}</span>
           </a>
