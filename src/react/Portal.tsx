@@ -1,3 +1,5 @@
+import { escreverLivro, niveisObra, paraMim, perguntas, quemDecide, useLivro } from "./livro";
+import { CartaoPergunta } from "./DesenhosObra";
 import { useEffect, useRef, useState } from "react";
 import { ModoNoturno } from "./Tema";
 import { ProximasReunioes } from "./Agenda";
@@ -114,12 +116,59 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
 }
 
 /* ---------- Aprovações ---------- */
-function Aprovacoes({ X, ob, T, openItem }: Ctx & { openItem: (t: string, id: string) => void }) {
+// Fichas técnicas que cabe ao dono de obra aprovar (quando a obra o põe em "Quem aprova materiais")
+function FichasDono({ X, ob, lang }: { X: any; ob: any; lang: string }) {
+  const fs = X.list("fichas").filter((f: any) => f.obraId === ob.id && ["proposta", "validada"].includes(f.estado || "proposta") && quemDecide(ob, f) === "cliente");
+  if (!fs.length) return null;
+  const en = lang === "en";
+  const decidir = async (f: any, d: "aprovar" | "rejeitar") => {
+    try {
+      if (X.mode === "cloud") {
+        const r = await X.sb.rpc("decidir_ficha", { p_empresa: X.empId, p_id: f.id, p_decisao: d, p_nota: null });
+        if (r.error) throw r.error;
+        X.S.fichas[f.id] = { ...f, estado: r.data.estado };
+      } else {
+        X.put("fichas", f.id, { ...f, estado: d === "rejeitar" ? "rejeitada" : "aprovada" });
+        await escreverLivro(X, { obra_id: ob.id, tipo: d === "rejeitar" ? "material_rejeitado" : "material_aprovado", ref: f.id, para_papeis: niveisObra(ob), dados: { ficha: f.nome } });
+      }
+      X.render(); X.toast(en ? "Decision recorded." : "Decisão registada.");
+    } catch (e: any) { X.toast((e && e.message) || "Erro"); }
+  };
+  return (
+    <>
+      {fs.map((f: any) => (
+        <div key={f.id} className="card" data-item="ficha"><div className="cb">
+          <Pill t={en ? "Material" : "Material"} cls="warn" />
+          <h3 style={{ margin: "8px 0 2px" }}>{f.nome}</h3>
+          <p className="muted" style={{ margin: "0 0 6px" }}>{[f.marca, f.modelo, f.cor, f.ondeUsada].filter(Boolean).join(" · ")}</p>
+          <div className="pacts">
+            {f.anexo && f.anexo.id ? <button type="button" className="btn big" onClick={() => X.openAnexo(f.anexo)}>{en ? "Data sheet" : "Ficha técnica"}</button> : null}
+            <button type="button" className="btn primary big" onClick={() => decidir(f, "aprovar")}>{en ? "Approve" : "Aprovar"}</button>
+            <button type="button" className="btn big" onClick={() => decidir(f, "rejeitar")}>{en ? "Reject" : "Rejeitar"}</button>
+          </div>
+        </div></div>
+      ))}
+    </>
+  );
+}
+function PerguntasDono({ X, ob, lang }: { X: any; ob: any; lang: string }) {
+  const lv = useLivro(X);
+  const ps = perguntas(lv).filter(({ p, r }) => p.obra_id === ob.id && !r && paraMim(X, p));
+  if (!ps.length) return null;
+  return (
+    <div className="card"><div className="ch"><h3>{lang === "en" ? "Questions for you" : "Perguntas para si"}</h3></div><div className="cb">
+      {ps.map(({ p, r }) => <CartaoPergunta key={p.id} X={X} p={p} r={r} />)}
+    </div></div>
+  );
+}
+function Aprovacoes({ X, ob, lang, T, openItem }: Ctx & { openItem: (t: string, id: string) => void }) {
   const ps = X.pendCli(ob);
-  if (!ps.length) return <Card title={T("aprov")}><div className="cb muted">{T("semAprov")}</div></Card>;
+  const extra = <><PerguntasDono X={X} ob={ob} lang={lang} /><FichasDono X={X} ob={ob} lang={lang} /></>;
+  if (!ps.length) return <><h2 className="ptit">{T("aprov")}</h2>{extra}<Card title={T("aprov")}><div className="cb muted">{T("semAprov")}</div></Card></>;
   return (
     <>
       <h2 className="ptit">{T("aprov")}</h2>
+      {extra}
       {ps.map((x: any) => (
         <div key={x.t + x.id} className="card" data-item={x.t}><div className="cb">
           <div className="toolbar" style={{ justifyContent: "space-between" }}>
@@ -340,10 +389,25 @@ function Desenhos({ X, ob, T }: Ctx) {
   const ds = X.byOb("desenhos", ob).filter((d: any) => d.estado === "aprovado");
   const v = X.seenGet(ob.id);
   const novos = v.des ? ds.filter((d: any) => !v.des.includes(d.id)) : [];
-  if (!ds.length) return <Card title={T("des")}><div className="cb muted">{T("semDes")}</div></Card>;
+  // 3D e vídeos que lhe foram mostrados (com contas reais, a base de dados só devolve esses)
+  const ms = X.byOb("media3d", ob).filter((m: any) => X.mode === "cloud" || (Array.isArray(m.quemVe) && m.quemVe.includes("cliente")));
+  const m3d = ms.length ? (
+    <Card title="3D">
+      <div className="cb pfotos">
+        {ms.map((m: any) => (
+          <button key={m.id} type="button" className="pf" onClick={() => (m.link ? window.open(m.link, "_blank", "noopener") : X.openAnexo(m.anexo))}>
+            {m.anexo && m.anexo.id ? <Thumb X={X} a={m.anexo} alt={m.titulo} h={110} /> : <div className="muted" style={{ height: 110, borderRadius: 5, background: "var(--surface2)", display: "flex", alignItems: "center", justifyContent: "center" }}>{m.tipo === "video" ? "▶" : "3D"}</div>}
+            <span>{m.titulo}</span>
+          </button>
+        ))}
+      </div>
+    </Card>
+  ) : null;
+  if (!ds.length) return <>{m3d}<Card title={T("des")}><div className="cb muted">{T("semDes")}</div></Card></>;
   return (
     <>
       <h2 className="ptit">{T("des")}</h2>
+      {m3d}
       {novos.length ? <div className="note">{T("revNova")}: {novos.map((d: any) => d.numero + " " + T("rev") + " " + (d.revisao || "0")).join(", ")}</div> : null}
       {X.DES_FASES.map(([k]: [string]) => {
         const fs = ds.filter((d: any) => (d.fase || "exe") === k).sort((a: any, b: any) => String(a.numero).localeCompare(String(b.numero), "pt", { numeric: true }));

@@ -1,3 +1,4 @@
+import { DesenhosAbas } from "./DesenhosObra";
 import { useSeguirFiltro } from "./filtro";
 import { useEffect, useMemo, useState } from "react";
 import { L, useLegacy, cx } from "./bridge";
@@ -198,6 +199,7 @@ export default function Desenhos() {
 
   return (
     <div className="wrap desenhos">
+      <DesenhosAbas X={X} />
       <Head eyebrow="Projeto" title="Desenhos">{ed ? <button type="button" className="btn primary" onClick={novo}>+ Novo desenho</button> : null}</Head>
       <div className="kpis">
         <Kpi l="Desenhos" v={String(grupos.length)} s={todos.length + " revisões no total"} cls="hl" />
