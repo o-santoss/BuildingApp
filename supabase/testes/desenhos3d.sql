@@ -4,7 +4,7 @@
 -- As fichas não guardam preços; a aprovação só se faz com decidir_ficha, por quem aprova materiais na obra,
 -- e fica no livro de obra; uma ficha decidida não se altera nem se apaga.
 -- Os 3D e vídeos só os veem os perfis escolhidos em "quemVe" (mais o administrador, o arquiteto e quem carregou).
--- Os ERROR esperados estão marcados com "(deve falhar)": 8 no total.
+-- Os ERROR esperados estão marcados com "(deve falhar)": 11 no total.
 create or replace function pg_temp.como(u text,e text) returns void language plpgsql as $$ begin
  perform set_config('request.jwt.claim.sub',u,false);perform set_config('request.jwt.claims',json_build_object('sub',u,'email',e)::text,false); end $$;
 insert into auth.users values
@@ -75,3 +75,23 @@ update registos set dados=dados||'{"nome":"Outra sanita"}' where id='fi2';
 select 'LUIS tenta apagar a ficha aprovada (deve falhar)' t;
 delete from registos where id='fi2';
 select 'LUIS vê o vídeo do engenheiro (é administrador) (m1,m2,m3)' t,string_agg(id,',' order by id) from registos where colecao='media3d';
+
+-- Correções depois da revisão (15/12/2026): mais 4 erros esperados (12 no total)
+insert into projeto_membros(empresa_id,ref,user_id,papel,interno) values (:'empresa','ob2','44444444-4444-4444-4444-444444444444','encarregado',true);
+insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','fichas','fA','ob2','{"obraId":"ob2","nome":"Torneira","estado":"proposta"}');
+select pg_temp.como('d1000000-0000-0000-0000-000000000001','arq@fora.pt');
+select 'ARQ valida a torneira (validada)' t,public.decidir_ficha(:'empresa','fA','aprovar')->>'estado' as estado;
+select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
+select 'LUIS tenta mudar a ficha já validada (deve falhar)' t;
+update registos set dados=dados||'{"nome":"Outra torneira"}' where id='fA';
+update registos set dados=dados||'{"aprovaMateriais":["arquiteto"]}' where colecao='obras' and id='ob2';
+select pg_temp.como('44444444-4444-4444-4444-444444444444','enc@exemplo.pt');
+select 'ENC tenta aprovar a ficha validada depois de a obra passar a 1 nível (deve falhar)' t;
+select public.decidir_ficha(:'empresa','fA','aprovar');
+select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
+update registos set dados=dados||'{"aprovaMateriais":["admin"]}' where colecao='obras' and id='ob1';
+insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','fichas','fB','ob1','{"obraId":"ob1","nome":"Tinta","estado":"proposta"}');
+select 'LUIS põe-se como quem aprova e tenta aprovar a sua ficha (deve falhar)' t;
+select public.decidir_ficha(:'empresa','fB','aprovar');
+select 'LUIS tenta pôr preço num mapa (deve falhar)' t;
+insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','mapas','mp1','ob1','{"obraId":"ob1","codigo":"V1","preco":250}');
