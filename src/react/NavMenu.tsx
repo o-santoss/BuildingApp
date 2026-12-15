@@ -77,7 +77,7 @@ export function menuDe(X: any) {
     return !!i && (i[1] === "*" || i[1].split("|").some((a) => X.can(a)));
   };
   let grupos: Grupo[];
-  const menu = X.perfil && MENUS[X.perfil];
+  const menu: Grupo[] | undefined = X.perfil ? MENUS[X.perfil] : undefined;
   const CONV = ["resumo", "obras", "projetos", "licenciamento", "tarefas", "agenda", "desenhos", "aprovacoes", "mensagens", ...(X.perfil === "encarregado" ? ["hoje", "fotos", "diario"] : [])];
   if (convidado(X)) grupos = [["Os meus projetos", CONV.filter((h) => !(X.perfil === "encarregado" && h === "resumo") && pode(h))], ["Conta", ["ajuda"]]];
   else if (menu) grupos = menu.map(([g, hs]) => [g, hs.filter((h) => pode(h) && (EXTRA[h] || !X.navOn || X.navOn(h)))] as Grupo);

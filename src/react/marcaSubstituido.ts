@@ -23,7 +23,7 @@ export async function marcarSubstituido(blob: Blob, info: { numero: string; revi
       pg.drawRectangle({ x: 0, y: height - t2 * 2.4, width, height: t2 * 2.4, color: rgb(0.8, 0.1, 0.1), opacity: 0.9 });
       pg.drawText(faixa, { x: t2, y: height - t2 * 1.6, size: t2, font: f, color: rgb(1, 1, 1), maxWidth: width - 2 * t2 });
     }
-    return new Blob([await pdf.save()], { type: "application/pdf" });
+    return new Blob([(await pdf.save()) as BlobPart], { type: "application/pdf" });
   }
   if (tipo.startsWith("image/")) {
     const url = URL.createObjectURL(blob);
