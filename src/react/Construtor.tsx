@@ -41,7 +41,7 @@ export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boo
 // Project manager (PDF de 15/12/2026): igual ao construtor, mas a Gestão passa a «Custos» (resultados das obras,
 // faturas recebidas e faturação), sem tesouraria nem contas com o Estado.
 export const SEC_PM: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "mapas", "fichas", "media3d", "ifc", "perguntas"], filtro: true },
+  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento"], filtro: true },
   "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Custos": { q: ["resultados", "faturas", "faturacao"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros"], extra: [], filtro: false },
