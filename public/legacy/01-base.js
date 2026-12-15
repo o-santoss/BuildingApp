@@ -19,7 +19,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=v=>v===''||v==null;
 
 /* ---------- dados ---------- */
-const COLS=['config','clientes','fornecedores','subempreiteiros','trabalhadores','equipas','recursos','artigostipo','obras','orcamentos','autos','custos','tma','planos','presencas','parcelas','comissoes','projetos','fases','partes','colaboradores','despesas','docs','fotos','desenhos','atas','etapas','prazos','documentos','pedidos','propostas','escolhas','mensagens','diario','tarefas','taxas','vistos','aprovacoes','historico','equipamentos','equipcustos','equiphoras','reunioes','ocorrencias','materiais'];
+const COLS=['config','clientes','fornecedores','subempreiteiros','trabalhadores','equipas','recursos','artigostipo','obras','orcamentos','autos','custos','tma','planos','presencas','parcelas','comissoes','projetos','fases','partes','colaboradores','despesas','docs','fotos','desenhos','atas','etapas','prazos','documentos','pedidos','propostas','escolhas','mensagens','diario','tarefas','taxas','vistos','aprovacoes','historico','equipamentos','equipcustos','equiphoras','reunioes','ocorrencias','materiais','fichas','mapas','media3d','modelos'];
 const S={};COLS.forEach(c=>S[c]={});
 const ui={q:{},inativos:{},tab:{},estado:'todas',precosTab:'recursos',orcSel:{},portalCliente:'',nat:'',presTab:'dia',presData:'',presObra:'',semana:'',mapa:null,mapaObra:'',mapaEq:'',fatF:'abertas',fatObra:'',histObra:'',portalLang:'',avisoDias:0};
 let db=null,dl=null,assetsCap=null,mode='loading',syncErr='',slow=false,role='prop',route='painel',rt=null,chain=Promise.resolve();

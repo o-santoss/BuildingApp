@@ -253,7 +253,7 @@ $$;
 create or replace function public.pode_ler(e uuid, c text) returns boolean
 language sql stable security definer set search_path = public as $$
   select public.eh_membro(e) and (not public.eh_encarregado(e)
-    or c in ('config','obras','planos','presencas','equipas','fotos','diario','desenhos','tarefas','vistos','equipamentos','equiphoras','reunioes','ocorrencias','materiais'))
+    or c in ('config','obras','planos','presencas','equipas','fotos','diario','desenhos','tarefas','vistos','equipamentos','equiphoras','reunioes','ocorrencias','materiais','fichas','mapas','media3d','modelos'))
 $$;
 -- Toda a gente da empresa, exceto o administrador, fica limitada aos projetos (obras e projetos de arquitetura) em que está.
 create or replace function public.restrito(e uuid) returns boolean
@@ -303,18 +303,18 @@ $$;
 -- O que cada papel vê e escreve por omissão num projeto onde é convidado (o responsável pode mudar em cada projeto).
 create or replace function public.padrao_ver(p text) returns text[] language sql immutable as $$
   select case p
-    when 'cliente' then array['obras','projetos','autos','aprovacoes','parcelas','fotos','desenhos','documentos','docs','atas','etapas','mensagens','propostas','pedidos','escolhas','reunioes']
-    when 'fiscalizacao' then array['obras','projetos','desenhos','vistos','tarefas','diario','fotos','atas','etapas','prazos','documentos','docs','mensagens','planos','autos','aprovacoes','reunioes','ocorrencias']
-    when 'encarregado' then array['obras','planos','presencas','fotos','diario','desenhos','tarefas','vistos','reunioes','ocorrencias','materiais']
-    else array['obras','projetos','desenhos','vistos','tarefas','diario','fotos','atas','etapas','prazos','documentos','docs','mensagens','planos','reunioes','ocorrencias','materiais']
+    when 'cliente' then array['obras','projetos','autos','aprovacoes','parcelas','fotos','desenhos','documentos','docs','atas','etapas','mensagens','propostas','pedidos','escolhas','reunioes','fichas','media3d']
+    when 'fiscalizacao' then array['obras','projetos','desenhos','vistos','tarefas','diario','fotos','atas','etapas','prazos','documentos','docs','mensagens','planos','autos','aprovacoes','reunioes','ocorrencias','fichas','mapas','media3d','modelos']
+    when 'encarregado' then array['obras','planos','presencas','fotos','diario','desenhos','tarefas','vistos','reunioes','ocorrencias','materiais','fichas','mapas','media3d','modelos']
+    else array['obras','projetos','desenhos','vistos','tarefas','diario','fotos','atas','etapas','prazos','documentos','docs','mensagens','planos','reunioes','ocorrencias','materiais','fichas','mapas','media3d','modelos']
   end
 $$;
 create or replace function public.padrao_escrever(p text) returns text[] language sql immutable as $$
   select case p
     when 'cliente' then array['aprovacoes','mensagens','escolhas']
-    when 'fiscalizacao' then array['desenhos','vistos','tarefas','diario','fotos','atas','documentos','docs','mensagens','aprovacoes','reunioes','ocorrencias']
+    when 'fiscalizacao' then array['desenhos','vistos','tarefas','diario','fotos','atas','documentos','docs','mensagens','aprovacoes','reunioes','ocorrencias','fichas']
     when 'encarregado' then array['fotos','diario','tarefas','vistos','reunioes','ocorrencias','materiais']
-    else array['desenhos','vistos','tarefas','diario','fotos','atas','documentos','docs','mensagens','reunioes']
+    else array['desenhos','vistos','tarefas','diario','fotos','atas','documentos','docs','mensagens','reunioes','fichas','mapas','media3d','modelos']
   end
 $$;
 -- Este convidado pode editar (escrever mais do que o "visto" nos desenhos)?
@@ -1091,9 +1091,23 @@ $$;
 create or replace function public.desenho_em_vigor(d jsonb) returns boolean language sql immutable set search_path = public as $$
   select coalesce(d ->> 'estado', '') in ('', 'aprovado')
 $$;
+-- 3D e vídeos (media3d): quem carrega escolhe os perfis que veem (dados.quemVe, ex.: ["cliente","construtor"]).
+-- Veem sempre: o administrador, os arquitetos (da empresa ou convidados no projeto), o responsável do projeto e quem carregou.
+create or replace function public.media_visivel(e uuid, ob text, d jsonb) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.eh_admin(e)
+    or coalesce(d ->> 'autorId', '') = coalesce(auth.uid()::text, '-')
+    or exists (select 1 from membros m where m.empresa_id = e and m.user_id = auth.uid() and m.ativo
+               and (m.perfil = 'arquiteto' or m.perfil in (select jsonb_array_elements_text(case when jsonb_typeof(d -> 'quemVe') = 'array' then d -> 'quemVe' else '[]'::jsonb end))))
+    or exists (select 1 from projeto_membros p where p.empresa_id = e and p.ref = ob and p.user_id = auth.uid()
+               and (p.papel in ('responsavel', 'arquiteto') or p.papel in (select jsonb_array_elements_text(case when jsonb_typeof(d -> 'quemVe') = 'array' then d -> 'quemVe' else '[]'::jsonb end))))
+$$;
 create or replace function public.desenho_visivel(e uuid, c text, ob text, d jsonb) returns boolean
 language sql stable security definer set search_path = public as $$
-  select c <> 'desenhos' or public.desenho_em_vigor(d) or public.ve_revisoes(e, ob)
+  select case c
+    when 'desenhos' then public.desenho_em_vigor(d) or public.ve_revisoes(e, ob)
+    when 'media3d' then public.media_visivel(e, ob, d)
+    else true end
 $$;
 drop policy if exists registos_ler on public.registos;
 create policy registos_ler on public.registos for select to authenticated
@@ -1115,7 +1129,11 @@ begin
   if public.eh_admin(e) or p_dono = auth.uid() then return true; end if;
   return exists (select 1 from registos r where r.empresa_id = e and public.pode_ler_reg(e, r.colecao, r.obra_id)
                  and public.desenho_visivel(e, r.colecao, r.obra_id, r.dados)
-                 and position(('"' || p_nome || '"') in r.dados::text) > 0);
+                 and position(('"' || p_nome || '"') in r.dados::text) > 0)
+      -- a captura de uma pergunta vê-se por quem pode ler a pergunta no livro de obra
+      or (to_regclass('public.livro_obra') is not null and exists (select 1 from livro_obra l where l.empresa_id = e
+                 and public.livro_pode_ler(l.empresa_id, l.obra_id, l.tipo, l.quem, l.para, l.para_papeis, l.dados)
+                 and position(('"' || p_nome || '"') in l.dados::text) > 0));
 end $$;
 -- uma revisão aprovada ou substituída não se apaga nem se reescreve: só pode passar de aprovada a substituída
 create or replace function public.revisoes_guardar() returns trigger
@@ -1284,3 +1302,120 @@ end $$;
 drop trigger if exists materiais_sem_valores on registos;
 create trigger materiais_sem_valores before insert or update on registos
   for each row when (new.colecao = 'materiais') execute function public.materiais_sem_valores();
+
+-- ---------- desenhos, fichas técnicas, 3D e IFC (arquiteto e engenheiro, 15/12/2026) ----------
+-- Coleções novas em "registos":
+--   fichas   fichas técnicas propostas para a obra (estado: proposta, validada, aprovada, rejeitada). Sem valores.
+--   mapas    linhas dos mapas (vãos, paredes, pavimentos, revestimentos, sanitários, estrutura), com ID e ficha.
+--   media3d  renders, vídeos e 360°; dados.quemVe diz que perfis veem (ver media_visivel).
+--   modelos  modelos IFC e o link de partilha do BIMx.
+-- Quem aprova materiais numa obra fica no registo da obra: dados.aprovaMateriais = ["arquiteto"] (um nível)
+-- ou ["arquiteto","cliente"] (dois níveis: o primeiro valida, o segundo aprova). Sem nada, aprova o arquiteto.
+-- As perguntas e as decisões sobre materiais ficam no livro de obra (livro_obra), que não se altera nem se apaga.
+
+-- quem carrega um 3D ou vídeo fica sempre a vê-lo (o servidor escreve dados.autorId)
+create or replace function public.media_autor() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' then new.dados := new.dados || jsonb_build_object('autorId', auth.uid()::text);
+    else new.dados := new.dados || jsonb_build_object('autorId', coalesce(old.dados -> 'autorId', to_jsonb(auth.uid()::text))); end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists media_autor on registos;
+create trigger media_autor before insert or update on registos
+  for each row when (new.colecao = 'media3d') execute function public.media_autor();
+
+-- as fichas técnicas não guardam preços (o encarregado e o dono de obra também as veem)
+create or replace function public.fichas_sem_valores() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.dados ?| array['preco','precoUnit','valor','custo','total','iva','desconto'] then
+    raise exception 'As fichas técnicas não guardam valores: o preço fica na proposta ou no custo da obra.';
+  end if;
+  -- a decisão (validada, aprovada, rejeitada) só se faz com decidir_ficha, que a escreve no livro de obra
+  if coalesce(current_setting('lpj.ficha_decisao', true), '') <> '1' then
+    if coalesce(new.dados ->> 'estado', 'proposta') <> 'proposta'
+       and (tg_op = 'INSERT' or coalesce(new.dados ->> 'estado', '') is distinct from coalesce(old.dados ->> 'estado', '')) then
+      raise exception 'A aprovação de uma ficha técnica faz-se pelo botão Aprovar, por quem aprova materiais nesta obra.';
+    end if;
+    -- uma ficha já decidida não se altera: propõe-se outra
+    if tg_op = 'UPDATE' and coalesce(old.dados ->> 'estado', 'proposta') in ('aprovada', 'rejeitada') and new.dados is distinct from old.dados then
+      raise exception 'Uma ficha técnica aprovada ou rejeitada não se altera: proponha uma ficha nova.';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists fichas_sem_valores on registos;
+create trigger fichas_sem_valores before insert or update on registos
+  for each row when (new.colecao = 'fichas') execute function public.fichas_sem_valores();
+create or replace function public.fichas_nao_apagar() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(current_setting('lpj.anonimizar', true), '') = '1' then return old; end if;
+  if not exists (select 1 from empresas where id = old.empresa_id) then return old; end if;
+  if coalesce(old.dados ->> 'estado', 'proposta') <> 'proposta' then
+    raise exception 'Uma ficha técnica validada, aprovada ou rejeitada não se apaga: fica no histórico da obra.';
+  end if;
+  return old;
+end $$;
+drop trigger if exists fichas_nao_apagar on registos;
+create trigger fichas_nao_apagar before delete on registos
+  for each row when (old.colecao = 'fichas') execute function public.fichas_nao_apagar();
+
+-- papéis da pessoa nesta obra (perfil na empresa, se estiver na obra, e papéis como convidada)
+create or replace function public.papeis_na_obra(e uuid, ob text) returns text[]
+language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(distinct x), '{}') from (
+    select m.perfil as x from membros m where m.empresa_id = e and m.user_id = auth.uid() and m.ativo and public.na_obra(e, ob)
+    union select p.papel from projeto_membros p where p.empresa_id = e and p.ref = ob and p.user_id = auth.uid()
+  ) t where x is not null
+$$;
+-- Decidir uma ficha técnica: valida (1.º de 2 níveis), aprova ou rejeita. Fica no livro de obra.
+create or replace function public.decidir_ficha(p_empresa uuid, p_id text, p_decisao text, p_nota text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r registos; niveis text[]; meus text[]; est text; novo text; tipo text;
+begin
+  if p_decisao not in ('aprovar', 'rejeitar') then raise exception 'Decisão desconhecida.'; end if;
+  select * into r from registos where empresa_id = p_empresa and colecao = 'fichas' and id = p_id;
+  if not found or not public.pode_ler_reg(p_empresa, 'fichas', r.obra_id) then raise exception 'Ficha técnica não encontrada.'; end if;
+  select coalesce(array(select jsonb_array_elements_text(o.dados -> 'aprovaMateriais')), '{}') into niveis
+    from registos o where o.empresa_id = p_empresa and o.colecao = 'obras' and o.id = r.obra_id;
+  if coalesce(array_length(niveis, 1), 0) = 0 then niveis := array['arquiteto']; end if;
+  est := coalesce(r.dados ->> 'estado', 'proposta');
+  if est not in ('proposta', 'validada') then raise exception 'Esta ficha técnica já foi decidida.'; end if;
+  meus := public.papeis_na_obra(p_empresa, r.obra_id);
+  -- nível a decidir: o 1.º enquanto está proposta; o 2.º depois de validada
+  if not (niveis[case when est = 'validada' then 2 else 1 end] = any(meus)) then
+    raise exception 'Nesta obra, esta decisão cabe a: %.', niveis[case when est = 'validada' then 2 else 1 end];
+  end if;
+  if p_decisao = 'rejeitar' then novo := 'rejeitada'; tipo := 'material_rejeitado';
+  elsif est = 'proposta' and array_length(niveis, 1) > 1 then novo := 'validada'; tipo := 'material_validado';
+  else novo := 'aprovada'; tipo := 'material_aprovado'; end if;
+  perform set_config('lpj.ficha_decisao', '1', true);
+  update registos set dados = dados || jsonb_build_object('estado', novo, 'decididoEm', now()) where empresa_id = p_empresa and colecao = 'fichas' and id = p_id;
+  perform set_config('lpj.ficha_decisao', '', true);
+  insert into livro_obra (empresa_id, obra_id, tipo, ref, texto, para_papeis, dados)
+    values (p_empresa, r.obra_id, tipo, p_id, nullif(trim(coalesce(p_nota, '')), ''), niveis, jsonb_build_object('ficha', r.dados ->> 'nome', 'niveis', niveis));
+  return jsonb_build_object('estado', novo);
+end $$;
+-- quem propõe uma ficha deixa a proposta no livro de obra (para quem aprova a ver)
+create or replace function public.fichas_livro() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare niveis text[];
+begin
+  if tg_op <> 'INSERT' then return new; end if;
+  select coalesce(array(select jsonb_array_elements_text(o.dados -> 'aprovaMateriais')), '{}') into niveis
+    from registos o where o.empresa_id = new.empresa_id and o.colecao = 'obras' and o.id = new.obra_id;
+  if coalesce(array_length(niveis, 1), 0) = 0 then niveis := array['arquiteto']; end if;
+  insert into livro_obra (empresa_id, obra_id, tipo, ref, texto, para_papeis, dados)
+    values (new.empresa_id, new.obra_id, 'material_proposta', new.id, new.dados ->> 'nome', niveis, jsonb_build_object('ficha', new.dados ->> 'nome'));
+  return new;
+end $$;
+drop trigger if exists fichas_livro on registos;
+create trigger fichas_livro after insert on registos
+  for each row when (new.colecao = 'fichas') execute function public.fichas_livro();
+
+revoke execute on function public.media_autor(), public.fichas_sem_valores(), public.fichas_nao_apagar(), public.fichas_livro() from authenticated;
+grant execute on function public.decidir_ficha(uuid, text, text, text), public.papeis_na_obra(uuid, text), public.media_visivel(uuid, text, jsonb) to authenticated;

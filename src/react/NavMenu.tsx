@@ -51,6 +51,7 @@ const MENUS: Record<string, Grupo[]> = {
 // Entradas que não estão no menu antigo.
 const EXTRA: Record<string, [string, string]> = {
   resumo: ["Hoje", "*"], agenda: ["Agenda", "*"], equipas: ["Equipas", "pres"], documentos: ["Documentos", "obras"], tesouraria: ["Tesouraria", "custos"], equipamentos: ["Equipamentos", "obras"], hoje: ["Obra do dia", "pres"], ocorrencias: ["Ocorrências", "pres|obras"], materiais: ["Materiais", "pres|obras"], maquinas: ["Máquinas", "pres"], contactos: ["Contactos", "pres|obras"], fotos: ["Fotos", "pres"], diario: ["Diário", "pres"], tarefas: ["Tarefas", "*"], desenhos: ["Desenhos", "obras|proj"],
+  mapas: ["Mapas", "obras|proj"], fichas: ["Fichas técnicas", "obras|proj"], media3d: ["3D e vídeos", "obras|proj"], ifc: ["IFC", "obras|proj"], perguntas: ["Perguntas", "*"],
 };
 const ICON_EXTRA: Record<string, string> = {
   desenhos: '<path d="M4 20h16"/><path d="M6 16l8-8 3 3-8 8H6z"/><path d="M13 7l3-3 3 3-3 3"/>',
