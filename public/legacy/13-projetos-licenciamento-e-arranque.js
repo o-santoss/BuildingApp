@@ -114,7 +114,7 @@ function parteForm(fid,id){const f=S.fases[fid]||S.fases[(S.partes[id]||{}).fase
 
 function obraDoProjeto(pid){const p=S.projetos[pid],C=cfg();
   openForm({title:'Criar obra a partir do projeto',values:{codigo:'',designacao:p.nome},intro:'A obra fica com o cliente e o local do projeto, no estado Proposta, e ligada a este projeto.',fields:[{k:'codigo',l:'Código da obra',req:1,hint:'Referência interna, ex.: OB-2027-001'},{k:'designacao',l:'Designação',req:1,full:1}],
-    onSave:v=>{const id=uid();put('obras',id,{id,codigo:v.codigo,designacao:v.designacao,clienteId:p.clienteId||'',morada:p.morada||'',localidade:p.localidade||'',estado:'proposta',cor:CORES[0],retencao:C.retencao,ivaAutos:C.iva,garantia:C.garantia});put('projetos',p.id,Object.assign({},p,{obraId:id}));toast('Obra criada e ligada ao projeto.')}})}
+    onSave:v=>{const id=uid();put('obras',id,{id,codigo:v.codigo,designacao:v.designacao,clienteId:p.clienteId||'',morada:p.morada||'',localidade:p.localidade||'',estado:'proposta',cor:corLivre('obras'),retencao:C.retencao,ivaAutos:C.iva,garantia:C.garantia});put('projetos',p.id,Object.assign({},p,{obraId:id}));toast('Obra criada e ligada ao projeto.')}})}
 
 function projSheets(){const ps=list('projetos').sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt')),cs=ps.map(p=>[p,projCalc(p)]);
   const fs=[];ps.forEach(p=>projFases(p).forEach(f=>fs.push([p,f])));const pt=list('partes').filter(x=>S.projetos[x.projetoId]);
