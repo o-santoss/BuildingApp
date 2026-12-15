@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ModoNoturno } from "./Tema";
 import { ProximasReunioes } from "./Agenda";
 import Conversa from "./Conversa";
 import { L, useLegacy, cx } from "./bridge";
@@ -62,13 +61,6 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
   const av = Math.min(100, Math.max(0, X.blank(ob.avancoFisico) ? c.avanco : X.num(ob.avancoFisico)));
   return (
     <>
-      <div className="card"><div className="cb">
-        <div className="eyebrow">{ob.codigo}</div>
-        <h2 style={{ margin: "2px 0 6px" }}>{X.txL(ob, "designacao", lang)}</h2>
-        <Pill t={lang === "en" ? X.ESTADOS_EN[ob.estado] : X.ESTADOS[ob.estado]} cls={X.ECLS[ob.estado] || ""} />
-        <div className="bar" style={{ marginTop: 10, height: 10 }}><i style={{ width: av.toFixed(0) + "%" }} /></div>
-        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{X.nf(av, 0)} % {T("avanco")}</div>
-      </div></div>
       {pend.length ? (
         <div className="card pdec"><div className="cb">
           <h3 style={{ margin: "0 0 4px" }}>{T("decisao")}</h3>
@@ -80,15 +72,7 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
       {visto.conclusao && ob.conclusao && visto.conclusao !== ob.conclusao ? (
         <div className="note">{T("prazoMudou")}: {X.fdate(ob.conclusao)} ({T("antes")} {X.fdate(visto.conclusao)}).</div>
       ) : null}
-      <div className="pcols">
-        <Card title={T("proxEtapa")}><div className="cb">
-          {prox ? <><strong>{prox.nome}</strong><div className="muted">{X.fdate(prox.inicio)}{prox.fim ? " – " + X.fdate(prox.fim) : ""}</div></> : <span className="muted">{T("nada")}</span>}
-          <div style={{ marginTop: 8 }}>{T("conclusao")}: <strong>{ob.conclusao ? X.fdate(ob.conclusao) : "—"}</strong></div>
-        </div></Card>
-        <Card title={T("proxPag")}><div className="cb">
-          {pa ? <><div className="kv">{X.eur(X.parcValor(pa, ob) * (1 + X.obraIva(ob) / 100))}</div><div className="muted">{X.txL(pa, "desc", lang)} · {X.fdate(pa.data)}</div></> : <span className="muted">{T("semPag")}</span>}
-        </div></Card>
-      </div>
+      {/* esboços de 15/12/2026: primeiro os avisos, depois as fotografias, para o dono de obra ver a obra a avançar */}
       <Card title={T("fotosRec")} action={fs.length ? <button type="button" className="btn sm" onClick={() => go("fotos")}>{T("verTudo")}</button> : null}>
         {fs.length ? (
           <div className="cb pfotos">
@@ -100,6 +84,22 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
           </div>
         ) : <div className="cb muted">{T("semFotos")}</div>}
       </Card>
+      <div className="card"><div className="cb">
+        <div className="eyebrow">{ob.codigo}</div>
+        <h2 style={{ margin: "2px 0 6px" }}>{X.txL(ob, "designacao", lang)}</h2>
+        <Pill t={lang === "en" ? X.ESTADOS_EN[ob.estado] : X.ESTADOS[ob.estado]} cls={X.ECLS[ob.estado] || ""} />
+        <div className="bar" style={{ marginTop: 10, height: 10 }}><i style={{ width: av.toFixed(0) + "%" }} /></div>
+        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{X.nf(av, 0)} % {T("avanco")}</div>
+      </div></div>
+      <div className="pcols">
+        <Card title={T("proxEtapa")}><div className="cb">
+          {prox ? <><strong>{prox.nome}</strong><div className="muted">{X.fdate(prox.inicio)}{prox.fim ? " – " + X.fdate(prox.fim) : ""}</div></> : <span className="muted">{T("nada")}</span>}
+          <div style={{ marginTop: 8 }}>{T("conclusao")}: <strong>{ob.conclusao ? X.fdate(ob.conclusao) : "—"}</strong></div>
+        </div></Card>
+        <Card title={T("proxPag")}><div className="cb">
+          {pa ? <><div className="kv">{X.eur(X.parcValor(pa, ob) * (1 + X.obraIva(ob) / 100))}</div><div className="muted">{X.txL(pa, "desc", lang)} · {X.fdate(pa.data)}</div></> : <span className="muted">{T("semPag")}</span>}
+        </div></Card>
+      </div>
       <div className="pcols">
         <Card title={T("ultAta")}><div className="cb">
           {ata ? <><strong>{ata.titulo || X.fdate(ata.data)}</strong><div className="muted">{X.fdate(ata.data)}</div><p style={{ whiteSpace: "pre-wrap", margin: "6px 0 0" }}>{String(ata.decisoes || "").slice(0, 240)}</p></> : <span className="muted">{T("nada")}</span>}
@@ -457,6 +457,10 @@ export default function Portal() {
         <select aria-label="Idioma" value={lang} onChange={(e) => setLang(e.target.value)} style={{ width: "auto" }}>
           <option value="pt">PT</option><option value="en">EN</option>
         </select>
+        <button type="button" className="p-balao" aria-label={T("msgs") + (X.naoLidasCli(ob || {}) ? ", " + X.naoLidasCli(ob) : "")} onClick={() => go("msgs")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+          {ob && X.naoLidasCli(ob) ? <b className="badge">{X.naoLidasCli(ob)}</b> : null}
+        </button>
       </div>
       {obs.length > 1 ? (
         <select aria-label={T("obra")} className="pobsel" value={ob.id} onChange={(e) => X.setUi({ pObra: e.target.value, pPed: "" })}>
@@ -469,12 +473,14 @@ export default function Portal() {
 
   const cnt: Partial<Record<Sec, number>> = { aprov: X.pendCli(ob).length, msgs: X.naoLidasCli(ob) };
   const ctx: Ctx = { X, ob, cli, lang, T, go };
-  // Barra de baixo (telemóvel): A minha obra · Fotos · Aprovações · Mensagens · Mais
-  const BAR: Sec[] = ["inicio", "fotos", "aprov", "msgs"];
-  const MAIS = SECS.filter((s) => !BAR.includes(s));
+  // Barra de baixo (telemóvel, esboços de 15/12/2026): A minha obra · Fotos · Pagamentos · Decisões · Mais.
+  // As mensagens ficam no balão do canto superior; o resto abre numa coluna de quadrados por cima do Mais.
+  const BAR: Sec[] = ["inicio", "fotos", "contas", "aprov"];
+  const MAIS = SECS.filter((s) => !BAR.includes(s) && s !== "msgs");
+  const NOME_BAR: Partial<Record<Sec, [string, string]>> = { inicio: ["A minha obra", "My project"], fotos: ["Fotos", "Photos"], contas: ["Pagamentos", "Payments"], aprov: ["Decisões", "Decisions"] };
   const Item = ({ s, bar }: { s: Sec; bar?: boolean }) => (
     <button type="button" className={cx("pnav", s === sec && "on")} data-s={s} onClick={() => go(s)}>
-      <Icon s={s} /><span>{bar && s === "inicio" ? (lang === "en" ? "My project" : "A minha obra") : bar && s === "fotos" ? (lang === "en" ? "Photos" : "Fotos") : T(s)}</span>{cnt[s] ? <b className="badge">{cnt[s]}</b> : null}
+      <Icon s={s} /><span>{bar && NOME_BAR[s] ? NOME_BAR[s]![lang === "en" ? 1 : 0] : T(s)}</span>{cnt[s] ? <b className="badge">{cnt[s]}</b> : null}
     </button>
   );
   let body: React.ReactNode;
@@ -503,7 +509,15 @@ export default function Portal() {
           <span>{T("mais")}</span>
         </button>
       </nav>
-      {mais ? <div className="pmais">{MAIS.map((s) => <Item key={s} s={s} />)}<div className="pm-linha"><ModoNoturno curto /></div></div> : null}
+      {mais ? (
+        <div className="mais-coluna p-mais-col" role="menu" aria-label={T("mais")}>
+          {MAIS.map((s) => (
+            <button key={s} type="button" role="menuitem" className={cx("sm-q", s === sec && "on")} onClick={() => go(s)}>
+              <Icon s={s} /><span>{T(s)}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
