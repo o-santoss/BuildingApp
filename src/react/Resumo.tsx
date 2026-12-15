@@ -174,6 +174,7 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb, ia }: any) {
   if (ia && ia.aviso) avisos.push({ k: "ia", quando: "", txt: "IA: " + (ia.aviso === "100" ? "Cota do mês esgotada" : "80 % da cota do mês") + " (" + ia.usados + " de " + ia.quota + " pedidos)", href: "#definicoes", botao: "Ver o uso" });
   const dias = (d: string) => (d ? Math.round((Date.parse(hj) - Date.parse(String(d).slice(0, 10))) / 864e5) : 0);
   const ap = X.can("autos", 3);
+  const semCustos = ["arquiteto", "engenheiro"].includes(X.perfil);
   const urgentes = [
     ...autos.map((a: any) => ({ id: "a" + a.id, tit: "Auto n.º " + a.numero, ob: a.obraId, v: X.autoValor(a, X.obraOrc(X.S.obras[a.obraId] || {})), ate: X.addDays(a.dataEnvio || a.data || hj, 15), d: dias(a.dataEnvio || a.data), sim: { "data-act": "autoAprov", "data-id": a.id }, nao: { "data-act": "autoDev", "data-id": a.id } })),
     ...tmas.map((t: any) => ({ id: "t" + t.id, tit: "Trabalho a mais: " + (t.desig || t.descricao || ""), ob: t.obraId, v: X.num(t.valor), ate: "", d: dias(t.data || t.criado), sim: { "data-act": "tmaSet", "data-id": t.id, "data-s": "aprovado" }, nao: { "data-act": "tmaSet", "data-id": t.id, "data-s": "rejeitado" } })),
@@ -209,6 +210,8 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb, ia }: any) {
         </section>
       )) : <div className="card"><div className="cb muted">Sem avisos.</div></div>}
 
+      {/* arquiteto e engenheiro não veem os valores da construtora (autos, trabalhos a mais) */}
+      {semCustos ? null : <>
       <div className="hc-sec"><h2 className="mv-h2">Aprovações urgentes</h2>{urgentes.length ? <a href="#aprovacoes">Ver as {urgentes.length}</a> : null}</div>
       {urgentes.length ? urgentes.slice(0, 2).map((u) => (
         <section key={u.id} className="card hc-aprov">
@@ -217,6 +220,7 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb, ia }: any) {
           {ap ? <div className="hc-bts"><button type="button" className="btn" {...u.nao}>Rejeitar</button><button type="button" className="btn primary" {...u.sim}>Aprovar</button></div> : null}
         </section>
       )) : <div className="card"><div className="cb muted">Nada à espera da sua decisão.</div></div>}
+      </>}
       </div><div className="hc-col">
       <div className="hc-sec"><h2 className="mv-h2">Tarefas do dia</h2><a href="#tarefas">Ver todas</a></div>
       <section className="card">

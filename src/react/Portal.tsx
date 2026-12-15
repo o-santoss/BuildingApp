@@ -1,5 +1,6 @@
+import { escreverLivro, niveisObra, paraMim, perguntas, quemDecide, useLivro } from "./livro";
+import { CartaoPergunta } from "./DesenhosObra";
 import { useEffect, useRef, useState } from "react";
-import { ModoNoturno } from "./Tema";
 import { ProximasReunioes } from "./Agenda";
 import Conversa from "./Conversa";
 import { L, useLegacy, cx } from "./bridge";
@@ -62,13 +63,6 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
   const av = Math.min(100, Math.max(0, X.blank(ob.avancoFisico) ? c.avanco : X.num(ob.avancoFisico)));
   return (
     <>
-      <div className="card"><div className="cb">
-        <div className="eyebrow">{ob.codigo}</div>
-        <h2 style={{ margin: "2px 0 6px" }}>{X.txL(ob, "designacao", lang)}</h2>
-        <Pill t={lang === "en" ? X.ESTADOS_EN[ob.estado] : X.ESTADOS[ob.estado]} cls={X.ECLS[ob.estado] || ""} />
-        <div className="bar" style={{ marginTop: 10, height: 10 }}><i style={{ width: av.toFixed(0) + "%" }} /></div>
-        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{X.nf(av, 0)} % {T("avanco")}</div>
-      </div></div>
       {pend.length ? (
         <div className="card pdec"><div className="cb">
           <h3 style={{ margin: "0 0 4px" }}>{T("decisao")}</h3>
@@ -80,15 +74,7 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
       {visto.conclusao && ob.conclusao && visto.conclusao !== ob.conclusao ? (
         <div className="note">{T("prazoMudou")}: {X.fdate(ob.conclusao)} ({T("antes")} {X.fdate(visto.conclusao)}).</div>
       ) : null}
-      <div className="pcols">
-        <Card title={T("proxEtapa")}><div className="cb">
-          {prox ? <><strong>{prox.nome}</strong><div className="muted">{X.fdate(prox.inicio)}{prox.fim ? " – " + X.fdate(prox.fim) : ""}</div></> : <span className="muted">{T("nada")}</span>}
-          <div style={{ marginTop: 8 }}>{T("conclusao")}: <strong>{ob.conclusao ? X.fdate(ob.conclusao) : "—"}</strong></div>
-        </div></Card>
-        <Card title={T("proxPag")}><div className="cb">
-          {pa ? <><div className="kv">{X.eur(X.parcValor(pa, ob) * (1 + X.obraIva(ob) / 100))}</div><div className="muted">{X.txL(pa, "desc", lang)} · {X.fdate(pa.data)}</div></> : <span className="muted">{T("semPag")}</span>}
-        </div></Card>
-      </div>
+      {/* esboços de 15/12/2026: primeiro os avisos, depois as fotografias, para o dono de obra ver a obra a avançar */}
       <Card title={T("fotosRec")} action={fs.length ? <button type="button" className="btn sm" onClick={() => go("fotos")}>{T("verTudo")}</button> : null}>
         {fs.length ? (
           <div className="cb pfotos">
@@ -100,6 +86,22 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
           </div>
         ) : <div className="cb muted">{T("semFotos")}</div>}
       </Card>
+      <div className="card"><div className="cb">
+        <div className="eyebrow">{ob.codigo}</div>
+        <h2 style={{ margin: "2px 0 6px" }}>{X.txL(ob, "designacao", lang)}</h2>
+        <Pill t={lang === "en" ? X.ESTADOS_EN[ob.estado] : X.ESTADOS[ob.estado]} cls={X.ECLS[ob.estado] || ""} />
+        <div className="bar" style={{ marginTop: 10, height: 10 }}><i style={{ width: av.toFixed(0) + "%" }} /></div>
+        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{X.nf(av, 0)} % {T("avanco")}</div>
+      </div></div>
+      <div className="pcols">
+        <Card title={T("proxEtapa")}><div className="cb">
+          {prox ? <><strong>{prox.nome}</strong><div className="muted">{X.fdate(prox.inicio)}{prox.fim ? " – " + X.fdate(prox.fim) : ""}</div></> : <span className="muted">{T("nada")}</span>}
+          <div style={{ marginTop: 8 }}>{T("conclusao")}: <strong>{ob.conclusao ? X.fdate(ob.conclusao) : "—"}</strong></div>
+        </div></Card>
+        <Card title={T("proxPag")}><div className="cb">
+          {pa ? <><div className="kv">{X.eur(X.parcValor(pa, ob) * (1 + X.obraIva(ob) / 100))}</div><div className="muted">{X.txL(pa, "desc", lang)} · {X.fdate(pa.data)}</div></> : <span className="muted">{T("semPag")}</span>}
+        </div></Card>
+      </div>
       <div className="pcols">
         <Card title={T("ultAta")}><div className="cb">
           {ata ? <><strong>{ata.titulo || X.fdate(ata.data)}</strong><div className="muted">{X.fdate(ata.data)}</div><p style={{ whiteSpace: "pre-wrap", margin: "6px 0 0" }}>{String(ata.decisoes || "").slice(0, 240)}</p></> : <span className="muted">{T("nada")}</span>}
@@ -114,12 +116,59 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
 }
 
 /* ---------- Aprovações ---------- */
-function Aprovacoes({ X, ob, T, openItem }: Ctx & { openItem: (t: string, id: string) => void }) {
+// Fichas técnicas que cabe ao dono de obra aprovar (quando a obra o põe em "Quem aprova materiais")
+function FichasDono({ X, ob, lang }: { X: any; ob: any; lang: string }) {
+  const fs = X.list("fichas").filter((f: any) => f.obraId === ob.id && ["proposta", "validada"].includes(f.estado || "proposta") && quemDecide(ob, f) === "cliente");
+  if (!fs.length) return null;
+  const en = lang === "en";
+  const decidir = async (f: any, d: "aprovar" | "rejeitar") => {
+    try {
+      if (X.mode === "cloud") {
+        const r = await X.sb.rpc("decidir_ficha", { p_empresa: X.empId, p_id: f.id, p_decisao: d, p_nota: null });
+        if (r.error) throw r.error;
+        X.S.fichas[f.id] = { ...f, estado: r.data.estado };
+      } else {
+        X.put("fichas", f.id, { ...f, estado: d === "rejeitar" ? "rejeitada" : "aprovada" });
+        await escreverLivro(X, { obra_id: ob.id, tipo: d === "rejeitar" ? "material_rejeitado" : "material_aprovado", ref: f.id, para_papeis: niveisObra(ob), dados: { ficha: f.nome } });
+      }
+      X.render(); X.toast(en ? "Decision recorded." : "Decisão registada.");
+    } catch (e: any) { X.toast((e && e.message) || "Erro"); }
+  };
+  return (
+    <>
+      {fs.map((f: any) => (
+        <div key={f.id} className="card" data-item="ficha"><div className="cb">
+          <Pill t={en ? "Material" : "Material"} cls="warn" />
+          <h3 style={{ margin: "8px 0 2px" }}>{f.nome}</h3>
+          <p className="muted" style={{ margin: "0 0 6px" }}>{[f.marca, f.modelo, f.cor, f.ondeUsada].filter(Boolean).join(" · ")}</p>
+          <div className="pacts">
+            {f.anexo && f.anexo.id ? <button type="button" className="btn big" onClick={() => X.openAnexo(f.anexo)}>{en ? "Data sheet" : "Ficha técnica"}</button> : null}
+            <button type="button" className="btn primary big" onClick={() => decidir(f, "aprovar")}>{en ? "Approve" : "Aprovar"}</button>
+            <button type="button" className="btn big" onClick={() => decidir(f, "rejeitar")}>{en ? "Reject" : "Rejeitar"}</button>
+          </div>
+        </div></div>
+      ))}
+    </>
+  );
+}
+function PerguntasDono({ X, ob, lang }: { X: any; ob: any; lang: string }) {
+  const lv = useLivro(X);
+  const ps = perguntas(lv).filter(({ p, r }) => p.obra_id === ob.id && !r && paraMim(X, p));
+  if (!ps.length) return null;
+  return (
+    <div className="card"><div className="ch"><h3>{lang === "en" ? "Questions for you" : "Perguntas para si"}</h3></div><div className="cb">
+      {ps.map(({ p, r }) => <CartaoPergunta key={p.id} X={X} p={p} r={r} />)}
+    </div></div>
+  );
+}
+function Aprovacoes({ X, ob, lang, T, openItem }: Ctx & { openItem: (t: string, id: string) => void }) {
   const ps = X.pendCli(ob);
-  if (!ps.length) return <Card title={T("aprov")}><div className="cb muted">{T("semAprov")}</div></Card>;
+  const extra = <><PerguntasDono X={X} ob={ob} lang={lang} /><FichasDono X={X} ob={ob} lang={lang} /></>;
+  if (!ps.length) return <><h2 className="ptit">{T("aprov")}</h2>{extra}<Card title={T("aprov")}><div className="cb muted">{T("semAprov")}</div></Card></>;
   return (
     <>
       <h2 className="ptit">{T("aprov")}</h2>
+      {extra}
       {ps.map((x: any) => (
         <div key={x.t + x.id} className="card" data-item={x.t}><div className="cb">
           <div className="toolbar" style={{ justifyContent: "space-between" }}>
@@ -340,10 +389,25 @@ function Desenhos({ X, ob, T }: Ctx) {
   const ds = X.byOb("desenhos", ob).filter((d: any) => d.estado === "aprovado");
   const v = X.seenGet(ob.id);
   const novos = v.des ? ds.filter((d: any) => !v.des.includes(d.id)) : [];
-  if (!ds.length) return <Card title={T("des")}><div className="cb muted">{T("semDes")}</div></Card>;
+  // 3D e vídeos que lhe foram mostrados (com contas reais, a base de dados só devolve esses)
+  const ms = X.byOb("media3d", ob).filter((m: any) => X.mode === "cloud" || (Array.isArray(m.quemVe) && m.quemVe.includes("cliente")));
+  const m3d = ms.length ? (
+    <Card title="3D">
+      <div className="cb pfotos">
+        {ms.map((m: any) => (
+          <button key={m.id} type="button" className="pf" onClick={() => (m.link ? window.open(m.link, "_blank", "noopener") : X.openAnexo(m.anexo))}>
+            {m.anexo && m.anexo.id ? <Thumb X={X} a={m.anexo} alt={m.titulo} h={110} /> : <div className="muted" style={{ height: 110, borderRadius: 5, background: "var(--surface2)", display: "flex", alignItems: "center", justifyContent: "center" }}>{m.tipo === "video" ? "▶" : "3D"}</div>}
+            <span>{m.titulo}</span>
+          </button>
+        ))}
+      </div>
+    </Card>
+  ) : null;
+  if (!ds.length) return <>{m3d}<Card title={T("des")}><div className="cb muted">{T("semDes")}</div></Card></>;
   return (
     <>
       <h2 className="ptit">{T("des")}</h2>
+      {m3d}
       {novos.length ? <div className="note">{T("revNova")}: {novos.map((d: any) => d.numero + " " + T("rev") + " " + (d.revisao || "0")).join(", ")}</div> : null}
       {X.DES_FASES.map(([k]: [string]) => {
         const fs = ds.filter((d: any) => (d.fase || "exe") === k).sort((a: any, b: any) => String(a.numero).localeCompare(String(b.numero), "pt", { numeric: true }));
@@ -457,6 +521,10 @@ export default function Portal() {
         <select aria-label="Idioma" value={lang} onChange={(e) => setLang(e.target.value)} style={{ width: "auto" }}>
           <option value="pt">PT</option><option value="en">EN</option>
         </select>
+        <button type="button" className="p-balao" aria-label={T("msgs") + (X.naoLidasCli(ob || {}) ? ", " + X.naoLidasCli(ob) : "")} onClick={() => go("msgs")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+          {ob && X.naoLidasCli(ob) ? <b className="badge">{X.naoLidasCli(ob)}</b> : null}
+        </button>
       </div>
       {obs.length > 1 ? (
         <select aria-label={T("obra")} className="pobsel" value={ob.id} onChange={(e) => X.setUi({ pObra: e.target.value, pPed: "" })}>
@@ -469,12 +537,14 @@ export default function Portal() {
 
   const cnt: Partial<Record<Sec, number>> = { aprov: X.pendCli(ob).length, msgs: X.naoLidasCli(ob) };
   const ctx: Ctx = { X, ob, cli, lang, T, go };
-  // Barra de baixo (telemóvel): A minha obra · Fotos · Aprovações · Mensagens · Mais
-  const BAR: Sec[] = ["inicio", "fotos", "aprov", "msgs"];
-  const MAIS = SECS.filter((s) => !BAR.includes(s));
+  // Barra de baixo (telemóvel, esboços de 15/12/2026): A minha obra · Fotos · Pagamentos · Decisões · Mais.
+  // As mensagens ficam no balão do canto superior; o resto abre numa coluna de quadrados por cima do Mais.
+  const BAR: Sec[] = ["inicio", "fotos", "contas", "aprov"];
+  const MAIS = SECS.filter((s) => !BAR.includes(s) && s !== "msgs");
+  const NOME_BAR: Partial<Record<Sec, [string, string]>> = { inicio: ["A minha obra", "My project"], fotos: ["Fotos", "Photos"], contas: ["Pagamentos", "Payments"], aprov: ["Decisões", "Decisions"] };
   const Item = ({ s, bar }: { s: Sec; bar?: boolean }) => (
     <button type="button" className={cx("pnav", s === sec && "on")} data-s={s} onClick={() => go(s)}>
-      <Icon s={s} /><span>{bar && s === "inicio" ? (lang === "en" ? "My project" : "A minha obra") : bar && s === "fotos" ? (lang === "en" ? "Photos" : "Fotos") : T(s)}</span>{cnt[s] ? <b className="badge">{cnt[s]}</b> : null}
+      <Icon s={s} /><span>{bar && NOME_BAR[s] ? NOME_BAR[s]![lang === "en" ? 1 : 0] : T(s)}</span>{cnt[s] ? <b className="badge">{cnt[s]}</b> : null}
     </button>
   );
   let body: React.ReactNode;
@@ -503,7 +573,15 @@ export default function Portal() {
           <span>{T("mais")}</span>
         </button>
       </nav>
-      {mais ? <div className="pmais">{MAIS.map((s) => <Item key={s} s={s} />)}<div className="pm-linha"><ModoNoturno curto /></div></div> : null}
+      {mais ? (
+        <div className="mais-coluna p-mais-col" role="menu" aria-label={T("mais")}>
+          {MAIS.map((s) => (
+            <button key={s} type="button" role="menuitem" className={cx("sm-q", s === sec && "on")} onClick={() => go(s)}>
+              <Icon s={s} /><span>{T(s)}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
