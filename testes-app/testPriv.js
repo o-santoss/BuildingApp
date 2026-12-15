@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let f=0;const ok=(c,m)=>{if(!c){f++;console.log('FALHA:',m)}else console.log('ok -',m)};
+const ctx=await b.newContext({viewport:{width:1280,height:900}});await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-perfil','admin');}}catch(e){}});
+const p=await ctx.newPage();await p.goto('http://localhost:8769/index.html#painel');await p.waitForTimeout(800);
+const a=p.locator('#rgpd a[href="privacidade.html"]');ok(await a.count()===1,'aviso de dados tem a ligação à política');
+const q=await ctx.newPage();const r=await q.goto('http://localhost:8769/privacidade.html');ok(r.status()===200,'página da política abre');
+const t=await q.textContent('body');ok(/Rascunho para revisão por advogado/.test(t)&&/continuam guardados/.test(t)&&/prova de obra/.test(t),'política fala dos vistos como prova e está marcada como rascunho');
+await q.screenshot({path:'/home/claude/politica-privacidade.png',fullPage:true});
+await q.setViewportSize({width:390,height:844});ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'política sem deslocamento no telemóvel');
+const src=require('fs').readFileSync('/home/claude/lpj-cd-lovable/public/legacy/10-acoes.js','utf8');ok(/vistos que deu em desenhos e as aprovações/.test(src),'aviso ao apagar a conta menciona os vistos');
+const s11=require('fs').readFileSync('/home/claude/lpj-cd-lovable/public/legacy/11-arranque-perfis-contas.js','utf8');ok((s11.match(/privacidade\.html/g)||[]).length===2,'ligação no ecrã de entrada e na conta');
+console.log(f?f+' FALHA(S)':'TUDO OK');await b.close()})();

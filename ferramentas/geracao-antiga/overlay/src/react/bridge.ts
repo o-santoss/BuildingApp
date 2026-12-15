@@ -1,0 +1,73 @@
+import { useSyncExternalStore } from "react";
+
+// Acesso aos dados e funções da aplicação (definidos em public/legacy, ver window.LPJ).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const L = (): any => (window as any).LPJ;
+
+// Os ecrãs React voltam a desenhar-se sempre que a aplicação muda dados (render()).
+let tick = 0;
+const subs = new Set<() => void>();
+export function refresh() {
+  tick++;
+  subs.forEach((f) => f());
+}
+export function useLegacy() {
+  return useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => tick,
+  );
+}
+
+// Ecrã React ativo dentro de #view: "portal" (dono de obra) ou "hoje" (obra do dia).
+export type Screen = "ocorrencias" | "materiais" | "maquinas" | "contactos" | "agenda" | "equipas" | "documentos" | "tesouraria" | "fatmovel" | "portal" | "equip" | "equipficha" | "hoje" | "resumo" | "fotos" | "diario" | "obras" | "obra" | "plan" | "tarefas" | "desenhos" | null;
+let screen: Screen = null;
+const screenSubs = new Set<() => void>();
+export function useScreen() {
+  return useSyncExternalStore(
+    (f) => {
+      screenSubs.add(f);
+      return () => screenSubs.delete(f);
+    },
+    () => screen,
+  );
+}
+function show(s: Screen) {
+  if (s !== screen) {
+    screen = s;
+    screenSubs.forEach((f) => f());
+  }
+  refresh();
+}
+function screenFor(route: string, role: string): Screen {
+  if (role === "dono") return "portal";
+  if (route === "hoje") return "hoje";
+  if (route === "resumo") return "resumo";
+  if (route === "equipamentos") return "equip";
+  if (route.startsWith("equip-")) return "equipficha";
+  if (route === "fotos") return "fotos";
+  if (route === "diario") return "diario";
+  if (route === "obras") return "obras";
+  if (route.startsWith("obra-")) return "obra";
+  if (route === "planeamento") return "plan";
+  if (route === "tarefas") return "tarefas";
+  if (route === "desenhos") return "desenhos";
+  if (route === "documentos") return "documentos";
+  if (route === "agenda") return "agenda";
+  if (route === "tesouraria") return "tesouraria";
+  if (route === "ocorrencias" || route === "materiais" || route === "maquinas" || route === "contactos") return route;
+  // telemóvel, construtor e administrador: a faturação simplificada dos esboços (até pedir a completa)
+  if (route === "faturacao") { const X = (window as any).LPJ; if (X && ["construtor", "admin"].includes(X.perfil) && !(X.membro && X.membro.convidado) && window.matchMedia("(max-width: 820px)").matches && !(window as any).LPJ_COMPLETO) return "fatmovel"; }
+  // menu acordado do construtor: Equipas passa a ecrã próprio (pessoas e equipas, arrastar, conflitos)
+  if (route === "equipas") { const X = (window as any).LPJ; if (X && ["construtor", "admin"].includes(X.perfil) && !(X.membro && X.membro.convidado)) return "equipas"; }
+  return null;
+}
+(window as any).LPJ_REACT = { refresh, show, screenFor };
+
+// Ajudas
+export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
+
+// Convidado de um projeto (entra sem ser da empresa): não vê o painel da empresa, valores internos nem horas.
+export const convidado = (X: any) => !!(X && X.membro && X.membro.convidado);

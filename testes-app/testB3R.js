@@ -1,0 +1,24 @@
+const {chromium}=require('playwright');const W0='/home/claude/lpj-cd-beta-work/';
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+ const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||300));
+ const ctx=await b.newContext({viewport:{width:1366,height:860}});
+ await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.jspdf={}'}));
+ await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1');localStorage.setItem('lpjcdb-menu-aberto','1');}}catch(e){}});
+ const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+ const nav=async()=>await p.locator('#nav').textContent();
+ await p.goto('http://localhost:8769/index.html');await W(900);
+ ok(/Escolha com que utilizador/.test(await p.locator('#view').textContent()),'ecrã de entrada');
+ await p.click('[data-act="loadEx"]');await W();await p.click('[data-act="confirmYes"]');await W(500);
+ await p.screenshot({path:W0+'e-entrar.png'});
+ await p.click('[data-act="entrar"][data-k="construtor"]');await W(500);let n=await nav();
+ ok(/Obras/.test(n)&&!/Projetos e honorários|Licenciamento|Colaboradores/.test(n),'construtor só vê obra');ok(/Construtor/.test(await p.locator('#perfbtn').textContent()),'botão do utilizador');
+ await p.screenshot({path:W0+'e-construtor.png'});
+ await p.evaluate(()=>document.getElementById('perfbtn').click());await W();await p.click('[data-act="entrar"][data-k="arquiteto"]');await W(500);n=await nav();
+ ok(/Projetos e honorários/.test(n)&&!/Obras|Presenças|Faturação a clientes|Painel/.test(n),'arquiteto só vê projeto');ok(/#resumo/.test(p.url()),'arquiteto começa no "Hoje" (aprovado a 13/12/2026)');
+ await p.screenshot({path:W0+'e-arquiteto.png'});
+ for(const k of ['pm','engenheiro','admin']){await p.evaluate(()=>document.getElementById('perfbtn').click());await W();await p.click(`[data-act="entrar"][data-k="${k}"]`);await W(500);console.log(k+':',(await nav()).replace(/\s+/g,' ').trim())}
+ await p.evaluate(()=>document.getElementById('perfbtn').click());await W();await p.selectOption('#e-cli',{index:0});await p.click('[data-act="entrarCli"]');await W(500);
+ ok(await p.locator('.pside').isVisible()&&!(await p.locator('#side').isVisible()),'cliente entra na área dele');ok(!/Cliente\s*$/.test('')&&!(await p.locator('#portal-cli').count()),'sem lista de clientes');
+ await p.screenshot({path:W0+'e-cliente.png'});
+ await p.reload();await W(900);ok(await p.locator('.pside').isVisible(),'ao recarregar continua o mesmo utilizador');
+ console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(fails?fails+' FALHA(S)':'TUDO OK');await b.close()})();

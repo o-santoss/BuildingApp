@@ -1,0 +1,15 @@
+import * as m from '/tmp/toc_map.mjs';
+let f=0;const ok=(c,t)=>{if(!c){f++;console.log('FALHA:',t)}else console.log('ok -',t)};
+ok(m.nifValido('501964843')&&!m.nifValido('501964844')&&!m.nifValido('12345'),'NIF: dígito de controlo');
+const fa={numeroAuto:3,obraCodigo:'O-01',obraDesignacao:'Moradia em Loulé',clienteNome:'Mary Smith',clienteNif:'501964843',valor:12345.678,ivaPct:23,retencaoGarantiaPct:5};
+ok(m.problemasFatura(fa).length===0,'auto completo pode ser emitido');
+ok(m.problemasFatura({...fa,clienteNif:''}).some(x=>/NIF/.test(x)),'sem NIF não emite');
+ok(m.problemasFatura({...fa,ivaPct:0}).some(x=>/autoliquidação/.test(x)),'sem IVA não emite (precisa de motivo de isenção)');
+const c=m.corpoFatura(fa,{customerId:31,serie:'FT2026',regiaoIva:'PT-MA'});
+ok(c.document_type==='FT'&&c.customer_id===31&&c.lines[0].unit_price===12345.68&&c.lines[0].tax_percentage===23&&c.lines[0].tax_country_region==='PT-MA'&&c.document_series_prefix==='FT2026','corpo da fatura (valor com 2 casas, IVA, região, série)');
+ok(!('retention' in c)&&/Retenção de garantia de 5 % \(617,28 €\)/.test(c.notes),'a retenção de garantia vai nas observações, não como retenção na fonte');
+ok(m.lerDocumento({data:{id:'77',attributes:{document_no:'FT 2026/15',gross_total:'15185.18'}}}).numero==='FT 2026/15','número do documento (JSON:API)');
+ok(m.lerDocumento({id:9,document_number:'FT A/3'}).id==='9','número do documento (resposta plana)');
+ok(m.clienteDaLista({data:[{id:'4',attributes:{tax_registration_number:'999999990'}},{id:'31',attributes:{tax_registration_number:'501 964 843'}}]},'501964843')==='31','encontra o cliente pelo NIF');
+ok(m.urlDoPdf({data:{attributes:{scheme:'https',host:'app.toconline.pt',path:'/public-file/x'}}})==='https://app.toconline.pt/public-file/x','endereço do PDF');
+console.log(f?f+' FALHA(S)':'TUDO OK');

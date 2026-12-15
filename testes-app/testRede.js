@@ -1,0 +1,50 @@
+const {chromium}=require('playwright');const W0='/home/claude/lpj-cd-beta-work/';
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+ const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
+ const ctx=await b.newContext({viewport:{width:390,height:844}});
+ await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
+ const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push('console: '+m.text())});
+ const txt=async()=>await p.locator('#view').textContent();
+ const db=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mockdb')));
+ await p.goto('http://localhost:8768/index.html');await W(800);
+ await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','luis@teste.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
+ await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);
+ await p.goto('http://localhost:8768/index.html#definicoes');await W(600);await p.evaluate(()=>{const E=exemplos();COLS.forEach(c=>{if(c!=='config')Object.values(E[c]||{}).forEach(r=>{const o=Object.assign({},r);delete o.exemplo;put(c,o.id,o)})})});await W(1500);
+ const info=await p.evaluate(()=>{const ob=list('obras').find(o=>o.estado==='em-curso');const ts=list('trabalhadores').slice(0,3).map(t=>t.id);
+   const id=uid();put('planos',id,{id,data:today(),obraId:ob.id,trabalhadores:ts,entrada:'08:00',saida:'17:00'});return{ob:ob.id,ts}});await W(800);
+ await p.goto('http://localhost:8768/index.html#hoje');await W(800);
+ ok(/Obra do dia/.test(await txt()),'Obra do dia abre com contas reais');
+ // estaleiro sem rede
+ await p.evaluate(()=>{window.__semRede=true});
+ await p.selectOption('.hoje-obra',info.ob);await W();
+ await p.getByRole('button',{name:'Todos presentes…'}).click();await W();await p.locator('.hoje-excecoes button').nth(2).click();await p.click('[data-k="confirmar-todos"]');await W(1200);
+ await p.locator('.hoje-foto input[type=text]').fill('Fachada');await p.setInputFiles('.hoje input[type=file]',[W0+'f1.png']);await W(1500);
+ await p.locator('textarea[aria-label="O que se fez hoje"]').fill('Sem rede no estaleiro, mas ficou tudo registado.');await p.getByRole('button',{name:'Guardar diário'}).click();await W(1200);
+ let d=await db();const hoje=await p.evaluate(()=>today());
+ ok(!d.registos.some(r=>r.colecao==='presencas'&&r.dados.data===hoje),'sem rede: nada chegou à cloud');
+ const fn=await p.evaluate(()=>LPJ.filaN);ok(fn>=5,'fila guarda presenças, fotografia e diário ('+fn+')');
+ ok(await p.locator('.hoje-rede').isVisible()&&/por enviar|guardados neste aparelho/.test(await p.locator('.hoje-rede').textContent()),'aviso de sem rede no ecrã');
+ ok(/2 de 3/.test(await txt()),'o ecrã continua a funcionar sem rede');
+ ok(await p.locator('.hoje-foto img, .pfotos img').count()>0||await p.evaluate(ob=>list('fotos').some(f=>f.obraId===ob&&f.anexo&&f.anexo.fila),info.ob),'fotografia visível no aparelho');
+ await p.screenshot({path:W0+'h-semrede.png',fullPage:true});
+ // a rede volta
+ await p.evaluate(()=>{window.__semRede=false;window.dispatchEvent(new Event('online'))});await W(3500);
+ d=await db();
+ const pres=d.registos.filter(r=>r.colecao==='presencas'&&r.dados.data===hoje).map(r=>r.dados.estado).sort().join(',');
+ ok(pres==='falta,presente,presente','presenças enviadas quando a rede voltou ('+pres+')');
+ ok(d.registos.some(r=>r.colecao==='diario'&&/Sem rede no estaleiro/.test(r.dados.texto)),'diário enviado');
+ const fo=d.registos.find(r=>r.colecao==='fotos'&&r.dados.zona==='Fachada');
+ ok(fo&&fo.dados.anexo&&fo.dados.anexo.sb&&!fo.dados.anexo.fila&&d.files[fo.dados.anexo.id],'fotografia carregada e ligada ao ficheiro na cloud');
+ ok((await p.evaluate(()=>LPJ.filaN))===0&&!(await p.locator('.hoje-rede').count()),'fila vazia e aviso desaparece');
+ // registos na fila sobrevivem a recarregar a página
+ await p.evaluate(()=>{window.__semRede=true});
+ await p.getByRole('button',{name:'Dia anterior'}).click();await W();await p.getByRole('button',{name:'Dia seguinte'}).click();await W();
+ await p.locator('textarea[aria-label="O que se fez hoje"]').fill('Segunda nota sem rede.');await p.getByRole('button',{name:'Guardar diário'}).click();await W(1200);
+ await p.evaluate(()=>{window.__semRede=false});await p.reload();await W(2500);
+ d=await db();ok(d.registos.some(r=>r.colecao==='diario'&&/Segunda nota/.test(r.dados.texto)),'fila enviada depois de recarregar a página');
+ // sair com registos por enviar pede confirmação
+ await p.evaluate(()=>{window.__semRede=true});await p.goto('http://localhost:8768/index.html#hoje');await W(800);
+ await p.locator('textarea[aria-label="O que se fez hoje"]').fill('Terceira nota.');await p.getByRole('button',{name:'Guardar diário'}).click();await W(1200);
+ await p.evaluate(()=>{window.navigator.__x=1;ACT.sair()});await W(800);
+ ok(/por enviar/.test(await p.locator('#modal-root').textContent()),'sair avisa que há registos por enviar');
+ console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(fails?fails+' FALHA(S)':'TUDO OK');await b.close()})();

@@ -1,0 +1,482 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { convidado, cx, L, useLegacy } from "./bridge";
+import { iconDe, menuDe } from "./NavMenu";
+import { filtroObra, prepararFiltro, setFiltroObra, useFiltroObra } from "./filtro";
+import { mudarTema, temaNoite } from "./Tema";
+import Conversa from "./Conversa";
+import { T as TC } from "./AreaCliente";
+import { obrasEnc } from "./Estaleiro";
+
+// Menu acordado para o construtor (e o administrador), 14/12/2026, com os esboços da Beatriz:
+// barra de baixo Hoje · Operações · Equipas · Gestão · Mais; no topo o contexto à esquerda e, à direita,
+// a lua, o balão das mensagens e as iniciais; cada secção tem uma linha de quadrados e o filtro de obra.
+export const novoMenu = (X: any) => !!(X && X.S && !convidado(X) && ["construtor", "admin", "encarregado"].includes(X.perfil) && X.role !== "dono");
+
+// Telemóvel (até 820 px): os ecrãs simplificados dos esboços.
+const MQ = "(max-width: 820px)";
+export function useMovel() {
+  return useSyncExternalStore(
+    (f) => { const m = window.matchMedia(MQ); m.addEventListener("change", f); return () => m.removeEventListener("change", f); },
+    () => window.matchMedia(MQ).matches,
+  );
+}
+
+// Quadrados de cada secção (pela ordem dos esboços) e outros ecrãs que pertencem à secção.
+export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
+  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento"], filtro: true },
+  "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
+  "Gestão": { q: ["faturacao", "faturas", "tesouraria", "resultados", "estado"], extra: [], filtro: true },
+  "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "precos", "despesas"], extra: ["colaboradores"], filtro: false },
+  "Conta": { q: ["definicoes", "historico", "ajuda"], extra: [], filtro: false },
+};
+export const BARRA_SEC = ["Operações", "Equipas", "Gestão"];
+// Encarregado (PDF de 15/12/2026): Hoje · Operações (tarefas, ocorrências, materiais) · Equipa (presenças,
+// planeamento, máquinas) · Desenhos · Mais (contactos e conta). Sem dinheiro.
+export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
+  "Operações": { q: ["tarefas", "ocorrencias", "materiais"], extra: ["fotos", "diario", "hoje", "mensagens"], filtro: true },
+  "Equipa": { q: ["presencas", "planeamento", "maquinas"], extra: [], filtro: true },
+  "Desenhos": { q: ["desenhos"], extra: [], filtro: true },
+  "Mais": { q: ["contactos"], extra: ["ajuda"], filtro: false },
+};
+export const seccoes = (X: any) => (X && X.perfil === "encarregado" ? SEC_ENC : SECCOES);
+export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : BARRA_SEC);
+// Nomes para quem ainda não tem conta (demonstração), iguais aos dos esboços.
+const NOMES_DEMO: Record<string, string> = { construtor: "Luís Pereira", admin: "Luís Pereira", encarregado: "Rui Martins", pm: "Ana Costa", arquiteto: "Sofia Lopes", engenheiro: "Vítor Santos", cliente: "Dono de obra" };
+export const nomePessoa = (X: any) => String((X.membro && (X.membro.nome || X.membro.email)) || (X.mode !== "cloud" && NOMES_DEMO[X.perfil]) || (X.PERFIS[X.perfil] || {}).nome || "").replace(/@.*/, "");
+const NOME: Record<string, string> = {
+  obras: "Obras", tarefas: "Tarefas", aprovacoes: "Aprovações", documentos: "Documentos",
+  planeamento: "Planeamento", presencas: "Presenças", equipas: "Pessoas e equipas", equipamentos: "Equipamentos",
+  faturacao: "Faturação", faturas: "Faturas recebidas", tesouraria: "Tesouraria", resultados: "Resultados", estado: "Estado",
+  clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreit.", precos: "Preços", despesas: "Despesas",
+  definicoes: "Definições", historico: "Histórico", ajuda: "Ajuda",
+  ocorrencias: "Ocorrências", materiais: "Materiais", maquinas: "Máquinas", contactos: "Contactos", desenhos: "Desenhos", agenda: "Agenda",
+};
+export const nomeEntrada = (h: string) => NOME[h] || h;
+export const ICONES: Record<string, string> = {
+  resumo: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+  "Operações": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+  "Equipas": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
+  "Gestão": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+  "Cadastro": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  "Conta": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+  agenda: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><circle cx="12" cy="15" r="1.5"/>',
+  mais: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  obras: '<path d="M4 20V10l8-6 8 6v10"/><path d="M10 20v-5h4v5"/>',
+  tarefas: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+  aprovacoes: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  documentos: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  planeamento: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/>',
+  presencas: '<circle cx="10" cy="8" r="3.5"/><path d="M4 20c0-3.3 2.7-6 6-6 1.3 0 2.4.4 3.4 1"/><path d="M15 18l2 2 4-4"/>',
+  equipas: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
+  equipamentos: '<path d="M4 18h10"/><circle cx="6" cy="18" r="2"/><circle cx="13" cy="18" r="2"/><path d="M5 16V12h6l2 4"/><path d="M11 12l5-6 4 3-3 3"/>',
+  faturacao: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+  faturas: '<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
+  tesouraria: '<circle cx="12" cy="12" r="8.5"/><path d="M15 9.5a3 3 0 0 0-5.5 1.5c0 3.5 6 1.5 6 5a3 3 0 0 1-5.8.8M12 6v1.5M12 16.5V18"/>',
+  resultados: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  estado: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+  ocorrencias: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+  materiais: '<path d="M3 8l9-5 9 5-9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+  maquinas: '<path d="M4 18h10"/><circle cx="6" cy="18" r="2"/><circle cx="13" cy="18" r="2"/><path d="M5 16V12h6l2 4"/><path d="M11 12l5-6 4 3-3 3"/>',
+  contactos: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.6-2 2.1-3 4-3s3.4 1 4 3"/>',
+  desenhos: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  "Equipa": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
+  "Desenhos": '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+};
+export const ic = (X: any, h: string) => ICONES[h] || iconDe(X, h);
+const NOVAS = ["documentos", "tesouraria"];
+
+// Quadrados de uma secção que este perfil pode abrir.
+export function quadrosDe(X: any, g: string) {
+  const { itens } = menuDe(X);
+  const S = seccoes(X);
+  if (!S[g]) return [];
+  return S[g].q.filter((h) => NOVAS.includes(h) ? X.can(h === "documentos" ? "obras" : "custos") : !!itens[h] && (h !== "equipas" || X.can("pess")));
+}
+// A que secção pertence a rota atual (para a barra e para os quadrados).
+export function secaoDe(X: any): { g: string; q: string[]; cur: string } | null {
+  const r: string = X.route || "";
+  const cur = r.startsWith("obra-") ? "obras" : r.startsWith("projeto-") ? "projetos" : r.startsWith("equip-") ? "equipamentos" : r;
+  for (const [g, s] of Object.entries(seccoes(X))) {
+    if (s.q.includes(cur) || s.extra.includes(cur)) return { g, q: quadrosDe(X, g), cur };
+  }
+  return null;
+}
+
+// Última entrada usada em cada secção, para o botão da barra voltar onde se estava.
+const KS = "lpjcdb-secao-";
+export function lembrarSecao(g: string, h: string) { try { localStorage.setItem(KS + g, h); } catch (e) { /* sem armazenamento */ } }
+export function entradaSecao(g: string, hs: string[]) {
+  let h = "";
+  try { h = localStorage.getItem(KS + g) || ""; } catch (e) { /* sem armazenamento */ }
+  return hs.includes(h) ? h : hs[0];
+}
+
+export function obrasFiltro(X: any) {
+  return X.list("obras").filter((o: any) => !o.arquivada && X.ATIVAS.includes(o.estado)).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
+}
+export const nomeCurtoObra = (o: any) => String((o && (o.designacao || o.codigo)) || "").replace(/\s*\(exemplo\)\s*$/i, "").replace(/^(Remodelação|Reabilitação|Construção) d[oa]s? /, "");
+export function FiltroObra({ X }: { X: any }) {
+  const f = useFiltroObra();
+  // o encarregado trabalha numa obra de cada vez: «A minha obra», sem «Todas as obras»
+  if (X.perfil === "encarregado") {
+    const os = obrasEnc(X);
+    const atual = os.find((o: any) => o.id === f) || os[0];
+    if (!atual) return null;
+    return (
+      <label className="sm-filtro">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" /></svg>
+        <span className="sm-pref">A minha obra:</span>
+        <select aria-label="A minha obra" value={atual.id} onChange={(e) => setFiltroObra(e.target.value)}>
+          {os.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
+        </select>
+      </label>
+    );
+  }
+  const obras = obrasFiltro(X);
+  return (
+    <label className="sm-filtro">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" /></svg>
+      <select aria-label="Obra" value={obras.some((o: any) => o.id === f) ? f : ""} onChange={(e) => setFiltroObra(e.target.value)}>
+        <option value="">Todas as obras</option>
+        {obras.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
+      </select>
+    </label>
+  );
+}
+
+// Título da secção, a linha de quadrados e o filtro de obra.
+export function SubMenu() {
+  useLegacy();
+  const X = L();
+  const movel = useMovel();
+  const ativo = novoMenu(X) && !document.body.classList.contains("entrar");
+  const s = ativo ? secaoDe(X) : null;
+  const r = String((X && X.route) || "");
+  // no computador as opções da secção estão na segunda coluna (Lateral.tsx)
+  const mostra = movel && !!s && !r.startsWith("obra-") && !r.startsWith("equip-") && s.q.includes(s.cur);
+  useEffect(() => { document.body.classList.toggle("com-sub", !!(mostra && movel)); });
+  if (!mostra || !s || (movel && s.q.length < 2)) return null;
+  const { bd } = menuDe(X);
+  if (s.q.includes(s.cur)) lembrarSecao(s.g, s.cur);
+  return (
+    <div className="submenu" role="navigation" aria-label={s.g}>
+      <h1 className="sm-tit">{s.g}</h1>
+      <div className="sm-quadros" style={{ gridTemplateColumns: "repeat(" + s.q.length + ", minmax(0, 1fr))" }}>
+        {s.q.map((h) => (
+          <a key={h} href={"#" + h} className={cx("sm-q", s.cur === h && "on")} aria-current={s.cur === h ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ic(X, h) }} />
+            <span>{NOME[h]}</span>
+            {bd[h] ? <b className="badge">{bd[h]}</b> : null}
+          </a>
+        ))}
+      </div>
+      {seccoes(X)[s.g].filtro ? <FiltroObra X={X} /> : null}
+    </div>
+  );
+}
+
+// Iniciais da conta (nome do membro, ou o nome do perfil na demonstração).
+export function iniciais(X: any) {
+  const n: string = nomePessoa(X) || "?";
+  const p = n.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : (p[0] || "").charAt(1) || "")).toUpperCase();
+}
+const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+export function dataLonga(X: any, d?: string) {
+  const x = new Date((d || X.today()) + "T12:00:00");
+  return DIAS[x.getDay()] + ", " + x.getDate() + " de " + MESES[x.getMonth()];
+}
+export function dataCurta(X: any, d: string) {
+  const x = new Date(d + "T12:00:00");
+  return DIAS[x.getDay()] + ", " + x.getDate() + " " + MESES[x.getMonth()].slice(0, 3);
+}
+
+export function nomeConta(X: any) {
+  return nomePessoa(X);
+}
+export function saudacao(X: any) {
+  const h = new Date().getHours();
+  const s = h < 13 ? "Bom dia" : h < 20 ? "Boa tarde" : "Boa noite";
+  const n = X.membro && X.membro.nome ? String(X.membro.nome).split(" ")[0] : X.mode !== "cloud" ? nomePessoa(X).split(" ")[0] : "";
+  return s + (n ? ", " + n : "");
+}
+// Abre as Definições na parte pedida (utilizadores, plano, uso da IA, permissões).
+const ALVOS: Record<string, string> = { plano: "#rx-planos", ia: "#rx-ia", utilizadores: "h3:Utilizadores", permissoes: "h3:Perfis e permissões" };
+export function irDefinicoes(X: any, alvo: string) {
+  const ir = () => {
+    const a = ALVOS[alvo] || "";
+    let el: Element | null = null;
+    if (a.startsWith("h3:")) el = Array.from(document.querySelectorAll("#view h3")).find((h) => (h.textContent || "").trim() === a.slice(3)) || null;
+    else if (a) el = document.querySelector(a);
+    const c = el ? (el.closest(".card") || el) : null;
+    if (c) { c.scrollIntoView({ block: "start" }); (c as HTMLElement).classList.add("realce"); setTimeout(() => (c as HTMLElement).classList.remove("realce"), 1600); }
+    else window.scrollTo(0, 0);
+  };
+  if (X.route === "definicoes") ir(); else { location.hash = "#definicoes"; setTimeout(ir, 450); }
+}
+
+// Menu das iniciais: quem tem vários papéis troca de perfil aqui; a barra e o Hoje mudam para esse perfil.
+function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") fechar(); };
+    const c = (e: MouseEvent) => { if (!(e.target as Element).closest(".conta-menu, .ti.ini")) fechar(); };
+    document.addEventListener("keydown", k); document.addEventListener("click", c);
+    return () => { document.removeEventListener("keydown", k); document.removeEventListener("click", c); };
+  }, [fechar]);
+  const cloud = X.mode === "cloud";
+  // na demonstração todos os perfis estão disponíveis; com contas reais, os papéis da pessoa
+  const perfis: string[] = cloud ? [X.perfil] : Object.keys(X.PERFIS).filter((k) => k !== "cliente");
+  return (
+    <div className="conta-menu" role="menu" aria-label="A sua conta">
+      <div className="cm-cab"><strong>{nomeConta(X)}</strong><span className="muted">Ver a app como</span></div>
+      {perfis.map((k) => (
+        <button key={k} type="button" role="menuitemradio" aria-checked={k === X.perfil} className="cm-op" {...(k === X.perfil ? {} : { "data-act": "entrar", "data-k": k })} onClick={fechar}>
+          <span>{(X.PERFIS[k] || {}).nome || k}</span>{k === X.perfil ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg> : null}
+        </button>
+      ))}
+      {cloud ? <button type="button" role="menuitem" className="cm-op" data-act="trocarPerfil" onClick={fechar}>Empresa e conta…</button> : null}
+      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button>
+        : <a role="menuitem" className="cm-op cm-sair" href={location.pathname}>Sair da demonstração</a>}
+    </div>
+  );
+}
+
+// Canto superior: à esquerda o contexto (data, "‹ Hoje" ou a obra filtrada); à direita a lua, o balão e as iniciais.
+export function TopoIcones() {
+  useLegacy();
+  const X = L();
+  const f = useFiltroObra();
+  const [msgs, setMsgs] = useState(false);
+  const [conta, setConta] = useState(false);
+  const [noite, setNoite] = useState(temaNoite());
+  const movelT = useMovel();
+  const ativo = novoMenu(X) && !document.body.classList.contains("entrar");
+  useEffect(() => { document.body.classList.toggle("novo-menu", ativo); });
+  useEffect(() => { if (ativo) { prepararFiltro(); X.render(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ativo]);
+  // no computador, todos os perfis têm o mesmo canto: noturno, mensagens e conta (PDF de 15/12/2026)
+  const completo = ativo || (!movelT && X && X.S && !convidado(X) && X.role !== "dono" && !document.body.classList.contains("entrar"));
+  if (!completo) {
+    if (!X || !X.S || document.body.classList.contains("entrar")) return null;
+    return (
+      <div className="topo-ic so-lua">
+        <button type="button" className="ti" aria-label={noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
+        </button>
+      </div>
+    );
+  }
+  const naoLidas = X.list("obras").reduce((n: number, o: any) => n + X.naoLidasEq(o), 0);
+  const r: string = X.route || "";
+  const s = secaoDe(X);
+  const ctx = r === "resumo" ? <span className="tc-txt">{X.perfil === "admin" ? (X.PERFIS.admin || {}).nome + " · " + dataCurta(X, X.today()).toLowerCase() : dataLonga(X)}</span>
+    : r.startsWith("obra-") ? <a className="tc-txt tc-volta" href="#resumo">‹ Hoje</a>
+      : s && seccoes(X)[s.g] && seccoes(X)[s.g].filtro ? <span className="tc-txt">{X.perfil === "encarregado" ? nomeCurtoObra(obrasEnc(X).find((o: any) => o.id === f) || obrasEnc(X)[0] || {}) : f && X.S.obras[f] ? nomeCurtoObra(X.S.obras[f]) : "Todas as obras"}</span> : null;
+  return (
+    <>
+      <div className="topo-ctx">{ctx}</div>
+      <div className="topo-ic">
+        <button type="button" className="ti" aria-label={noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
+        </button>
+        <button type="button" className="ti" aria-label={"Mensagens" + (naoLidas ? ", " + naoLidas + " por ler" : "")} aria-haspopup="dialog" aria-expanded={msgs} onClick={() => setMsgs(!msgs)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+          {naoLidas ? <b className="badge">{naoLidas}</b> : null}
+        </button>
+        <button type="button" className="ti ini" aria-label="A sua conta e trocar de perfil" aria-haspopup="menu" aria-expanded={conta} title="A sua conta" onClick={() => setConta(!conta)}>{iniciais(X)}</button>
+      </div>
+      {conta ? <ContaMenu X={X} fechar={() => setConta(false)} /> : null}
+      {msgs ? <MensagensPopup X={X} fechar={() => setMsgs(false)} /> : null}
+    </>
+  );
+}
+
+// Mensagens: cartão por cima do ecrã. Em cima a conversa mais recente, com resposta rápida;
+// por baixo as outras conversas. Tocar numa abre a conversa toda.
+const hora = (X: any, em: string) => {
+  if (!em) return "";
+  const d = String(em).slice(0, 10), hj = X.today();
+  if (d === hj) return String(em).slice(11, 16);
+  const ontem = new Date(Date.parse(hj) - 864e5).toISOString().slice(0, 10);
+  return d === ontem ? "Ontem" : X.fdate(d);
+};
+function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
+  const fios: { ob: any; canal: "cliente" | "interno"; ult: any; porLer: boolean; ms: any[] }[] = [];
+  X.list("obras").filter((o: any) => !o.arquivada).forEach((o: any) => (["cliente", "interno"] as const).forEach((canal) => {
+    const ms = X.msgsOb(o, canal);
+    if (ms.length) fios.push({ ob: o, canal, ult: ms[ms.length - 1], ms, porLer: canal === "cliente" && ms.some((m: any) => m.lado === "cliente" && !m.lidaEquipa) });
+  }));
+  fios.sort((a, b) => String(b.ult.em).localeCompare(String(a.ult.em)));
+  const [aberta, setAberta] = useState<{ ob: string; canal: "cliente" | "interno" } | null>(null);
+  const [resp, setResp] = useState("");
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") fechar(); };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [fechar]);
+  const quem = (m: any, ob: any) => String(m.autor || (m.lado === "cliente" ? X.cliNome(ob) : "Equipa")).replace(/\s*\(([^)]+)\)\s*$/, " · $1");
+  const topo = fios[0];
+  const meus = [X.ui.msgAutor, X.membro && X.membro.nome, (X.PERFIS[X.perfil] || {}).nome].filter(Boolean);
+  const eu = (m: any) => m.lado === "equipa" && (topo && topo.canal === "cliente" ? true : meus.includes(m.autor));
+  const responder = () => {
+    const t = resp.trim();
+    if (!t || !topo) return;
+    const eq = X.equipaOb ? X.equipaOb(topo.ob) : [];
+    X.msgAdd(topo.ob, { canal: topo.canal, lado: "equipa", autor: X.ui.msgAutor || (X.membro && X.membro.nome) || eq[0] || "Equipa", texto: t, lig: null });
+    setResp(""); X.render(); X.toast("Mensagem enviada.");
+  };
+  const ob = aberta ? X.S.obras[aberta.ob] : null;
+  return (
+    <div className="msg-pop-fundo topo" onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
+      <div className="msg-pop" role="dialog" aria-modal="true" aria-label="Mensagens">
+        <div className="msg-pop-cab">
+          {ob ? <button type="button" className="mp-volta" onClick={() => setAberta(null)} aria-label="Voltar às mensagens">‹</button> : null}
+          <h3>{ob ? nomeCurtoObra(ob) + (aberta && aberta.canal === "interno" ? " · equipa" : " · cliente") : "Mensagens"}</h3>
+          {!ob ? <a href="#mensagens" onClick={fechar}>Ver todas</a> : null}
+          <button type="button" className="mp-x" onClick={fechar} aria-label="Fechar">×</button>
+        </div>
+        {ob && aberta ? (
+          <div className="msg-pop-corpo">
+            <Conversa key={aberta.ob + aberta.canal} X={X} ob={ob} lado="equipa" canal={aberta.canal} T={TC} ed={X.can("obras", 2)} />
+          </div>
+        ) : topo ? (
+          <div className="msg-pop-corpo sem-pad">
+            <div className="mp-topo">
+              <button type="button" className="mp-de" onClick={() => setAberta({ ob: topo.ob.id, canal: topo.canal })}><strong>{quem(topo.ms.filter((m: any) => !eu(m)).slice(-1)[0] || topo.ult, topo.ob)}</strong> · {nomeCurtoObra(topo.ob)}</button>
+              {topo.ms.slice(-2).map((m: any) => (
+                <div key={m.id} className={cx("mp-bolha", eu(m) && "minha")}>{m.texto || (m.anexo ? "Anexo: " + (m.anexo.nome || "fotografia") : "")}</div>
+              ))}
+              <div className="mp-resp">
+                <input type="text" placeholder="Responder…" aria-label="Responder" value={resp} onChange={(e) => setResp(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") responder(); }} />
+                <button type="button" className="mp-env" aria-label="Enviar" onClick={responder}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg></button>
+              </div>
+            </div>
+            {fios.slice(1).map((x) => (
+              <button key={x.ob.id + x.canal} type="button" className="mp-item" onClick={() => setAberta({ ob: x.ob.id, canal: x.canal })}>
+                <span className={cx("mp-ponto", x.porLer && "on")} aria-hidden="true" />
+                <span className="mp-txt"><strong>{quem(x.ult, x.ob)}</strong><span className="muted">{nomeCurtoObra(x.ob)}: {x.ult.texto || "anexo"}</span></span>
+                <span className="muted mp-h">{hora(X, x.ult.em)}</span>
+              </button>
+            ))}
+          </div>
+        ) : <div className="msg-pop-corpo muted">Ainda não há mensagens.</div>}
+      </div>
+    </div>
+  );
+}
+
+// "Mais": uma coluna de quadrados por cima do botão Mais, como uma extensão da barra.
+const IC_ADM: Record<string, string> = {
+  utilizadores: ICONES.equipas, plano: ICONES.Conta, ia: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  permissoes: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+};
+export function abrirConta() {
+  setTimeout(() => { const b = document.querySelector(".topo-ic .ti.ini") as HTMLElement | null; if (b) b.click(); }, 30);
+}
+export function MaisColuna({ X, fechar }: { X: any; fechar: () => void }) {
+  if (X.perfil === "encarregado")
+    return (
+      <div className="mais-coluna" role="menu" aria-label="Mais">
+        <a role="menuitem" href="#contactos" className="sm-q" onClick={fechar}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.contactos }} /><span>Contactos</span>
+        </a>
+        <button type="button" role="menuitem" className="sm-q" onClick={() => { fechar(); abrirConta(); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.Conta }} /><span>Conta</span>
+        </button>
+      </div>
+    );
+  const gs = ["Cadastro", "Conta"].filter((g) => quadrosDe(X, g).length);
+  if (X.perfil === "admin") {
+    const it: [string, string][] = [["utilizadores", "Utilizadores"], ["plano", "Plano"], ["ia", "Uso da IA"]];
+    return (
+      <div className="mais-coluna" role="menu" aria-label="Mais">
+        {it.map(([k, nome]) => (
+          <button key={k} type="button" role="menuitem" className="sm-q" onClick={() => { fechar(); irDefinicoes(X, k); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC_ADM[k] }} /><span>{nome}</span>
+          </button>
+        ))}
+        <a role="menuitem" href={"#" + entradaSecao("Cadastro", quadrosDe(X, "Cadastro"))} className="sm-q" onClick={fechar}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.Cadastro }} /><span>Cadastro</span>
+        </a>
+        <a role="menuitem" href="#agenda" className="sm-q" onClick={fechar}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.agenda }} /><span>Agenda</span>
+        </a>
+        <button type="button" role="menuitem" className="sm-q" onClick={() => { fechar(); irDefinicoes(X, "permissoes"); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC_ADM.permissoes }} /><span>Permissões</span>
+        </button>
+        <a role="menuitem" href={"#" + entradaSecao("Conta", quadrosDe(X, "Conta"))} className="sm-q" onClick={fechar}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.Conta }} /><span>Conta</span>
+        </a>
+      </div>
+    );
+  }
+  return (
+    <div className="mais-coluna" role="menu" aria-label="Mais">
+      <a role="menuitem" href="#agenda" className="sm-q" onClick={fechar}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.agenda }} /><span>Agenda</span>
+      </a>
+      {gs.map((g) => (
+        <a key={g} role="menuitem" href={"#" + entradaSecao(g, quadrosDe(X, g))} className="sm-q" onClick={fechar}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES[g] }} />
+          <span>{g}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+// Dentro de uma obra: seis botões, três por linha. Abrem os ecrãs de sempre, filtrados por esta obra.
+// Ocorrências e materiais têm ecrã próprio desde 15/12/2026 (sem valores, para o encarregado).
+export const BOTOES_OBRA: [string, string, string, string][] = [
+  ["presencas", "Presenças", "#presencas", ICONES.presencas],
+  ["fotos", "Fotos", "#fotos", '<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>'],
+  ["diario", "Diário", "#diario", '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
+  ["ocorrencias", "Ocorrências", "#ocorrencias", '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'],
+  ["materiais", "Materiais", "#materiais", '<path d="M3 8l9-5 9 5-9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'],
+  ["desenhos", "Desenhos", "#desenhos", ICONES.documentos],
+];
+export function ObraBotoes({ X, ob }: { X: any; ob: any; irSeparador?: (t: string) => void }) {
+  if (!novoMenu(X)) return null;
+  return (
+    <div className="ob-botoes">
+      {BOTOES_OBRA.map(([k, nome, href, icone]) => (
+        <button key={k} type="button" className="sm-q" onClick={() => {
+          setFiltroObra(ob.id, false);
+          location.hash = href;
+        }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icone }} />
+          <span>{nome}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// No telemóvel as tabelas passam a cartões: cada linha é um cartão e cada célula leva o nome da coluna.
+export function TabelasCartoes() {
+  useLegacy();
+  const X = L();
+  const ativo = novoMenu(X);
+  useEffect(() => {
+    const v = document.getElementById("main");
+    if (!v || !ativo) return;
+    const marcar = () => {
+      v.querySelectorAll("table:not(.cards):not(.nao-cartoes)").forEach((t) => {
+        const tab = t as HTMLTableElement;
+        const cab = tab.tHead ? Array.from(tab.tHead.rows[tab.tHead.rows.length - 1].cells).map((c) => (c.textContent || "").trim()) : [];
+        if (cab.length > 9) { tab.classList.add("nao-cartoes"); return; }
+        tab.classList.add("cards");
+        Array.from(tab.tBodies).concat(tab.tFoot ? [tab.tFoot as any] : []).forEach((b: any) => Array.from(b.rows as HTMLCollectionOf<HTMLTableRowElement>).forEach((r) => {
+          let i = 0;
+          Array.from(r.cells).forEach((c) => { const l = cab[i]; if (l && !c.hasAttribute("data-label")) c.setAttribute("data-label", l); i += c.colSpan || 1; });
+        }));
+      });
+    };
+    marcar();
+    const mo = new MutationObserver(() => marcar());
+    mo.observe(v, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [ativo]);
+  return null;
+}
+export { filtroObra };

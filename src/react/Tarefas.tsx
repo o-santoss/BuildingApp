@@ -1,0 +1,268 @@
+import { novoMenu, useMovel } from "./Construtor";
+import { TarefasMovel, emCompleto, pedirCompleto } from "./Movel";
+import { useSeguirFiltro } from "./filtro";
+import { useEffect, useState } from "react";
+import { convidado, L, useLegacy, cx } from "./bridge";
+import { Pill, Kpi, Head, Empty } from "./Ui";
+
+// Tarefas: um quadro geral para toda a equipa, não preso a um perfil.
+// Cada pessoa cria as suas; vê só as suas ou o quadro de todos, com filtro por obra e por perfil.
+// A tarefa pode estar ligada a uma obra (e, por ela, ao projeto e aos honorários) ou não.
+// O tempo estimado e gasto, vezes o valor por hora da pessoa (ou o valor base da empresa), compara-se com os honorários.
+
+const ESTADOS: [string, string, string][] = [["por-fazer", "Por fazer", ""], ["em-curso", "Em curso", "acc"], ["feita", "Feita", "ok"]];
+const FASES: [string, string][] = [["", "Sem fase"], ["projeto", "Projeto"], ["licenciamento", "Licenciamento"], ["execucao", "Execução"], ["acompanhamento", "Acompanhamento de obra"], ["outra", "Outra"]];
+const AREAS = ["construtor", "arquiteto", "pm", "engenheiro", "encarregado", "admin"];
+const UI_KEY = "lpjcdb-tarefas-vista";
+
+type Vista = { ver: "minhas" | "todas"; obra: string; area: string };
+
+export function eu(X: any) {
+  // Quem está a usar: com contas reais, a pessoa da conta; sem contas, o perfil escolhido.
+  if (X.mode === "cloud" && X.eu) return { id: String(X.eu.id), nome: (X.membro && X.membro.nome) || X.eu.email || "Eu" };
+  const p = X.PERFIS[X.perfil] || {};
+  return { id: "perfil:" + X.perfil, nome: p.nome || "Eu" };
+}
+const lerVista = (): Vista => {
+  try { const v = JSON.parse(localStorage.getItem(UI_KEY) || "null"); if (v && v.ver) return { obra: "", area: "", ...v }; } catch (e) { /* sem armazenamento */ }
+  return { ver: "minhas", obra: "", area: "" };
+};
+
+function Formulario({ X, t, fechar, me }: { X: any; t: any; fechar: () => void; me: { id: string; nome: string } }) {
+  const [v, setV] = useState<any>(() => ({ ...t }));
+  const set = (k: string, x: any) => setV((o: any) => ({ ...o, [k]: x }));
+  const pessoas = nomesPessoas(X, me);
+  const obras = X.list("obras").filter((o: any) => !o.arquivada || o.id === v.obraId).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
+  const novo = !X.S.tarefas[t.id];
+  const guardar = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!String(v.titulo || "").trim()) { X.toast("Escreva o que é para fazer."); return; }
+    const o = { ...v, titulo: String(v.titulo).trim(), estimativaH: X.blank(v.estimativaH) ? "" : X.num(v.estimativaH), gastasH: X.blank(v.gastasH) ? "" : X.num(v.gastasH), atualizado: X.nowIso() };
+    if (o.estado === "feita" && !o.feitaEm) o.feitaEm = X.today();
+    if (o.estado !== "feita") delete o.feitaEm;
+    X.put("tarefas", o.id, o);
+    X.toast(novo ? "Tarefa criada." : "Tarefa guardada.");
+    fechar();
+    X.render();
+  };
+  const apagar = () => {
+    X.askConfirm("Apagar a tarefa \"" + (t.titulo || "") + "\"?", "Apagar", () => { X.del("tarefas", t.id); X.render(); });
+    fechar();
+  };
+  return (
+    <div className="ov" onKeyDown={(e) => { if (e.key === "Escape") fechar(); }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="tf-tit">
+        <form id="tform" onSubmit={guardar}>
+          <div className="mh"><h2 id="tf-tit">{novo ? "Nova tarefa" : "Tarefa"}</h2><button type="button" className="x" aria-label="Fechar" onClick={fechar}>×</button></div>
+          <div className="mb">
+            <div className="fld"><label htmlFor="t-titulo">O que é para fazer *</label><input id="t-titulo" autoFocus value={v.titulo || ""} onChange={(e) => set("titulo", e.target.value)} /></div>
+            <div className="grid2" style={{ marginTop: 9 }}>
+              <div className="fld"><label htmlFor="t-resp">Responsável</label>
+                <input id="t-resp" list="t-pessoas" value={v.responsavel || ""} onChange={(e) => set("responsavel", e.target.value)} />
+                <datalist id="t-pessoas">{pessoas.map((n) => <option key={n} value={n} />)}</datalist>
+              </div>
+              <div className="fld"><label htmlFor="t-area">Perfil</label>
+                <select id="t-area" value={v.area || ""} onChange={(e) => set("area", e.target.value)}>
+                  {AREAS.map((a) => <option key={a} value={a}>{(X.PERFIS[a] || {}).nome || a}</option>)}
+                </select>
+              </div>
+              <div className="fld"><label htmlFor="t-obra">Obra</label>
+                <select id="t-obra" value={v.obraId || ""} onChange={(e) => set("obraId", e.target.value)}>
+                  <option value="">Sem obra</option>
+                  {obras.map((o: any) => <option key={o.id} value={o.id}>{o.codigo} · {o.designacao}</option>)}
+                </select>
+              </div>
+              <div className="fld"><label htmlFor="t-fase">Fase</label>
+                <select id="t-fase" value={v.fase || ""} onChange={(e) => set("fase", e.target.value)}>
+                  {FASES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </div>
+              <div className="fld"><label htmlFor="t-estado">Estado</label>
+                <select id="t-estado" value={v.estado || "por-fazer"} onChange={(e) => set("estado", e.target.value)}>
+                  {ESTADOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </div>
+              <div className="fld"><label htmlFor="t-prazo">Prazo</label><input id="t-prazo" type="date" value={v.prazo || ""} onChange={(e) => set("prazo", e.target.value)} /></div>
+              <div className="fld"><label htmlFor="t-est">Tempo estimado (horas)</label><input id="t-est" type="number" step="any" min="0" inputMode="decimal" value={v.estimativaH ?? ""} onChange={(e) => set("estimativaH", e.target.value)} /></div>
+              {convidado(X) ? null : <div className="fld"><label htmlFor="t-gas">Tempo gasto (horas)</label><input id="t-gas" type="number" step="any" min="0" inputMode="decimal" value={v.gastasH ?? ""} onChange={(e) => set("gastasH", e.target.value)} /></div>}
+            </div>
+            <div className="fld" style={{ marginTop: 9 }}><label htmlFor="t-desc">Notas</label><textarea id="t-desc" rows={3} value={v.descricao || ""} onChange={(e) => set("descricao", e.target.value)} /></div>
+            <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>Criada por {v.criadoPor ? v.criadoPor.nome : me.nome}.</p>
+          </div>
+          <div className="mf">
+            {!novo ? <button type="button" className="btn danger" onClick={apagar}>Apagar</button> : null}
+            <span className="sp" />
+            <button type="button" className="btn" onClick={fechar}>Cancelar</button>
+            <button type="submit" className="btn primary">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function nomesPessoas(X: any, me: { nome: string }) {
+  const s = new Set<string>([me.nome]);
+  X.list("colaboradores").forEach((c: any) => c.nome && s.add(c.nome));
+  X.list("trabalhadores").forEach((c: any) => c.nome && s.add(c.nome));
+  X.list("tarefas").forEach((t: any) => t.responsavel && s.add(t.responsavel));
+  return [...s].sort((a, b) => a.localeCompare(b, "pt"));
+}
+
+function TarefasCompleto() {
+  useLegacy();
+  const X = L();
+  const me = eu(X);
+  const [vista, setVista] = useState<Vista>(lerVista);
+  const [aberta, setAberta] = useState<any>(null);
+  useEffect(() => { try { localStorage.setItem(UI_KEY, JSON.stringify(vista)); } catch (e) { /* sem armazenamento */ } }, [vista]);
+  useSeguirFiltro((id) => setVista((v: any) => (v.obra === id ? v : { ...v, obra: id })));
+
+  const verValores = X.can("custos") || X.can("proj");
+  const tx = (X.S.taxas && X.S.taxas.tarefas) || { valorBase: "", porPessoa: {} };
+  const valorHora = (nome: string) => {
+    const p = (tx.porPessoa || {})[nome];
+    return tx.modo === "pessoa" && p != null && p !== "" ? X.num(p) : X.num(tx.valorBase);
+  };
+  const minha = (t: any) => (t.criadoPor && t.criadoPor.id === me.id) || (t.responsavel && t.responsavel === me.nome);
+  const todas = X.list("tarefas");
+  const ts = todas
+    .filter((t: any) => vista.ver === "todas" || minha(t))
+    .filter((t: any) => !vista.obra || (vista.obra === "-" ? !t.obraId : t.obraId === vista.obra))
+    .filter((t: any) => !vista.area || t.area === vista.area)
+    .sort((a: any, b: any) => String(a.prazo || "9999").localeCompare(String(b.prazo || "9999")) || String(a.titulo).localeCompare(String(b.titulo), "pt"));
+  const hoje = X.today();
+  const obrasComTarefas = X.list("obras").filter((o: any) => todas.some((t: any) => t.obraId === o.id) || (!o.arquivada && X.ATIVAS.includes(o.estado)))
+    .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
+  const nova = () => setAberta({ id: X.uid(), titulo: "", estado: "por-fazer", area: X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId: vista.obra && vista.obra !== "-" ? vista.obra : "", fase: "", criadoPor: me, criado: X.nowIso() });
+  const mover = (t: any, estado: string) => {
+    const o = { ...t, estado, atualizado: X.nowIso() };
+    if (estado === "feita") o.feitaEm = X.today(); else delete o.feitaEm;
+    X.put("tarefas", t.id, o); X.render();
+  };
+  const atrasadas = ts.filter((t: any) => t.estado !== "feita" && t.prazo && t.prazo < hoje).length;
+  const somaH = (k: string, l: any[]) => X.sum(l, (t: any) => X.num(t[k]));
+
+  // Tempo vs honorários, por obra com projeto.
+  const comp = verValores ? obrasComTarefas.map((o: any) => {
+    const tt = ts.filter((t: any) => t.obraId === o.id);
+    if (!tt.length) return null;
+    const pj = X.projDaObra(o);
+    const est = X.sum(tt, (t: any) => X.num(t.estimativaH) * valorHora(t.responsavel));
+    const gas = X.sum(tt, (t: any) => X.num(t.gastasH) * valorHora(t.responsavel));
+    const hon = pj ? X.num(pj.valor) : 0;
+    return { o, pj, hEst: somaH("estimativaH", tt), hGas: somaH("gastasH", tt), est, gas, hon };
+  }).filter(Boolean) : [];
+
+  const Cartao = ({ t }: { t: any }) => {
+    const ob = t.obraId && X.S.obras[t.obraId];
+    const late = t.estado !== "feita" && t.prazo && t.prazo < hoje;
+    const i = ESTADOS.findIndex((e) => e[0] === t.estado);
+    return (
+      <li className={cx("tcard", late && "late")}>
+        <button type="button" className="tc-main" onClick={() => setAberta(t)} aria-label={"Abrir tarefa " + t.titulo}>
+          <strong>{t.titulo}</strong>
+          <span className="tc-meta">
+            <Pill t={(X.PERFIS[t.area] || {}).nome || t.area || "—"} />
+            {ob ? <span className="mono">{ob.codigo}</span> : <span className="muted">Sem obra</span>}
+            {t.fase ? <span className="muted">{(FASES.find((f) => f[0] === t.fase) || ["", ""])[1]}</span> : null}
+          </span>
+          <span className="tc-meta">
+            <span>{t.responsavel || "Sem responsável"}</span>
+            {t.prazo ? <span className={late ? "neg" : "muted"}>{late ? "Atrasada · " : ""}{X.fdate(t.prazo)}</span> : null}
+            {!X.blank(t.estimativaH) ? <span className="muted">{X.nf(t.estimativaH, 1)} h est.{!X.blank(t.gastasH) ? " · " + X.nf(t.gastasH, 1) + " h gastas" : ""}</span> : null}
+          </span>
+        </button>
+        <div className="tc-acoes">
+          {i > 0 ? <button type="button" className="btn sm" onClick={() => mover(t, ESTADOS[i - 1][0])} aria-label={"Voltar a " + ESTADOS[i - 1][1]}>‹ {ESTADOS[i - 1][1]}</button> : null}
+          {i < ESTADOS.length - 1 ? <button type="button" className="btn sm" onClick={() => mover(t, ESTADOS[i + 1][0])} aria-label={"Passar a " + ESTADOS[i + 1][1]}>{ESTADOS[i + 1][1]} ›</button> : null}
+        </div>
+      </li>
+    );
+  };
+
+  return (
+    <div className="wrap tarefas">
+      <Head eyebrow={vista.ver === "minhas" ? "As minhas tarefas · " + me.nome : "Quadro geral"} title="Tarefas">
+        <button type="button" className="btn primary" onClick={nova}>+ Nova tarefa</button>
+      </Head>
+      <div className="toolbar tf-filtros">
+        <div className="chips" role="group" aria-label="Que tarefas ver">
+          <button type="button" className={cx("chip", vista.ver === "minhas" && "on")} aria-pressed={vista.ver === "minhas"} onClick={() => setVista({ ...vista, ver: "minhas" })}>Só as minhas</button>
+          <button type="button" className={cx("chip", vista.ver === "todas" && "on")} aria-pressed={vista.ver === "todas"} onClick={() => setVista({ ...vista, ver: "todas" })}>Quadro geral</button>
+        </div>
+        <select className="filtro-proprio" aria-label="Filtrar por obra" value={vista.obra} onChange={(e) => setVista({ ...vista, obra: e.target.value })} style={{ width: "auto" }}>
+          <option value="">Todas as obras</option>
+          <option value="-">Sem obra</option>
+          {obrasComTarefas.map((o: any) => <option key={o.id} value={o.id}>{o.codigo} · {o.designacao}</option>)}
+        </select>
+        <select aria-label="Filtrar por perfil" value={vista.area} onChange={(e) => setVista({ ...vista, area: e.target.value })} style={{ width: "auto" }}>
+          <option value="">Todos os perfis</option>
+          {AREAS.map((a) => <option key={a} value={a}>{(X.PERFIS[a] || {}).nome || a}</option>)}
+        </select>
+      </div>
+      <div className="kpis">
+        <Kpi l="Por fazer" v={String(ts.filter((t: any) => t.estado === "por-fazer").length)} s={atrasadas ? atrasadas + " atrasada(s)" : "nenhuma atrasada"} cls={atrasadas ? "bad" : "hl"} />
+        <Kpi l="Em curso" v={String(ts.filter((t: any) => t.estado === "em-curso").length)} />
+        <Kpi l="Tempo estimado" v={X.nf(somaH("estimativaH", ts.filter((t: any) => t.estado !== "feita")), 1) + " h"} s="nas tarefas por acabar" />
+        {convidado(X) ? null : <Kpi l="Tempo gasto" v={X.nf(somaH("gastasH", ts), 1) + " h"} s="registado nas tarefas" />}
+      </div>
+      {!ts.length ? (
+        <div className="card">
+          <Empty t={todas.length ? "Nenhuma tarefa com estes filtros" : "Ainda não há tarefas"} p={todas.length ? "Mude os filtros ou veja o quadro geral." : "Crie a primeira: o que é para fazer, quem faz, até quando e quanto tempo deve levar."}>
+            <button type="button" className="btn primary" onClick={nova}>Nova tarefa</button>
+          </Empty>
+        </div>
+      ) : (
+        <div className="tboard">
+          {ESTADOS.map(([k, l, c]) => {
+            const col = ts.filter((t: any) => (t.estado || "por-fazer") === k);
+            return (
+              <section key={k} className="tcol" aria-label={l}>
+                <h3><Pill t={l} cls={c} /> <span className="muted">{col.length}</span></h3>
+                <ul>{col.map((t: any) => <Cartao key={t.id} t={t} />)}</ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
+      {verValores && comp.length ? (
+        <div className="card">
+          <div className="ch"><h3>Tempo face aos honorários</h3><span className="muted">Horas × valor por hora de cada responsável, por obra (com os filtros de cima).</span></div>
+          <div className="tw">
+            <table>
+              <thead><tr><th>Obra</th><th className="r">Horas estimadas</th><th className="r">Valor estimado</th><th className="r">Horas gastas</th><th className="r">Valor gasto</th><th className="r">Honorários (sem IVA)</th><th className="r">Gasto / honorários</th></tr></thead>
+              <tbody>
+                {comp.map((r: any) => {
+                  const pct = r.hon > 0 ? (r.gas / r.hon) * 100 : null;
+                  return (
+                    <tr key={r.o.id}>
+                      <td><span className="mono">{r.o.codigo}</span> {r.pj ? <span className="muted">· {r.pj.nome}</span> : <span className="muted">· sem projeto</span>}</td>
+                      <td className="r">{X.nf(r.hEst, 1)} h</td>
+                      <td className="r">{X.eur(r.est)}</td>
+                      <td className="r">{X.nf(r.hGas, 1)} h</td>
+                      <td className="r">{X.eur(r.gas)}</td>
+                      <td className="r">{r.pj ? X.eur(r.hon) : "—"}</td>
+                      <td className="r">{pct == null ? "—" : <Pill t={X.nf(pct, 0) + " %"} cls={pct > 100 ? "bad" : pct > 80 ? "warn" : "ok"} />}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {!X.num(tx.valorBase) && !Object.keys(tx.porPessoa || {}).length ? <div className="cb note" style={{ margin: 0 }}>Para ver os valores, defina o valor por hora em <a href="#definicoes">Definições</a>.</div> : null}
+        </div>
+      ) : null}
+      {aberta ? <Formulario X={X} t={aberta} me={me} fechar={() => setAberta(null)} /> : null}
+    </div>
+  );
+}
+
+// Telemóvel (construtor e administrador): a versão simplificada dos esboços; "completo" abre a de sempre.
+export default function Tarefas() {
+  useLegacy();
+  const X = L();
+  const movel = useMovel();
+  if (movel && novoMenu(X) && !emCompleto(X)) return <TarefasMovel X={X} completo={() => pedirCompleto(X)} />;
+  return <TarefasCompleto />;
+}

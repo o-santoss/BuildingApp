@@ -1,0 +1,46 @@
+const {chromium}=require('playwright');const fs=require('fs');const T='/home/claude/lpj-cd-cloud/test/';
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+ const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
+ const ctx=await b.newContext({viewport:{width:1366,height:900}});let mock=fs.readFileSync(T+'mock-supabase.js','utf8');
+ // estado do TOConline simulado (a base de dados real tem toconline_estado)
+ mock=mock.replace("if(fn==='eh_admin_app')","if(fn==='toconline_estado'){return{data:Object.assign({configurado:false,ligado:false,pode_emitir:true},JSON.parse(localStorage.getItem('tocEst')||'{}')),error:null}}\n  if(fn==='eh_admin_app')");if(!/toconline_estado/.test(mock))throw new Error('mock');
+ await ctx.route('**/supabase.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:mock}));
+ await ctx.route('**/config.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:"window.LPJ_CLOUD={url:'https://x.supabase.co',anonKey:'anon'}"}));
+ await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.jspdf={}'}));
+ const pedidos=[];
+ await ctx.route('https://x.supabase.co/functions/v1/toconline/**',async r=>{const u=new URL(r.request().url());const body=JSON.parse(r.request().postData()||'{}');pedidos.push({c:u.pathname.replace('/functions/v1/toconline',''),body,auth:r.request().headers()['authorization']});
+   const c=u.pathname.replace('/functions/v1/toconline','');
+   if(c==='/configurar')return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,callback:'https://x.supabase.co/functions/v1/toconline/callback'})});
+   if(c==='/autorizar')return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({url:'about:blank#toc'})});
+   if(c==='/emitir')return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,numero:'FT 2026/41',toc_id:'900',pdf:true})});
+   return r.fulfill({status:404,body:'{}'})});
+ await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
+ const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());const U='http://localhost:8768/index.html';
+ await p.goto(U);await W(800);await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','edgar@obras.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
+ await p.fill('#lg-empId','Construções Edgar');await p.fill('#lg-nome','Edgar');await p.click('#lgf button[type=submit]');await W(900);
+ await p.goto(U+'#definicoes');await W(900);
+ const card=p.locator('.toc-card');ok(await card.count()===1&&/Não ligado/.test(await card.textContent()),'Definições têm o cartão do TOConline (não ligado)');
+ await p.fill('#toc-cid','cid-123');await p.fill('#toc-sec','segredo-toc');await p.fill('#toc-oauth','https://oauth.toconline.pt');await p.fill('#toc-api','https://apiv1.toconline.com');await p.selectOption('#toc-reg','PT-MA');
+ await card.getByRole('button',{name:'Guardar dados'}).click();await W(600);
+ const cfg=pedidos.find(x=>x.c==='/configurar');ok(cfg&&cfg.body.client_secret==='segredo-toc'&&cfg.body.regiao_iva==='PT-MA'&&/^Bearer /.test(cfg.auth),'os dados vão para a função do servidor, com a sessão do utilizador');
+ ok(/Redirect URI/.test(await card.textContent())&&/functions\/v1\/toconline\/callback/.test(await card.textContent()),'mostra o endereço a pôr no Redirect URI do TOConline');
+ ok(await p.locator('#toc-sec').inputValue()==='','o segredo não fica no ecrã depois de guardado');
+ // simular empresa ligada
+ await p.evaluate(()=>{localStorage.setItem('tocEst',JSON.stringify({configurado:true,ligado:true,ligado_em:new Date().toISOString(),regiao_iva:'PT-MA'}));
+   const d=JSON.parse(localStorage.getItem('mockdb'));const e=d.empresas[0].id;const R=(c,o)=>d.registos.push({empresa_id:e,colecao:c,id:o.id,obra_id:o.obraId||o.id,dados:o});
+   R('clientes',{id:'c1',nome:'Mary Smith',nif:'501964843',ativo:true});R('obras',{id:'ob1',codigo:'O-01',designacao:'Moradia',estado:'em-curso',clienteId:'c1'});
+   R('autos',{id:'a1',obraId:'ob1',numero:3,estado:'aprovado',dataAprov:'2026-12-10',qty:{},retencaoPct:5});
+   R('aprovacoes',{id:'ap1',autoId:'a1',obraId:'ob1',decisao:'aprovado',entidade:'dono',nome:'Mary',dataAprov:'2026-12-10'});localStorage.setItem('mockdb',JSON.stringify(d))});
+ await p.reload();await W(1400);await p.goto(U+'#faturacao');await W(900);
+ok(/Ligada ao TOConline/.test(await p.locator('#view').textContent()),'a faturação diz que está ligada ao TOConline');
+ const bt=p.locator('[data-act="tocEmitir"][data-id="a1"]');ok(await bt.count()===1,'botão "Emitir no TOConline" no auto aprovado');
+ await bt.click();await W(400);
+ ok(/não se apaga/.test(await p.locator('.modal').textContent()),'pede confirmação e avisa que a fatura não se apaga');
+ // o mock não muda o auto (é o servidor que o faz): simula a atualização do servidor antes de confirmar
+ await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));const a=d.registos.find(r=>r.id==='a1');a.dados=Object.assign({},a.dados,{estado:'faturado',faturaNum:'FT 2026/41',faturaData:'2026-12-14'});localStorage.setItem('mockdb',JSON.stringify(d))});
+ await p.click('[data-act="confirmYes"]');await W(1200);
+ const em=pedidos.find(x=>x.c==='/emitir');
+ ok(em&&em.body.auto_id==='a1'&&em.body.fatura.clienteNif==='501964843'&&em.body.fatura.numeroAuto===3&&em.body.fatura.retencaoGarantiaPct===5,'pede ao servidor a fatura do auto, com NIF e retenção de garantia');
+ ok(/FT 2026\/41 emitida/.test(await p.locator('#toast').textContent()),'aviso com o número da fatura');
+ ok(await p.evaluate(()=>LPJ.S.autos.a1.estado)==='faturado','o auto passa a faturado com o n.º do TOConline');
+ console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(fails?fails+' FALHA(S)':'TUDO OK');await b.close()})();

@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let f=0;const errs=[];const ok=(c,m)=>{if(!c){f++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
+const ctx=await b.newContext({viewport:{width:1280,height:900}});await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1');localStorage.setItem('lpjcdb-perfil','admin');}}catch(e){}});
+const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('http://localhost:8769/index.html#definicoes');await W(700);await p.click('[data-act="loadEx"]');await W();await p.click('[data-act="confirmYes"]');await W(600);
+const ob=await p.evaluate(()=>list('autos').find(a=>a.estado==='enviado').obraId);await p.goto('http://localhost:8769/index.html#obra-'+ob);await W(600);await p.click('[data-act="tab"][data-t="cliente"]');await W();await p.click('[data-act="cTab"][data-t="msgs"]');await W();await p.click('[data-act="verCli"]');await W(600);await p.click('.pside [data-s="aprov"]');await W();
+const card=p.locator('.card[data-item="auto"]').first();ok(await card.count()===1,'portal mostra o auto à espera de aprovação');
+await card.locator('[data-k="aprovar"]').click();await W();ok(await p.locator('#f-por').count()===1&&await p.locator('#f-ent').count()===0,'no portal só pede o nome (é o dono de obra)');
+await p.click('#mform button[type=submit]');await W(700);
+const r=await p.evaluate(()=>Object.values(S.aprovacoes||{}));ok(r.length===1&&r[0].entidade==='dono'&&r[0].meio==='portal'&&r[0].decisao==='aprovado','aprovação no portal registada como dono de obra, no portal');
+const a=await p.evaluate(id=>S.autos[id].estado,r[0]&&r[0].autoId);ok(a==='aprovado','auto fica aprovado');
+console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(f?f+' FALHA(S)':'TUDO OK');await b.close()})();

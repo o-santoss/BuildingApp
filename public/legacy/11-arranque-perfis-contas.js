@@ -1,0 +1,190 @@
+'use strict';
+/* ---------- arranque ---------- */
+
+/* ---------- perfis ---------- */
+const PERFIS={
+ construtor:{nome:'Construtor',desc:'Empresa de construção. Obras, orçamentos, autos, equipas, presenças, faturação e resultados.',role:'prop',ativ:'obra',home:'resumo',ic:'<path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/>'},
+ arquiteto:{nome:'Arquiteto',desc:'Gabinete de projeto. Projetos e honorários, licenciamento, colaboradores, despesas e contas com o Estado.',role:'prop',ativ:'projeto',home:'resumo',ic:'<path d="M3 21l6-18 3 9 3-6 6 15z"/>'},
+ pm:{nome:'Project manager',desc:'Coordena obra e projeto: prazos, atas, aprovações, mensagens com o cliente e equipas.',role:'dir',ativ:'ambos',home:'resumo',ic:'<rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4M7 14h4M7 17h7"/>'},
+ engenheiro:{nome:'Engenheiro',desc:'Projetos de especialidades e acompanhamento técnico: medições, autos e base de preços.',role:'med',ativ:'ambos',home:'resumo',ic:'<path d="M14 7l3-3 3 3-3 3M4 20l9-9M7 4l13 13-3 3L4 7z"/>'},
+ encarregado:{nome:'Encarregado',desc:'No estaleiro, no telemóvel: quem está em obra, fotografias e o diário do dia.',role:'enc',ativ:'obra',home:'resumo',ic:'<path d="M4 15a8 8 0 0116 0z"/><path d="M2 15h20M12 7V4"/>'},
+ cliente:{nome:'Dono de obra',desc:'O cliente: vê a sua obra, aprova, escolhe orçamentos e fala com a equipa.',role:'dono',home:'painel',ic:'<path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/>'},
+ admin:{nome:'Administrador',desc:'Vê tudo o que a empresa usa, para configurar a aplicação.',role:'prop',home:'painel',ic:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'}};
+let perfil=null;try{const p=localStorage.getItem('lpjcdb-perfil');if(PERFIS[p])perfil=p}catch(e){}
+const perfilAtual=()=>PERFIS[perfil]||null;
+function setPerfil(k,cid){const P=PERFIS[k];perfil=k;role=P.role;try{localStorage.setItem('lpjcdb-perfil',k);localStorage.setItem('lpjcdb-role',role)}catch(e){}
+  const r=$('#role');if(r)r.value=role;if(k==='cliente'){ui.portalCliente=cid||ui.portalCliente;ui.portalLang='';ui.pObra='';ui.pSec='inicio';ui.pPed=''}
+  document.body.classList.remove('entrar');if(location.hash==='#'+P.home)render();else location.hash='#'+P.home}
+/* ---------- contas reais e dados na cloud (Supabase) ---------- */
+let sb=null,eu=null,membro=null,membros=[],empId=null,cloudMsg='',cloudRec=false,usersD=null;
+const CLOUD=()=>window.LPJ_CLOUD&&window.LPJ_CLOUD.url&&window.LPJ_CLOUD.anonKey&&window.supabase?window.LPJ_CLOUD:null;
+const obraDe=(c,o)=>c==='obras'||c==='projetos'?o.id:(o.obraId||o.projetoId||(c==='propostas'&&S.pedidos[o.pedidoId]?S.pedidos[o.pedidoId].obraId:null)||null);
+const PERF_SB={admin:'admin',construtor:'construtor',pm:'pm',arquiteto:'arquiteto',engenheiro:'engenheiro',cliente:'cliente'};
+async function cloudInit(){const C=CLOUD();mode='login';
+  sb=window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){cloudRec=true;mode='login';render()}else if(ev==='SIGNED_OUT'){location.hash='';location.reload()}else if(ev==='SIGNED_IN'&&ses&&!eu&&!cloudRec)cloudEntrar(ses.user)});
+  let ses=null;try{const r=await sb.auth.getSession();ses=r.data&&r.data.session}catch(e){}
+  if(!ses){render();return}await cloudEntrar(ses.user)}
+async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;eu=user;meId=user.email||user.id;mode='loading';render();
+  try{await sb.rpc('aceitar_convites')}catch(e){}
+  const r=await sb.from('membros').select('empresa_id,perfil,papel,nome,email,empresas(nome)').eq('user_id',user.id).eq('ativo',true);
+  if(r.error){cloudMsg='Não foi possível ler a sua conta ('+(r.error.message||'erro')+').';mode='semempresa';render();return}
+  membros=r.data||[];
+  try{const pm=await sb.from('projeto_membros').select('empresa_id,ref,papel,nome,interno').eq('user_id',user.id);
+    const conv=(pm.data||[]).filter(x=>!x.interno&&!membros.some(m=>m.empresa_id===x.empresa_id));
+    if(conv.length){const em=await sb.from('empresas').select('id,nome');const nomeE=e=>((em.data||[]).find(x=>x.id===e)||{}).nome||'';
+      [...new Set(conv.map(x=>x.empresa_id))].forEach(e=>{const ps=conv.filter(x=>x.empresa_id===e);membros.push({empresa_id:e,perfil:perfilConvidado(ps),papel:'convidado',convidado:true,nome:(ps.find(x=>x.nome)||{}).nome||'',email:user.email,empresas:{nome:nomeE(e)},projetos:ps})})}}catch(e){}
+  if(!membros.length){mode='semempresa';render();return}
+  let pick=null;try{pick=localStorage.getItem('lpjcd-empresa')}catch(e){}
+  membro=membros.find(m=>m.empresa_id===pick)||membros[0];empId=membro.empresa_id;
+  if(membro.perfil==='cliente'&&!membro.convidado){mode='cliente';render();return}
+  let k=membro.perfil;if(membro.papel==='admin'){let v=null;try{v=localStorage.getItem('lpjcd-ver')}catch(e){}k=PERFIS[v]?v:(PERFIS[membro.perfil]?membro.perfil:'admin')}
+  perfil=k;role=PERFIS[k].role;const rs=$('#role');if(rs)rs.value=role;
+  try{await cloudCarregar()}catch(e){cloudMsg='Não foi possível carregar os dados ('+((e&&e.message)||'erro')+'). Verifique a ligação e recarregue a página.';mode='semempresa';render();return}
+  sb.channel('reg-'+empId).on('postgres_changes',{event:'*',schema:'public',table:'registos',filter:'empresa_id=eq.'+empId},p=>{
+    const r=(p.new&&p.new.colecao)?p.new:p.old;if(!r||!S[r.colecao])return;const k2=r.colecao+'/'+r.id;if(dirty.has(k2)||FILA_K.has(k2))return;
+    if(p.eventType==='DELETE')delete S[r.colecao][r.id];else S[r.colecao][r.id]=p.new.dados;schedRender()}).subscribe();
+  if(!membro.convidado)sb.rpc('registar_acesso',{p_empresa:empId,p_evento:'entrada',p_detalhe:String(navigator.userAgent||'').slice(0,150)}).then(()=>{},()=>{});
+  mode='cloud';syncErr='';if(membro.papel==='admin'&&!(S.config.empresa||{}).nome&&membro.empresas&&membro.empresas.nome)put('config','empresa',Object.assign({},S.config.empresa||{},{nome:membro.empresas.nome}));if(!location.hash||location.hash==='#')location.hash='#'+homeDe();render()}
+async function cloudCarregar(){const N={};COLS.forEach(c=>N[c]={});let from=0;
+  for(;;){const r=await sb.from('registos').select('colecao,id,dados').eq('empresa_id',empId).order('colecao').order('id').range(from,from+999);if(r.error)throw r.error;
+    r.data.forEach(x=>{if(N[x.colecao])N[x.colecao][x.id]=x.dados});if(r.data.length<1000)break;from+=1000}
+  COLS.forEach(c=>S[c]=N[c]);
+  if(membro&&membro.convidado)convidadoPreparar();
+  if(membro&&!membro.convidado)tocCarregar();
+  if(membro&&membro.perfil==='encarregado'&&membro.papel!=='admin'&&!membro.convidado){const q=await sb.rpc('equipa_basica',{p_empresa:empId});if(!q.error&&q.data)q.data.forEach(x=>{S.trabalhadores[x.id]=x.dados})}
+  await filaAplicar()}
+async function cloudWrite(c,id,o){if(o){const r=await sb.from('registos').upsert({empresa_id:empId,colecao:c,id,obra_id:obraDe(c,o),dados:clone(o)});if(r.error)throw r.error}
+  else{const r=await sb.from('registos').delete().match({empresa_id:empId,colecao:c,id});if(r.error)throw r.error}}
+async function cloudUpload(f,nome){const ext=(String(nome).match(/\.[a-z0-9]{1,6}$/i)||[''])[0].toLowerCase(),path=empId+'/'+uid()+ext;
+  const r=await sb.storage.from('anexos').upload(path,f,{contentType:f.type||undefined,upsert:false});if(r.error)throw{code:'upload',message:r.error.message};return{id:path,sb:1,nome,tipo:f.type,tam:f.size}}
+async function cloudSigned(path,s){const r=await sb.storage.from('anexos').createSignedUrl(path,s||3600);return r.data&&r.data.signedUrl||''}
+
+/* ecrãs de entrada */
+function vLogin(){const t=ui.loginTab||'entrar';
+  if(cloudRec)return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Nova palavra-passe</h1><div class="card"><div class="cb"><form id="lgf" data-f="nova"><div class="fld"><label for="lg-p">Nova palavra-passe</label><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required></div><div class="merr" id="lg-err">${esc(cloudMsg)}</div><button class="btn primary big" type="submit">Guardar e entrar</button></form></div></div></div>`;
+  const tabs=[['entrar','Entrar'],['criar','Criar conta'],['link','Link por email']];
+  return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Construction Desk</h1><p class="muted" style="margin:0 0 16px">Entre com a sua conta. Cada pessoa vê só os dados da sua empresa e o que o seu perfil precisa. <a href="?demo=1">Ver a demonstração</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
+  <div class="card"><div class="chips" style="padding:12px 16px 0">${tabs.map(([k,l])=>`<button type="button" class="chip${k===t?' on':''}" data-act="loginTab" data-t="${k}">${l}</button>`).join('')}</div><div class="cb"><form id="lgf" data-f="${t}">
+  <div class="fld"><label for="lg-e">Email</label><input id="lg-e" type="email" autocomplete="email" required value="${esc(ui.loginEmail||'')}"></div>
+  ${t!=='link'?`<div class="fld" style="margin-top:10px"><label for="lg-p">Palavra-passe</label><input id="lg-p" type="password" autocomplete="${t==='criar'?'new-password':'current-password'}" ${t==='criar'?'minlength="8"':''} required></div>`:''}
+  <div class="merr" id="lg-err" style="margin-top:8px">${esc(cloudMsg)}</div>
+  <div class="toolbar" style="margin-top:12px;justify-content:space-between"><button class="btn primary big" type="submit">${t==='entrar'?'Entrar':t==='criar'?'Criar conta':'Enviar link'}</button>${t==='entrar'?btn('Esqueci-me da palavra-passe','loginReset',{},'link'):''}</div></form></div></div>
+  ${t==='criar'?'<p class="muted" style="font-size:12.5px">Se foi convidado, use o email do convite: entra logo na empresa que o convidou.</p>':''}</div>`}
+function vSemEmpresa(){if(!eu)return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Construction Desk</h1><div class="note">${esc(cloudMsg)}</div></div>`;return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Bem-vindo</h1>
+  ${cloudMsg?`<div class="note">${esc(cloudMsg)}</div>`:''}<p>A conta <strong>${esc(eu?eu.email:'')}</strong> ainda não tem acesso a nenhuma empresa.</p>
+  <p class="muted">Se foi convidado, confirme que entrou com o mesmo email do convite, ou peça ao administrador da sua empresa que o convide.</p>
+  <div class="card"><div class="ch"><h3>Criar a minha empresa</h3></div><div class="cb"><form id="lgf" data-f="empresa"><div class="grid2"><div class="fld"><label for="lg-empId">Nome da empresa</label><input id="lg-empId" required></div><div class="fld"><label for="lg-nome">O seu nome</label><input id="lg-nome"></div></div><div class="merr" id="lg-err"></div><button class="btn primary big" type="submit" style="margin-top:10px">Criar empresa</button></form></div></div>
+  <p>${btn('Sair','sair',{},'')}</p></div>`}
+function vCliBreve(){return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Área do dono de obra</h1><p>Olá${membro&&membro.nome?' '+esc(membro.nome):''}. A sua área de cliente, com o avanço da obra, fotografias, aprovações e mensagens, abre nesta morada numa das próximas fases. Avisamos por email.</p><p>${btn('Sair','sair',{},'')}</p></div>`}
+async function loginSubmit(f){const t=f.dataset.f,e=($('#lg-e')||{}).value,p=($('#lg-p')||{}).value,err=m=>{cloudMsg=m;const x=$('#lg-err');if(x)x.textContent=m};err('');
+  const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;
+  try{if(e)ui.loginEmail=e.trim();
+    if(t==='entrar'){const r=await sb.auth.signInWithPassword({email:e.trim(),password:p});if(r.error)return err(r.error.message==='Invalid login credentials'?'Email ou palavra-passe errados.':r.error.message);await cloudEntrar(r.data.user)}
+    else if(t==='criar'){const r=await sb.auth.signUp({email:e.trim(),password:p,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)return err(r.error.message);
+      if(r.data.session)await cloudEntrar(r.data.user);else err('Conta criada. Abra o email que lhe enviámos para confirmar e depois entre.')}
+    else if(t==='link'){const r=await sb.auth.signInWithOtp({email:e.trim(),options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});if(r.error)return err(r.error.message);err('Enviámos um link de entrada para '+e.trim()+'. Abra-o neste dispositivo.')}
+    else if(t==='nova'){const r=await sb.auth.updateUser({password:p});if(r.error)return err(r.error.message);cloudRec=false;cloudMsg='';const s=await sb.auth.getSession();if(s.data.session)await cloudEntrar(s.data.session.user)}
+    else if(t==='empresa'){const r=await sb.rpc('criar_empresa',{p_nome:$('#lg-empId').value,p_nome_pessoa:$('#lg-nome').value||null});if(r.error)return err(r.error.message);cloudMsg='';eu=null;const s=await sb.auth.getSession();await cloudEntrar(s.data.session.user)}}
+  catch(x){err('Sem ligação. Tente outra vez.')}finally{if(b)b.disabled=false}}
+
+/* conta: menu do utilizador */
+function contaMenu(){const P=perfilAtual(),adm=membro&&membro.papel==='admin';
+  showModal(`<div class="mh"><h2>A sua conta</h2><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div><div class="mb">
+  <p style="margin-top:0"><strong>${esc(membro&&membro.nome||eu.email)}</strong><br><span class="muted">${esc(eu.email)} · ${esc(membro.empresas?membro.empresas.nome:'')} · ${esc(PERFIS[membro.perfil]?PERFIS[membro.perfil].nome:membro.perfil)}</span></p>
+  ${membros.length>1?`<div class="fld"><label for="cm-empId">Empresa</label><select id="cm-empId" data-ch="trocaEmp">${membros.map(m=>`<option value="${esc(m.empresa_id)}"${m.empresa_id===empId?' selected':''}>${esc(m.empresas?m.empresas.nome:m.empresa_id)}</option>`).join('')}</select></div>`:''}
+  ${adm?`<h4 class="fh" style="margin-top:14px">Pré-visualizar como</h4><p class="muted" style="margin:0 0 8px;font-size:12.5px">Como administrador, pode ver a aplicação com o ecrã de cada perfil. Os dados são os mesmos.</p><div class="chips">${Object.entries(PERFIS).filter(([k])=>k!=='cliente').map(([k,X])=>`<button type="button" class="chip${k===perfil?' on':''}" data-act="verComo" data-k="${k}">${X.nome}</button>`).join('')}</div>`:''}
+  <h4 class="fh" style="margin-top:14px">Os seus dados</h4><p class="muted" style="margin:0 0 8px;font-size:12.5px">Pode descarregar o que a aplicação guarda sobre si ou apagar a sua conta. Os registos das obras pertencem à empresa e ficam nela.</p><div class="toolbar">${btn('Descarregar os meus dados','meusDados',{},'sm')}${btn('Apagar a minha conta','apagarConta',{},'sm danger')}<a class="btn sm" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></div>
+  </div><div class="mf">${btn('Sair','sair',{},'')}<span class="sp"></span>${btn('Fechar','closeModal')}</div>`)}
+
+/* utilizadores e convites (Definições) */
+async function usersLoad(){if(!sb||!empId)return;const [m,c]=await Promise.all([sb.from('membros').select('user_id,email,nome,perfil,papel,ativo').eq('empresa_id',empId).order('email'),sb.from('convites').select('id,email,nome,perfil,papel,criado_em').eq('empresa_id',empId).is('aceite_em',null).order('criado_em')]);
+  const om=await sb.from('obra_membros').select('obra_id,user_id').eq('empresa_id',empId);
+  usersD={m:m.data||[],c:c.data||[],om:om.data||[],err:(m.error||c.error)?((m.error||c.error).message):''};render()}
+function vUtilizadores(){if(mode!=='cloud'||!membro||membro.papel!=='admin')return'';if(!usersD){usersLoad();return`<div class="card"><div class="ch"><h3>Utilizadores</h3></div><div class="cb muted">A carregar…</div></div>`}
+  const po=v=>Object.entries(PERFIS).map(([k,X])=>`<option value="${k}"${k===v?' selected':''}>${X.nome}</option>`).join('');
+  return`<div class="card"><div class="ch"><h3>Utilizadores</h3>${btn('+ Convidar','convidar',{},'primary sm')}</div><div class="cb muted" style="font-size:12.5px">Convide cada pessoa pelo email e escolha o perfil. Quando ela criar conta (ou entrar) com esse email, fica com acesso a esta empresa. O perfil Dono de obra ainda não vê dados: a área do cliente chega numa próxima fase. Em <strong>Obras</strong> escolhe as obras de cada pessoa: cada pessoa só vê os registos e anexos das suas obras, e sem obras atribuídas não vê nenhuma. Só o administrador vê todas.</div>${usersD.err?`<div class="cb neg">${esc(usersD.err)}</div>`:''}
+  <div class="tw"><table><thead><tr><th>Pessoa</th><th>Perfil</th><th>Obras</th><th>Administrador</th><th></th></tr></thead><tbody>${usersD.m.map(u=>`<tr><td>${esc(u.nome||'')}<div class="muted" style="font-size:12px">${esc(u.email||'')}</div></td><td><select data-ch="userPerfil" data-u="${esc(u.user_id)}" aria-label="Perfil de ${esc(u.email||'')}" style="width:auto"${u.user_id===eu.id?' disabled':''}>${po(u.perfil)}</select></td><td>${obrasDe(u)}</td><td>${u.papel==='admin'?pill('Sim','ok'):'—'}</td><td class="r">${u.user_id!==eu.id?btn(u.papel==='admin'?'Tirar administrador':'Tornar administrador','userAdmin',{u:u.user_id,a:u.papel==='admin'?'membro':'admin'},'sm')+btn('Remover','userDel',{u:u.user_id},'sm danger'):'<span class="muted">é você</span>'}</td></tr>`).join('')}
+  ${usersD.c.map(c=>`<tr><td>${esc(c.nome||'')}<div class="muted" style="font-size:12px">${esc(c.email)}</div></td><td>${esc(PERFIS[c.perfil]?PERFIS[c.perfil].nome:c.perfil)}</td><td>${pill('Convite pendente','warn')}</td><td></td><td class="r">${btn('Cancelar convite','convDel',{id:c.id},'sm')}</td></tr>`).join('')}</tbody></table></div></div>`}
+
+/* RGPD */
+let acessosD=null;
+async function acessosLoad(){const r=await sb.from('acessos').select('evento,email,detalhe,criado_em').eq('empresa_id',empId).order('criado_em',{ascending:false}).range(0,199);acessosD={rows:r.data||[],err:r.error?r.error.message:''};render()}
+const EVT={entrada:'Entrou',saida:'Saiu',convite:'Convidou',perfil_alterado:'Mudou o perfil',removido:'Removeu da empresa',exportou_dados:'Descarregou os seus dados',conta_apagada:'Conta apagada'};
+function vAcessos(){if(mode!=='cloud'||!membro||membro.papel!=='admin')return'';if(!acessosD){acessosLoad();return''}
+  return`<div class="card"><div class="ch"><h3>Registo de acessos</h3>${btn('Atualizar','acessosUpd',{},'sm')}</div><div class="cb muted" style="font-size:12.5px">Entradas, saídas, convites e mudanças de acesso nesta empresa, dos últimos 12 meses. Ninguém os pode alterar pela aplicação.</div>${acessosD.err?`<div class="cb neg">${esc(acessosD.err)}</div>`:''}
+  <div class="tw" style="max-height:340px;overflow-y:auto"><table><tbody>${acessosD.rows.length?acessosD.rows.map(a=>`<tr><td style="white-space:nowrap">${fdt(a.criado_em)}</td><td>${esc(a.email||'—')}</td><td>${esc(EVT[a.evento]||a.evento)}</td><td class="muted" style="font-size:12px">${esc(a.evento==='entrada'?'':a.detalhe||'')}</td></tr>`).join(''):'<tr><td class="muted">Sem registos.</td></tr>'}</tbody></table></div></div>`}
+
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lgf'){e.preventDefault();loginSubmit(e.target)}});
+
+function vEntrar(){const cls=list('clientes').filter(c=>c.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  return`<div class="entrar"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Construction Desk <span class="pill acc" style="vertical-align:6px">Beta</span></h1><p class="muted" style="font-size:15px;margin:0">Escolha com que utilizador quer entrar. Cada um vê só o que lhe diz respeito. Pode trocar a qualquer momento no botão do utilizador, em cima à direita.</p>
+  <div class="ecards">${Object.entries(PERFIS).map(([k,P])=>k==='cliente'?`<div class="ecard" style="cursor:default"><svg viewBox="0 0 24 24" aria-hidden="true">${P.ic}</svg><strong>${P.nome}</strong><span>${P.desc}</span>${cls.length?`<label class="muted" for="e-cli" style="font-size:12px">Qual cliente</label><select id="e-cli">${cls.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select>${btn('Entrar como cliente','entrarCli',{},'primary big')}`:`<span class="note" style="margin:0">Ainda não há clientes registados.</span>`}</div>`:`<button type="button" class="ecard" data-act="entrar" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${P.ic}</svg><strong>${P.nome}</strong><span>${P.desc}</span></button>`).join('')}</div>
+  ${!list('obras').length&&!list('projetos').length?`<div class="card" style="margin-top:22px"><div class="cb toolbar" style="justify-content:space-between"><span>Para testar, pode carregar dados de exemplo (obras, clientes, autos). Ficam marcados como exemplo e apagam-se em Definições.</span>${btn('Carregar dados de exemplo','loadEx',{},'')}</div></div>`:''}</div>`}
+function paintPerfil(){const b=$('#perfbtn'),P=perfilAtual();if(!b)return;if(mode==='cloud'&&eu){b.innerHTML=`${esc(membro&&membro.nome||eu.email)} <small>· ${esc(P?P.nome:'')}</small>`;b.title='A sua conta';return}let n=P?P.nome:'Escolher utilizador';if(perfil==='cliente'){const c=S.clientes[ui.portalCliente];if(c)n+=': '+c.nome}b.innerHTML=`${esc(n)} <small>· trocar</small>`}
+
+/* ---------- rede fraca: fila de envio guardada neste aparelho (só com contas reais) ----------
+   Se a gravação falha por falta de rede, o registo fica numa fila (IndexedDB) e é enviado sozinho
+   quando a rede volta. Erros de permissão não entram na fila. A fila é por pessoa e por empresa,
+   e é apagada ao sair. */
+const FILA_DB='lpjcdb-fila',FILA_K=new Set();let filaN=0,filaA=false;
+function filaPref(){return String(eu&&eu.id||'x')+'|'+String(empId||'x')+'|'}
+function filaIdb(){return new Promise((res,rej)=>{const r=indexedDB.open(FILA_DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore('reg');r.result.createObjectStore('ax')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function filaReq(st,rw,fn){const d=await filaIdb();return new Promise((res,rej)=>{const t=d.transaction(st,rw?'readwrite':'readonly');const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+async function filaLer(st){const pr=filaPref();const ks=await filaReq(st,0,o=>o.getAllKeys())||[],vs=await filaReq(st,0,o=>o.getAll())||[];return ks.map((k,i)=>[k,vs[i]]).filter(([k])=>String(k).startsWith(pr))}
+async function filaConta(){try{FILA_K.clear();const r=await filaLer('reg'),a=await filaLer('ax');r.forEach(([,v])=>FILA_K.add(v.c+'/'+v.id));filaN=r.length+a.length}catch(e){}paintSync();if(window.LPJ_REACT)window.LPJ_REACT.refresh()}
+const redeFalhou=e=>!navigator.onLine||!!e&&(e.code==='timeout'||e.status===0||/fetch|network|load failed|timeout|offline/i.test(String(e.message||e)));
+const comTempo=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout',message:'timeout'}),ms))]);
+async function cloudGuardar(c,id,o){const k=c+'/'+id;
+  try{await comTempo(cloudWrite(c,id,o),20000);if(FILA_K.has(k)){await filaReq('reg',1,s=>s.delete(filaPref()+k));await filaConta()}}
+  catch(e){if(!redeFalhou(e))throw e;await filaReq('reg',1,s=>s.put({c,id,o:o?clone(o):null},filaPref()+k));const n0=filaN;await filaConta();if(!n0)toast('Sem rede: fica guardado neste aparelho e é enviado quando a rede voltar.')}}
+async function cloudUploadOuFila(f,nome){
+  try{return await comTempo(cloudUpload(f,nome),60000)}
+  catch(e){if(!redeFalhou(e))throw e;const id='fx'+uid();await idbPut(id,f);await filaReq('ax',1,s=>s.put({id,nome,tipo:f.type},filaPref()+id));await filaConta();
+    return{id,local:1,fila:1,nome,tipo:f.type,tam:f.size}}}
+async function filaAplicar(){try{for(const[,v]of await filaLer('reg')){if(!S[v.c])continue;if(v.o)S[v.c][v.id]=v.o;else delete S[v.c][v.id]}}catch(e){}await filaConta();setTimeout(filaEnviar,1500)}
+function trocaAx(x,de,para){if(Array.isArray(x))return x.map(y=>trocaAx(y,de,para));if(x&&typeof x==='object'){if(x.id===de&&x.fila)return Object.assign({},para);const o={};for(const k in x)o[k]=trocaAx(x[k],de,para);return o}return x}
+async function filaEnviar(){if(filaA||mode!=='cloud'||!navigator.onLine)return;filaA=true;let erro=0;
+  try{
+    for(const[k,v]of await filaLer('ax')){const b=await idbGet(v.id).catch(()=>null);
+      if(b){const a=await comTempo(cloudUpload(b,v.nome),60000);const t=JSON.stringify(v.id);
+        COLS.forEach(c=>Object.keys(S[c]||{}).forEach(rid=>{const r=S[c][rid];if(r&&JSON.stringify(r).includes(t))put(c,rid,trocaAx(r,v.id,a))}))}
+      await filaReq('ax',1,s=>s.delete(k))}
+    for(const[k,v]of await filaLer('reg')){const kk=v.c+'/'+v.id;if(dirty.has(kk))continue;
+      try{await comTempo(cloudWrite(v.c,v.id,S[v.c]?S[v.c][v.id]:v.o),20000)}catch(e){if(redeFalhou(e))throw e;erro++}
+      await filaReq('reg',1,s=>s.delete(k))}
+  }catch(e){}finally{filaA=false;await filaConta();if(erro)toast(erro+' registo(s) da fila foram recusados (sem permissão).');if(!filaN)schedRender()}}
+async function filaLimpar(){try{for(const st of['reg','ax'])for(const[k,v]of await filaLer(st)){if(st==='ax')await idbDel(v.id).catch(()=>{});await filaReq(st,1,s=>s.delete(k))}}catch(e){}filaN=0;FILA_K.clear()}
+async function idbDel(id){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+if(typeof window!=='undefined'){window.addEventListener('online',()=>filaEnviar());setInterval(()=>{if(filaN)filaEnviar()},30000)}
+
+/* obras de cada pessoa (Definições > Utilizadores) */
+function obrasDe(u){if(u.papel==='admin')return'<span class="muted">Todas</span>';const n=(usersD.om||[]).filter(o=>o.user_id===u.user_id).length;
+  const t=n?n+(n>1?' obras':' obra'):'Nenhuma';
+  return`${!n?pill(t,'warn'):esc(t)} ${btn('Escolher','userObras',{u:u.user_id},'sm')}`}
+ACT.userObras=d=>{const u=(usersD.m||[]).find(x=>x.user_id===d.u);if(!u)return;const tem=new Set((usersD.om||[]).filter(o=>o.user_id===u.user_id).map(o=>o.obra_id));
+  const obs=list('obras').filter(o=>!o.arquivada&&o.estado!=='cancelada').sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo)));
+  showModal(`<div class="mh"><h2>Obras de ${esc(u.nome||u.email||'')}</h2><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div>
+  <div class="mb"><p class="muted" style="margin:0 0 10px;font-size:12.5px">Esta pessoa só vê as obras marcadas. Sem nenhuma, não vê nenhuma obra. Só o administrador vê todas. A equipa salarial (custo por hora) nunca aparece ao encarregado.</p>
+  ${obs.length?obs.map(o=>`<label class="chk" style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" name="uob" value="${esc(o.id)}"${tem.has(o.id)?' checked':''}> <span class="mono">${esc(o.codigo)}</span> ${esc(o.designacao||'')}</label>`).join(''):'<p class="muted">Ainda não há obras.</p>'}</div>
+  <div class="mf"><span class="sp"></span>${btn('Cancelar','closeModal')}${btn('Guardar','userObrasGuardar',{u:u.user_id},'primary')}</div>`)};
+ACT.userObrasGuardar=async d=>{const u=(usersD.m||[]).find(x=>x.user_id===d.u);if(!u)return;const sel=[...document.querySelectorAll('#modal-root input[name=uob]:checked')].map(i=>i.value);
+  const pf=['construtor','pm','arquiteto','engenheiro','encarregado','cliente'].includes(u.perfil)?u.perfil:'construtor';
+  const r1=await sb.from('obra_membros').delete().match({empresa_id:empId,user_id:u.user_id});if(r1.error){toast(r1.error.message);return}
+  if(sel.length){const r2=await sb.from('obra_membros').insert(sel.map(o=>({empresa_id:empId,obra_id:o,user_id:u.user_id,perfil:pf})));if(r2.error){toast(r2.error.message);return}}
+  closeModal();toast(sel.length?'Obras guardadas.':'Sem obras marcadas.');usersLoad()};
+
+/* convidados de um projeto */
+const PAPEL_PERFIL={responsavel:'pm',pm:'pm',construtor:'pm',arquiteto:'arquiteto',engenheiro:'engenheiro',fiscalizacao:'engenheiro',outro:'engenheiro',encarregado:'encarregado',cliente:'cliente'};
+function perfilConvidado(ps){const t=ps.map(x=>PAPEL_PERFIL[x.papel]||'engenheiro');return['pm','arquiteto','engenheiro','encarregado','cliente'].find(k=>t.includes(k))||'engenheiro'}
+const ehConvidado=()=>!!(membro&&membro.convidado);
+function homeDe(){if(!ehConvidado())return PERFIS[perfil].home;return perfil==='encarregado'?'hoje':perfil==='cliente'?'painel':'resumo'}
+const CONV_ROTAS=['resumo','fotos','diario','obras','projetos','licenciamento','tarefas','desenhos','aprovacoes','mensagens','ajuda','hoje'];
+const convRotaOk=r=>!ehConvidado()||role==='dono'||r.startsWith('obra-')||r.startsWith('projeto-')||CONV_ROTAS.includes(r)&&(!['hoje','fotos','diario'].includes(r)||perfil==='encarregado');
+// O dono de obra convidado não lê os clientes da empresa: a área do cliente usa um cliente só deste aparelho, com o seu nome (nunca é gravado).
+function convidadoPreparar(){if(perfil!=='cliente')return;let first='';
+  list('obras').forEach(o=>{const k=o.clienteId||('cv-'+o.id);if(!o.clienteId)o.clienteId=k;if(!S.clientes[k])S.clientes[k]={id:k,nome:membro.nome||eu.email,idioma:'pt',ativo:true};if(!first)first=k});
+  ui.portalCliente=first}
+
+// depois de faturar no servidor: ler o auto atualizado (n.º e PDF da fatura)
+async function cloudRecarregarAutos(id){if(mode!=='cloud')return;const r=await sb.from('registos').select('dados').eq('empresa_id',empId).eq('colecao','autos').eq('id',id);const x=(r.data||[])[0];if(x&&x.dados){S.autos[id]=x.dados;render()}}

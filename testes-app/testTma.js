@@ -1,0 +1,23 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+ const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
+ const ctx=await b.newContext({viewport:{width:1366,height:900}});
+ await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
+ const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));const U='http://localhost:8769/index.html?demo=1';
+ await p.goto(U);await W(1200);await p.locator('[data-act="entrar"][data-k="construtor"]').first().click();await W(1000);
+ if(await p.getByRole('button',{name:'Saltar por agora'}).count())await p.getByRole('button',{name:'Saltar por agora'}).click();
+ await p.goto(U+'#obra-ob1');await W(800);await p.click('button.tab[data-t="tma"]');await W(500);
+ const n=await p.evaluate(()=>LPJ.obraTma(LPJ.S.obras.ob1).length);
+ ok(await p.locator('.tma tr[data-tma]').count()===n&&n>0,'separador em React com os '+n+' trabalhos a mais da obra');
+ ok(await p.locator('.tma .kpi').count()===3,'resumo: aprovados, à espera e margem');
+ const prop=await p.evaluate(()=>(LPJ.obraTma(LPJ.S.obras.ob1).find(t=>t.estado==='proposto')||{}).id);
+ const adj0=await p.evaluate(()=>LPJ.obraCalc(LPJ.S.obras.ob1).adjud);
+ if(prop){await p.locator(`tr[data-tma="${prop}"] [data-act="tmaSet"][data-s="aprovado"]`).click();await W(500);
+   ok(await p.evaluate(id=>LPJ.S.tma[id].estado,prop)==='aprovado','aprovar um trabalho a mais proposto');
+   const v=await p.evaluate(id=>LPJ.num(LPJ.S.tma[id].valor),prop);ok(Math.abs(await p.evaluate(()=>LPJ.obraCalc(LPJ.S.obras.ob1).adjud)-adj0-v)<0.01,'o valor aprovado soma ao adjudicado')}
+ else ok(false,'há um trabalho a mais proposto nos exemplos');
+ await p.locator('.tma [data-act="newTma"]').click();await W(400);
+ await p.fill('#f-desig','Reforço da laje da cozinha');await p.fill('#f-valor','1250');await p.fill('#f-custoPrev','900');await p.click('#mform button[type=submit]');await W(500);
+ ok(/Reforço da laje da cozinha/.test(await p.locator('.tma').textContent()),'criar um trabalho a mais novo');
+ await p.setViewportSize({width:390,height:844});await W(400);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'telemóvel sem deslocamento para o lado');
+ console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(fails?fails+' FALHA(S)':'TUDO OK');await b.close()})();
