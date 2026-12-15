@@ -1340,9 +1340,9 @@ begin
        and (tg_op = 'INSERT' or coalesce(new.dados ->> 'estado', '') is distinct from coalesce(old.dados ->> 'estado', '')) then
       raise exception 'A aprovação de uma ficha técnica faz-se pelo botão Aprovar, por quem aprova materiais nesta obra.';
     end if;
-    -- uma ficha já decidida não se altera: propõe-se outra
-    if tg_op = 'UPDATE' and coalesce(old.dados ->> 'estado', 'proposta') in ('aprovada', 'rejeitada') and new.dados is distinct from old.dados then
-      raise exception 'Uma ficha técnica aprovada ou rejeitada não se altera: proponha uma ficha nova.';
+    -- uma ficha já validada ou decidida não se altera (quem aprova a seguir tem de ver o mesmo que foi validado): propõe-se outra
+    if tg_op = 'UPDATE' and coalesce(old.dados ->> 'estado', 'proposta') in ('validada', 'aprovada', 'rejeitada') and new.dados is distinct from old.dados then
+      raise exception 'Uma ficha técnica validada, aprovada ou rejeitada não se altera: proponha uma ficha nova.';
     end if;
   end if;
   return new;
@@ -1372,23 +1372,32 @@ language sql stable security definer set search_path = public as $$
     union select p.papel from projeto_membros p where p.empresa_id = e and p.ref = ob and p.user_id = auth.uid()
   ) t where x is not null
 $$;
+-- Quem aprova materiais nesta obra: só arquiteto, project manager ou dono de obra, no máximo 2 níveis, sem repetidos.
+-- Sem nada válido, aprova o arquiteto.
+create or replace function public.niveis_materiais(e uuid, ob text) returns text[]
+language sql stable security definer set search_path = public as $$
+  select coalesce((select array_agg(x order by n) from (
+      select x, min(n) as n from registos o, jsonb_array_elements_text(case when jsonb_typeof(o.dados -> 'aprovaMateriais') = 'array' then o.dados -> 'aprovaMateriais' else '[]'::jsonb end) with ordinality as t(x, n)
+      where o.empresa_id = e and o.colecao = 'obras' and o.id = ob and x in ('arquiteto', 'pm', 'cliente')
+      group by x order by min(n) limit 2) v), array['arquiteto'])
+$$;
 -- Decidir uma ficha técnica: valida (1.º de 2 níveis), aprova ou rejeita. Fica no livro de obra.
 create or replace function public.decidir_ficha(p_empresa uuid, p_id text, p_decisao text, p_nota text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r registos; niveis text[]; meus text[]; est text; novo text; tipo text;
+declare r registos; niveis text[]; meus text[]; est text; novo text; tipo text; nivel text;
 begin
   if p_decisao not in ('aprovar', 'rejeitar') then raise exception 'Decisão desconhecida.'; end if;
   select * into r from registos where empresa_id = p_empresa and colecao = 'fichas' and id = p_id;
   if not found or not public.pode_ler_reg(p_empresa, 'fichas', r.obra_id) then raise exception 'Ficha técnica não encontrada.'; end if;
-  select coalesce(array(select jsonb_array_elements_text(o.dados -> 'aprovaMateriais')), '{}') into niveis
-    from registos o where o.empresa_id = p_empresa and o.colecao = 'obras' and o.id = r.obra_id;
-  if coalesce(array_length(niveis, 1), 0) = 0 then niveis := array['arquiteto']; end if;
+  niveis := public.niveis_materiais(p_empresa, r.obra_id);
   est := coalesce(r.dados ->> 'estado', 'proposta');
   if est not in ('proposta', 'validada') then raise exception 'Esta ficha técnica já foi decidida.'; end if;
   meus := public.papeis_na_obra(p_empresa, r.obra_id);
   -- nível a decidir: o 1.º enquanto está proposta; o 2.º depois de validada
-  if not (niveis[case when est = 'validada' then 2 else 1 end] = any(meus)) then
-    raise exception 'Nesta obra, esta decisão cabe a: %.', niveis[case when est = 'validada' then 2 else 1 end];
+  -- (se entretanto a obra passou a ter um só nível, decide esse)
+  nivel := case when est = 'validada' and array_length(niveis, 1) > 1 then niveis[2] else niveis[1] end;
+  if not coalesce(nivel = any(meus), false) then
+    raise exception 'Nesta obra, esta decisão cabe a: %.', nivel;
   end if;
   if p_decisao = 'rejeitar' then novo := 'rejeitada'; tipo := 'material_rejeitado';
   elsif est = 'proposta' and array_length(niveis, 1) > 1 then novo := 'validada'; tipo := 'material_validado';
@@ -1406,9 +1415,7 @@ language plpgsql security definer set search_path = public as $$
 declare niveis text[];
 begin
   if tg_op <> 'INSERT' then return new; end if;
-  select coalesce(array(select jsonb_array_elements_text(o.dados -> 'aprovaMateriais')), '{}') into niveis
-    from registos o where o.empresa_id = new.empresa_id and o.colecao = 'obras' and o.id = new.obra_id;
-  if coalesce(array_length(niveis, 1), 0) = 0 then niveis := array['arquiteto']; end if;
+  niveis := public.niveis_materiais(new.empresa_id, new.obra_id);
   insert into livro_obra (empresa_id, obra_id, tipo, ref, texto, para_papeis, dados)
     values (new.empresa_id, new.obra_id, 'material_proposta', new.id, new.dados ->> 'nome', niveis, jsonb_build_object('ficha', new.dados ->> 'nome'));
   return new;
@@ -1417,5 +1424,18 @@ drop trigger if exists fichas_livro on registos;
 create trigger fichas_livro after insert on registos
   for each row when (new.colecao = 'fichas') execute function public.fichas_livro();
 
-revoke execute on function public.media_autor(), public.fichas_sem_valores(), public.fichas_nao_apagar(), public.fichas_livro() from authenticated;
-grant execute on function public.decidir_ficha(uuid, text, text, text), public.papeis_na_obra(uuid, text), public.media_visivel(uuid, text, jsonb) to authenticated;
+-- os mapas também não guardam preços (o encarregado vê-os)
+create or replace function public.mapas_sem_valores() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.dados ?| array['preco','precoUnit','valor','custo','total','iva','desconto'] then
+    raise exception 'Os mapas não guardam valores: o preço fica na proposta ou no custo da obra.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists mapas_sem_valores on registos;
+create trigger mapas_sem_valores before insert or update on registos
+  for each row when (new.colecao = 'mapas') execute function public.mapas_sem_valores();
+
+revoke execute on function public.media_autor(), public.fichas_sem_valores(), public.fichas_nao_apagar(), public.fichas_livro(), public.mapas_sem_valores() from authenticated;
+grant execute on function public.decidir_ficha(uuid, text, text, text), public.papeis_na_obra(uuid, text), public.media_visivel(uuid, text, jsonb), public.niveis_materiais(uuid, text) to authenticated;

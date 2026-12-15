@@ -10,7 +10,7 @@ import { obrasEnc } from "./Estaleiro";
 // Menu acordado para o construtor (e o administrador), 14/12/2026, com os esboços da Beatriz:
 // barra de baixo Hoje · Operações · Equipas · Gestão · Mais; no topo o contexto à esquerda e, à direita,
 // a lua, o balão das mensagens e as iniciais; cada secção tem uma linha de quadrados e o filtro de obra.
-export const novoMenu = (X: any) => !!(X && X.S && !convidado(X) && ["construtor", "admin", "encarregado", "arquiteto", "engenheiro", "pm"].includes(X.perfil) && X.role !== "dono");
+export const novoMenu = (X: any) => !!(X && X.S && !convidado(X) && ["construtor", "admin", "encarregado", "pm", "arquiteto", "engenheiro"].includes(X.perfil) && X.role !== "dono");
 
 // Telemóvel (até 820 px): os ecrãs simplificados dos esboços.
 const MQ = "(max-width: 820px)";
@@ -60,8 +60,9 @@ const SEC_PROJ = (eng: boolean): Record<string, { q: string[]; extra: string[]; 
 });
 export const SEC_ARQ = SEC_PROJ(false);
 export const SEC_ENG = SEC_PROJ(true);
-export const seccoes = (X: any) => (X && X.perfil === "encarregado" ? SEC_ENC : X && X.perfil === "arquiteto" ? SEC_ARQ : X && X.perfil === "engenheiro" ? SEC_ENG : X && X.perfil === "pm" ? SEC_PM : SECCOES);
-export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : X && ["arquiteto", "engenheiro"].includes(X.perfil) ? ["Desenhos", "Pedidos", "Visitas"] : X && X.perfil === "pm" ? ["Operações", "Equipas", "Custos"] : BARRA_SEC);
+// Um só sítio para escolher as secções e a barra de cada perfil (o PM e o arquiteto/engenheiro vieram de ramos diferentes).
+export const seccoes = (X: any) => (X && X.perfil === "encarregado" ? SEC_ENC : X && X.perfil === "pm" ? SEC_PM : X && X.perfil === "arquiteto" ? SEC_ARQ : X && X.perfil === "engenheiro" ? SEC_ENG : SECCOES);
+export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : X && X.perfil === "pm" ? ["Operações", "Equipas", "Custos"] : X && ["arquiteto", "engenheiro"].includes(X.perfil) ? ["Desenhos", "Pedidos", "Visitas"] : BARRA_SEC);
 // Nomes para quem ainda não tem conta (demonstração), iguais aos dos esboços.
 const NOMES_DEMO: Record<string, string> = { construtor: "Luís Pereira", admin: "Luís Pereira", encarregado: "Rui Martins", pm: "Ana Costa", arquiteto: "Sofia Lopes", engenheiro: "Vítor Santos", cliente: "Dono de obra" };
 export const nomePessoa = (X: any) => String((X.membro && (X.membro.nome || X.membro.email)) || (X.mode !== "cloud" && NOMES_DEMO[X.perfil]) || (X.PERFIS[X.perfil] || {}).nome || "").replace(/@.*/, "");

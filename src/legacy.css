@@ -102,7 +102,26 @@ tr.grp>td{background:var(--surface2);font-size:12.5px}
 .fld label,.lab{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .fld small{color:var(--muted);font-size:11px}
 .refs{display:flex;flex-wrap:wrap;gap:6px 16px}
-.sw{display:flex;gap:8px;flex-wrap:wrap}.sw label{cursor:pointer}.sw input{position:absolute;opacity:0}.sw i{display:block;width:26px;height:26px;border-radius:5px;border:2px solid transparent}.sw input:checked+i{border-color:var(--text)}.sw input:focus-visible+i{outline:2px solid var(--bronze);outline-offset:2px}
+/* cor de identificação: menu com a cor escolhida e uma grelha de cores com nome */
+.cor-menu{position:relative;max-width:260px}
+.cor-menu summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--borda,#d8d0c4);border-radius:10px;background:var(--superficie,#fff);cursor:pointer}
+.cor-menu summary::-webkit-details-marker{display:none}
+.cor-menu summary i{width:22px;height:22px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.cor-menu summary span{flex:1}
+.cor-menu summary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}
+.cor-menu[open] summary svg{transform:rotate(180deg)}
+.cor-grelha{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(300px,86vw);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;border:1px solid var(--borda,#d8d0c4);border-radius:12px;background:var(--superficie,#fff);box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.cor-grelha label{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border-radius:8px;cursor:pointer;font-size:11.5px;text-align:center}
+.cor-grelha label:hover{background:var(--divisoria,#efe9df)}
+.cor-grelha input{position:absolute;opacity:0;pointer-events:none}
+.cor-grelha i{display:block;width:30px;height:30px;border-radius:8px;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.cor-grelha input:checked+i{border-color:var(--texto,#14232A);box-shadow:0 0 0 2px var(--superficie,#fff) inset}
+.cor-grelha input:focus-visible+i{outline:2px solid var(--bronze);outline-offset:2px}
+.cor-grelha label{position:relative}
+.cor-usada{position:absolute;top:4px;right:calc(50% - 21px);width:9px;height:9px;border-radius:50%;background:var(--texto,#14232A);box-shadow:0 0 0 2px var(--superficie,#fff)}
+.cor-grelha input:checked~.cor-usada{display:none}
+.cor-nota{grid-column:1/-1;margin:2px 2px 0;font-size:11.5px;color:var(--texto2,#5b6770)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .mt td{padding:5px 6px}.mt input,.mt select{padding:5px 7px}.mt .n{width:92px;text-align:right}.mt .s{width:64px}
 .credit{display:flex;align-items:center;justify-content:center;gap:10px;margin:26px auto 0;color:var(--muted);text-decoration:none;font-size:11.5px;width:max-content;max-width:100%}
 .credit img{height:34px;display:block;border-radius:4px;background:var(--side);padding:3px 6px}
@@ -948,6 +967,14 @@ a{color:var(--petroleo)}
 }
 @media (min-width:821px){.hc-grelha.so-pc{display:grid}}
 
+/* Dono de obra (esboços de 15/12/2026): balão das mensagens no topo e «Mais» em coluna de quadrados */
+.ptop .p-balao{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--texto);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ptop .p-balao svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ptop .p-balao .badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:18px;background:var(--laranja);color:#fff}
+.p-mais-col .sm-q.on svg{stroke:#fff}
+@media (min-width:821px){.p-mais-col{display:none}}
+.ptop .toolbar{flex:1}.ptop .p-balao{margin-left:auto}
+
 /* Desenhos de obra: mapas, fichas técnicas, 3D e vídeos, IFC e perguntas (15/12/2026) */
 .des-abas{margin:0 0 12px}
 .fx-filtros{display:flex;gap:8px;margin:0 0 10px}
@@ -986,10 +1013,3 @@ a{color:var(--petroleo)}
 .fx-canvas{width:100%;height:auto;border:1px solid var(--borda);border-radius:10px;touch-action:none;cursor:crosshair;background:#fff}
 .msg-pop-cab .mp-perg{font-weight:700;color:var(--laranja);text-decoration:none;margin-right:8px}
 @media (max-width:520px){.fx-2{grid-template-columns:1fr}.fx-media{grid-template-columns:1fr}}
-/* Dono de obra (esboços de 15/12/2026): balão das mensagens no topo e «Mais» em coluna de quadrados */
-.ptop .p-balao{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--texto);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.ptop .p-balao svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ptop .p-balao .badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:18px;background:var(--laranja);color:#fff}
-.p-mais-col .sm-q.on svg{stroke:#fff}
-@media (min-width:821px){.p-mais-col{display:none}}
-.ptop .toolbar{flex:1}.ptop .p-balao{margin-left:auto}
