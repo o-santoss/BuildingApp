@@ -1,0 +1,11 @@
+// Configuração da publicação no Cloudflare (Workers com ficheiros estáticos).
+// A app é só ficheiros estáticos: o build do Vite gera a pasta dist/.
+{
+  "name": "buildingapp",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  },
+  // Necessário para o Cloudflare criar a pré-visualização de cada PR (wrangler preview).
+  "previews": {}
+}
