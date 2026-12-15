@@ -1,3 +1,4 @@
+import { carregarLivro, livroAgora, porResponder } from "./livro";
 import { useRef, useState } from "react";
 import { cx } from "./bridge";
 import { setFiltroObra, useFiltroObra, usoObras } from "./filtro";
@@ -54,6 +55,9 @@ export function avisosEnc(X: any): AvisoEnc[] {
   const hj = X.today();
   const out: AvisoEnc[] = [];
   const obs = obrasEnc(X).map((o: any) => o.id);
+  // perguntas para o encarregado (livro de obra)
+  carregarLivro(X);
+  porResponder(X, livroAgora()).filter(({ p }) => obs.includes(p.obra_id)).forEach(({ p }) => out.push({ k: "pq" + p.id, quando: String(p.criado_em).slice(0, 16), txt: "Pergunta de " + (p.nome || "—") + ": " + String(p.texto || "").slice(0, 90), botao: "Responder", href: "#perguntas" }));
   X.list("materiais").filter((m: any) => obs.includes(m.obraId)).forEach((m: any) => {
     if (["encomendado", "caminho"].includes(m.estado) && m.previsto && m.previsto <= hj)
       out.push({ k: "m" + m.id, quando: m.previsto + (m.hora ? "T" + m.hora : ""), txt: "Entrega de " + semEx(m.nome).toLowerCase() + ": falta confirmar a receção", botao: "Confirmar", acao: (Y) => receber(Y, m) });
