@@ -1100,3 +1100,6 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
 #mapa-obra{flex-basis:280px}
 .grid3 .full{grid-column:1/-1}
 .central-avisos .chip{text-decoration:none}
+/* Datas em dd/mm/aaaa (src/react/datas.ts): esconde o texto do browser quando a caixa não está a ser editada */
+.datas-dmy input[type="date"].dmy:not(:focus)::-webkit-datetime-edit,.datas-dmy input[type="time"].dmy:not(:focus)::-webkit-datetime-edit{opacity:0}
+.datas-dmy input.dmy:focus{background-image:none!important}

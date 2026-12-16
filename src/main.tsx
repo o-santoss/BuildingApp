@@ -4,6 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 import { jsPDF } from "jspdf";
 import "./legacy.css";
 import App from "./App";
+import { instalarDatas } from "./react/datas";
+
+// Antes de o React arrancar: as caixas de data passam a mostrar dd/mm/aaaa.
+instalarDatas();
 
 // Bibliotecas que os ecrãs da aplicação usam.
 (window as any).supabase = { createClient };
