@@ -1,5 +1,5 @@
-const {chromium}=require('playwright');const fs=require('fs');const T='/home/claude/lpj-cd-cloud/test/';
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+const {chromium}=require('playwright');const fs=require('fs');const T='supabase/testes/';
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1366,height:900}});const mock=fs.readFileSync(T+'mock-supabase.js','utf8');
  await ctx.route('**/supabase.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:mock}));
@@ -19,7 +19,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  await p.reload();await W(1200);await p.goto('http://localhost:8768/index.html#definicoes');await W(900);
  const pa=p.locator('.planos-app');ok(await pa.count()===1,'administrador da app vê "Planos da app"');
  const v=await p.evaluate(()=>[...document.querySelectorAll('.planos-form')].map(f=>[...f.querySelectorAll('input')].map(i=>i.value).join('|')));
- ok(v.join(' ; ')==='Período experimental|0|5|3||30 ; Base|150|5|3| ; Pro|250|15|10|','catálogo com os planos provisórios ('+v.join(' ; ')+')');
+ ok(v.join(' ; ')==='Período experimental|0|5|3|30 ; Base|150|5|3 ; Pro|250|15|10','catálogo com os planos provisórios ('+v.join(' ; ')+')');
  const fb=p.locator('.planos-form').nth(1);await fb.locator('input[name=preco]').fill('160');await fb.locator('input[name=proj]').fill('6');await fb.getByRole('button',{name:'Guardar'}).click();await W(600);
  ok(/Plano "Base" guardado/.test(await pa.textContent()),'guardar o plano Base avisa');
  ok(await p.evaluate(()=>{const b=JSON.parse(localStorage.getItem('mockdb')).planos.find(x=>x.id==='base');return b.preco_mensal===160&&b.limite_projetos===6}),'preço e limite do Base gravados (160 €, 6 projetos)');
@@ -28,7 +28,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  ok(/Ateliê Ana passou para Pro/.test(await pa.textContent()),'mudar o plano de uma empresa avisa');
  await p.reload();await W(1200);await p.goto('http://localhost:8768/index.html#definicoes');await W(900);
  t=await p.locator('.plano-emp').textContent();ok(/Pro/.test(t)&&/250,00/.test(t)&&/0 de 15/.test(t)&&/1 de 10/.test(t),'empresa passa a ver o plano Pro com os limites do catálogo');
- await p.screenshot({path:'/home/claude/planos-admin.png',fullPage:false});
- await p.locator('.planos-app').screenshot({path:'/home/claude/planos-app.png'});
+ await p.screenshot({path:'testes-app/resultados/planos-admin.png',fullPage:false});
+ await p.locator('.planos-app').screenshot({path:'testes-app/resultados/planos-app.png'});
  await p.setViewportSize({width:390,height:844});await W(500);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'telemóvel sem deslocamento da página');
  console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(fails?fails+' FALHA(S)':'TUDO OK');await b.close()})();

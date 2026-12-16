@@ -11,8 +11,7 @@ Recomendo pôr **esta pasta inteira** no repositório, como ponto de partida.
 | `src/` | App em React + TypeScript + Vite. Os ecrãs novos estão em `src/react/`. `src/App.tsx` monta a estrutura. |
 | `src/legacy.css` | Cores e estilos (LPJ Sports). |
 | `public/legacy/*.js` | Ecrãs antigos em JavaScript simples, carregados por ordem (`src/legacyFiles.ts`). Partilham variáveis: não mudar a ordem. Ligam-se ao React pela ponte `window.LPJ` (`src/react/bridge.ts`). |
-| `supabase/schema.sql` | Base de dados: tabelas, regras de acesso (RLS) e funções. Pode correr-se mais de uma vez. |
-| `supabase/functions/` | Funções Deno (ligação ao TOConline). |
+| `supabase/migrations/` | Base de dados: tabelas, regras de acesso (RLS) e funções, em migrações com versão (ver `supabase/LEIA-ME.md`). |
 | `supabase/testes/` | Testes da base de dados em SQL. Cada teste tem os erros esperados indicados no início. |
 | `testes-app/` | 28 testes da app com Playwright. |
 | `ferramentas/geracao-antiga/` | Scripts com que eu gerava esta pasta (só como referência). **Não são precisos para trabalhar.** |
@@ -37,7 +36,7 @@ Para ver a app sem contas e só com dados de exemplo, abra-a com `?demo` no fim 
 
 ## Antes de correr os testes
 
-Os testes ainda têm caminhos absolutos do meu ambiente (`/home/claude/...`) e esperam a app em `http://localhost:8769`. É preciso trocar esses caminhos pelos do repositório. Os testes SQL correm num PostgreSQL 16 local: primeiro `supabase/testes/stub.sql`, depois `supabase/schema.sql`, depois o teste.
+Os testes já correm a partir do repositório e em cada PR. Testes da app: `npm run testes:app`. Testes SQL (PostgreSQL 16 local): `python3 supabase/testes/correr.py`.
 
 ## Daqui para a frente
 

@@ -1,5 +1,5 @@
-const {chromium}=require('playwright');const fs=require('fs');const T='/home/claude/lpj-cd-cloud/test/';
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+const {chromium}=require('playwright');const fs=require('fs');const T='supabase/testes/';
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1366,height:900}});const mock=fs.readFileSync(T+'mock-supabase.js','utf8');
  await ctx.route('**/supabase.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:mock}));

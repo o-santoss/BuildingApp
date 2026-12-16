@@ -1,5 +1,5 @@
-const {chromium}=require('playwright');const fs=require('fs');const T='/home/claude/lpj-cd-cloud/test/';
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let f=0;const errs=[];const ok=(c,m)=>{if(!c){f++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
+const {chromium}=require('playwright');const fs=require('fs');const T='supabase/testes/';
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let f=0;const errs=[];const ok=(c,m)=>{if(!c){f++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1280,height:860}});const mock=fs.readFileSync(T+'mock-supabase.js','utf8');let pedidos=0;
  await ctx.route('**/supabase.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:mock+';(function(){const c=window.supabase.createClient;window.supabase.createClient=function(){window.__sbUsado=true;return c.apply(this,arguments)}})();'}));
  await ctx.route('**/config.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:"window.LPJ_CLOUD={url:'https://x.supabase.co',anonKey:'anon'}"}));
@@ -15,7 +15,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  ok(await p.evaluate(()=>list('obras').length>0&&list('obras').every(o=>o.exemplo)),'exemplos carregados sozinhos na demonstração');
  ok(await p.evaluate(()=>!!localStorage.getItem('lpjcdb-demo-dados')&&!localStorage.getItem('lpjcdb-dados')),'guardado numa chave própria, separada dos dados normais');
  ok(await p.evaluate(()=>!(JSON.parse(localStorage.getItem('mockdb')||'{"registos":[]}').registos||[]).length),'nada foi escrito na base de dados');
- await p.screenshot({path:'/home/claude/lpj-cd-beta-work/demo.png'});
+ await p.screenshot({path:'testes-app/resultados/demo.png'});
  await p.setViewportSize({width:390,height:844});await W();ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'faixa da demonstração cabe no telemóvel');
  await p.setViewportSize({width:1280,height:860});
  await p.click('#demo-bar a');await W(900);ok(await p.evaluate(()=>LPJ.mode)!=='local'&&/Entre com a sua conta/.test(await p.locator('#view').textContent()),'"Sair da demonstração" volta ao ecrã de entrada das contas reais');

@@ -1,0 +1,3 @@
+13: ERROR:  permission denied for table toconline_ligacoes
+17: ERROR:  permission denied for table toconline_envios
+20: ERROR:  duplicate key value violates unique constraint "toconline_envios_um_so"

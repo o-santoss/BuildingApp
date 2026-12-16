@@ -1,0 +1,2 @@
+22: ERROR:  new row violates row-level security policy for table "convites"
+28: ERROR:  new row violates row-level security policy for table "registos"

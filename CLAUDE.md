@@ -44,22 +44,23 @@ Usa sempre o ramo da pessoa que está a pedir, mesmo que a sessão tenha começa
 | `src/` | React + TypeScript. Ecrãs novos em `src/react/`. `src/App.tsx` monta a estrutura. |
 | `src/legacy.css` | Cores e estilos (LPJ Sports). |
 | `public/legacy/*.js` | Ecrãs antigos em JavaScript simples, carregados por ordem (`src/legacyFiles.ts`). Partilham variáveis: **não mudar a ordem**. Ligam-se ao React pela ponte `window.LPJ` (`src/react/bridge.ts`). |
-| `supabase/schema.sql` | Base de dados: tabelas, regras de acesso (RLS) e funções. |
-| `supabase/functions/` | Funções Deno (ligação ao TOConline). |
-| `supabase/testes/` | Testes SQL. |
-| `testes-app/` | Testes Playwright (ainda com caminhos antigos, ver `LEIA-ME-GIT.md`). |
+| `supabase/migrations/` | Base de dados: tabelas, regras de acesso (RLS) e funções, uma migração por alteração (ver `supabase/LEIA-ME.md`). Nunca mudar uma migração já aplicada: criar uma nova. |
+| `supabase/testes/` | Testes SQL (`python3 supabase/testes/correr.py`). |
+| `testes-app/` | Testes Playwright (`npm run testes:app`). Os que ainda não estão em dia estão em `testes-app/por-atualizar.txt`. |
+| `.github/workflows/` | Testes automáticos em cada PR e migrações no Supabase de staging. |
 | `ferramentas/geracao-antiga/` | Só referência. Não usar nem alterar. |
 
 - Ecrãs novos fazem-se em React em `src/react/`. Um ecrã antigo só passa para React quando for preciso mexer nele.
 - A navegação usa `#` no endereço (por exemplo `#obras`, `#obra-<id>`).
 - Para ver a app sem contas, abrir com `?demo` no fim do endereço (por exemplo `http://localhost:8080/?demo`).
+- **Fases 2 e 3 (TOConline, IA, mapas, 3D, IFC e BIM) não estão no `main`.** O código antigo está guardado no ramo `arquivo/fases-2-e-3` (não se trabalha nele nem se apaga). Não voltes a pôr estas funções na app sem o Afonso pedir.
 
 ## Regras que não se podem quebrar
 
 - A chave `service_role` do Supabase **nunca** vai para a app nem para o repositório. Nenhum ficheiro `.env` entra no Git.
 - O encarregado **nunca** vê valores (preços, custos, faturação). A base de dados garante isto, não só a app: não enfraqueças regras de acesso (RLS).
 - Os dados de exemplo só existem no modo de demonstração.
-- **Base de dados e funções (`supabase/`)**: não alteres sem a pessoa pedir explicitamente. Se alterares, escreve no topo da descrição do PR: "⚠️ Mexe na base de dados" e explica o quê. Estas alterações não se aplicam sozinhas: o Afonso corre-as à mão no Supabase.
+- **Base de dados e funções (`supabase/`)**: não alteres sem a pessoa pedir explicitamente. Se alterares, escreve no topo da descrição do PR: "⚠️ Mexe na base de dados" e explica o quê. Cada alteração é uma migração nova em `supabase/migrations/`. Aplica-se sozinha ao Supabase de staging; na produção, só o Afonso a aplica, à mão.
 - Nada vai para as contas reais nem para produção sem aprovação da Beatriz e do Luís.
 - Não adiciones bibliotecas novas (`npm install <coisa>`) sem dizer porquê no PR.
 
@@ -69,4 +70,8 @@ Usa sempre o ramo da pessoa que está a pedir, mesmo que a sessão tenha começa
 npm ci            # instalar dependências (usa o package-lock.json)
 npm run dev       # app em http://localhost:8080
 npm run build     # verificação de tipos + build; tem de passar antes de cada PR
+npm run testes:app   # testes Playwright da app
+python3 supabase/testes/correr.py   # testes SQL (precisa de PostgreSQL 16)
 ```
+
+Os testes correm sozinhos em cada PR (GitHub Actions). Se um teste falhar no PR, corrige antes de pedir revisão.

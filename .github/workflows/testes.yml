@@ -1,0 +1,74 @@
+# Testes automáticos em cada PR para o main (e em cada push para o main).
+# Três verificações, que aparecem no fundo de cada PR:
+#   1. Build: verificação de tipos e build da app.
+#   2. Testes SQL: as migrações numa base PostgreSQL 16 vazia, mais os testes de supabase/testes.
+#   3. Testes da app: os testes Playwright de testes-app, contra uma versão de teste da app.
+name: Testes
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  sql:
+    name: Testes SQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 supabase/testes/correr.py
+
+  app:
+    name: Testes da app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run testes:app
+      - name: Guardar capturas de ecrã
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-testes-app
+          path: testes-app/resultados/
+          if-no-files-found: ignore
+          retention-days: 7

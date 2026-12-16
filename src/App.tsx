@@ -28,6 +28,8 @@ import { Documentos, TesourariaGeral, FaturacaoMovel, limparCompleto, pedirCompl
 import { SubMenu, TopoIcones, TabelasCartoes } from "./react/Construtor";
 import { Ocorrencias, Materiais, Maquinas, Contactos } from "./react/Estaleiro";
 
+// Pré-visualização ligada ao Supabase de staging (ver vite.config.ts).
+const STAGING = import.meta.env.VITE_AMBIENTE === "staging";
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();
 
 // Estrutura da página. Os ecrãs são desenhados pelos módulos em public/legacy,
@@ -64,6 +66,10 @@ function Shell() {
           <div id="demo-bar" role="note">
             <strong>Modo de demonstração.</strong> Obras e dados fictícios, guardados só neste browser. Nada daqui chega às contas reais.
             <a href={typeof location !== "undefined" ? location.pathname : "/"}>Sair da demonstração</a>
+          </div>
+        ) : STAGING ? (
+          <div id="demo-bar" role="note">
+            <strong>Ambiente de testes (staging).</strong> Base de dados de testes, só com dados fictícios. Nada daqui chega às contas reais.
           </div>
         ) : null}
         <div id="rx-avisos"></div>
