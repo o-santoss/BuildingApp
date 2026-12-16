@@ -63,10 +63,6 @@ const ACT={
  newCusto(d){custoForm(d.ob)},editCusto(d){custoForm(d.ob,d.id)},newFatura(d){custoForm(d.ob||'',null,1)},
  fatF(d){ui.fatF=d.k;render()},fatPagar(d){const c=S.custos[d.id];openForm({title:'Pagamento de '+(c.tipoDoc||'documento')+' '+(c.numDoc||''),values:{pago:today()},fields:[{k:'pago',l:'Pago em',t:'date',req:1}],intro:'Total com IVA: '+eur(cTotal(c))+'.',onSave:v=>put('custos',c.id,Object.assign({},c,v))})},
  fatRecCsv(){const t=fatRecCsv();saveFile('faturas-recebidas-'+today()+'.csv','\uFEFF'+t,t)},fatEmit(d){fatEmitForm(d.id)},
-  tocEmitir(d){const a=S.autos[d.id];if(!a)return;const f=tocFatura(a),fr=fatRow(a);
-    askConfirm(`Emitir no TOConline a fatura do auto n.º ${a.numero} da obra ${f.obraCodigo}, a ${f.clienteNome||'?'} (NIF ${f.clienteNif||'em falta'}): ${eur(fr.v)} + IVA ${fr.iva} % = ${eur(fr.total)}? Depois de emitida, a fatura não se apaga; corrige-se com nota de crédito.`,'Emitir fatura',async()=>{
-      toast('A emitir a fatura no TOConline…');
-      try{const r=await tocChamar('/emitir',{auto_id:a.id,fatura:f});toast(r.aviso||('Fatura '+r.numero+' emitida no TOConline.'));await cloudRecarregarAutos(a.id)}catch(e){toast(e.message)}})},
  anexo(d){openAnexo((S[d.c][d.id]||{})[d.k])},anexoForm(d){openAnexo((mctx&&mctx.values||{})[d.k])},
  semana(d){ui.semana=d.n==0?seg(today()):addDays(ui.semana||seg(today()),+d.n);render()},
  newPlano(d){planoForm(null,{data:d.d||today(),obraId:d.ob||''})},editPlano(d){planoForm(d.id)},
@@ -123,8 +119,7 @@ const ACT={
  pedCopy(){const t=pedTexto(),fb=()=>{mctx={copy:t};showModal(`<div class="mh"><h2>Texto do pedido</h2><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div><div class="mb"><p style="margin-top:0">Selecione o texto e copie-o para o email.</p><textarea rows="12" readonly>${esc(t)}</textarea></div><div class="mf"><span class="sp"></span>${btn('Fechar','closeModal')}</div>`,1)};
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Texto copiado. Cole-o no email para o cliente.')).catch(fb);else fb()},
  pedPdf(){let b;try{b=pedPdfBlob()}catch(e){toast('Não foi possível gerar o PDF.');return}const ob=S.obras[pedD.ob];saveFile(fnSafe((pedD.lang==='en'?'Payment-request-':'Pedido-de-pagamento-')+ob.codigo+'-'+today())+'.pdf',b)},
- lerStop(){closeModal();toast('Leitura cancelada.')},
- cotAdd(){cotGuardar()},artCot(){if(artD)openAnexo(artD.a.cotacao)},propTrad(){propTraduzir()},
+ artCot(){if(artD)openAnexo(artD.a.cotacao)},
  exportObra(d){exportModal(d.id)},
  xlsObra(d){const ob=S.obras[d.id];let b;try{b=xlsxBytes(obraSheets(ob))}catch(e){toast('Não foi possível gerar o Excel.');return}saveFile(fnSafe('Obra-'+ob.codigo+'-'+today())+'.xlsx',new Blob([b],{type:XMIME}))},
  pdfObra(d){const ob=S.obras[d.id];let b;try{b=obraPdfBlob(ob)}catch(e){toast('Não foi possível gerar o PDF.');return}saveFile(fnSafe('Situacao-'+ob.codigo+'-'+today())+'.pdf',b)},
@@ -143,10 +138,8 @@ const ACT={
  despXlsx(){let b;try{b=xlsxBytes(despSheets())}catch(e){toast('Não foi possível gerar o Excel.');return}saveFile('Despesas-'+(ui.dAno||today().slice(0,4))+'.xlsx',new Blob([b],{type:XMIME}))},
  estadoXlsx(){let b;try{b=xlsxBytes(estadoSheets())}catch(e){toast('Não foi possível gerar o Excel.');return}saveFile('Contas-com-o-Estado-'+(ui.eAno||today().slice(0,4))+'.xlsx',new Blob([b],{type:XMIME}))},
  licOpen(d){ui.ptab=ui.ptab||{};ui.ptab[d.id]='lic';location.hash='#projeto-'+d.id},licEdit(d){licForm(d.id)},
- licBaseDel(d){const p=S.projetos[d.id],L=licOf(p),b=(L.bases||[]).slice();b.splice(num(d.i),1);setLic(p,{bases:b});render()},
  docOpen(d){docEditor(S.projetos[d.p],d.t)},docGen(d){docGen(d.p,d.t)},
- docStop(){if(docCtl)try{docCtl.abort()}catch(e){}},
- docClose(){if(docCtl)try{docCtl.abort()}catch(e){}docCtl=null;closeModal();render()},
+ docClose(){closeModal();render()},
  docSaveBtn(){const c=mctx&&mctx.doc;if(!c)return;const p=S.projetos[c.p];docSave(c.p,c.t,$('#doc-txt').value,DOCS.find(x=>x[0]===c.t)[1]);toast('Documento guardado.');closeModal();render()},
  docCopy(){const t=$('#doc-txt').value;try{navigator.clipboard.writeText(t).then(()=>toast('Texto copiado.'),()=>{$('#doc-txt').select();toast('Selecionei o texto: copie com Ctrl+C.')})}catch(e){$('#doc-txt').select();toast('Selecionei o texto: copie com Ctrl+C.')}},
  docWord(){const c=mctx&&mctx.doc;if(!c)return;const p=S.projetos[c.p],nm=DOCS.find(x=>x[0]===c.t)[1];let b;try{b=docxBlob($('#doc-txt').value)}catch(e){toast('Não foi possível gerar o Word.');return}saveFile(fnSafe(nm+' - '+p.nome)+'.docx',b)},
@@ -179,7 +172,7 @@ const ACT={
   const autor=d.lado==='cliente'?cliNome(ob):(($('#msg-autor')||{}).value||cfg().nome||'Equipa');ui.msgAutor=autor;const lig=ui.msgLig&&ui.msgLig.ob===ob.id?{c:ui.msgLig.c,id:ui.msgLig.id,label:ui.msgLig.label}:null;
   const id=msgAdd(ob,{canal:d.canal,lado:d.lado,autor,texto:t,lig});ui.msgFile=null;ui.msgLig=null;render();
   if(f){try{toast('A carregar o anexo…');const a=await storeFile(f);put('mensagens',id,Object.assign({},S.mensagens[id],{anexo:a}));render()}catch(e){toast(anexoErr(e))}}},
- msgLigX(){ui.msgLig=null;render()},msgTrad(d){msgTraduzir(d.id)},msgResumo(d){msgResumo(d.ob,d.c)},
+ msgLigX(){ui.msgLig=null;render()},
  msgResp(d){const m=S.mensagens[d.id];ui.msgLig=Object.assign({ob:m.obraId},m.lig);render();const t=$('#msg-txt');if(t)t.focus()},
  msgGo(d){const m=S.mensagens[d.id];if(!m||!m.lig)return;const c=m.lig.c,id=m.lig.id;
   if(role==='dono'){if(c==='pedidos'){ui.pSec='orcs';ui.pPed=id}else if(c==='escolhas'){pEscolhaView(id);return}else ui.pSec={desenhos:'des',fotos:'fotos',autos:'contas',atas:'atas',tma:'aprov',prazos:'atas'}[c]||'inicio';render();return}
@@ -187,10 +180,9 @@ const ACT={
  mCanal(d){ui.mCanal=d.c;render()},cTab(d){ui.ctab=ui.ctab||{};ui.ctab[d.id]=d.t;render()},
  verCli(d){const ob=S.obras[d.id];perfil='cliente';try{localStorage.setItem('lpjcdb-perfil','cliente')}catch(e){}role='dono';ui.portalCliente=ob.clienteId;ui.portalLang='';ui.pObra=ob.id;ui.pSec='inicio';ui.pPed='';const r=$('#role');if(r)r.value='dono';location.hash='#painel';render();toast('Está a ver como o cliente. Para voltar, carregue no utilizador, em cima à direita.')},
  cliCfg(d){const ob=S.obras[d.id];openForm({title:'Área do cliente: equipa e avanço',values:{portalEquipa:ob.portalEquipa||'',avancoFisico:blank(ob.avancoFisico)?'':ob.avancoFisico},fields:[{k:'portalEquipa',l:'Quem fala com o cliente (separado por vírgulas)',full:1,ph:'ex.: Arq.ª Tânia, Eng. Rui, Pedro (encarregado)'},{k:'avancoFisico',l:'Avanço da obra que o cliente vê (%)',t:'number',hint:'Vazio: usa o avanço financeiro (certificado).'}],onSave:v=>put('obras',ob.id,Object.assign({},S.obras[ob.id],{portalEquipa:v.portalEquipa,avancoFisico:v.avancoFisico===''?'':num(v.avancoFisico)}))})},
- editFoto(d){fotoForm(d.id)},fotoLeg(d){fotoLegenda(d.id)},
+ editFoto(d){fotoForm(d.id)},
  newDes(d){desForm(d.ob)},editDes(d){desForm(null,d.id)},newAta(d){ataForm(d.ob)},editAta(d){ataForm(null,d.id)},newEtp(d){etpForm(d.ob)},editEtp(d){etpForm(null,d.id)},newPrazo(d){prazoForm(d.ob)},
  newDoc(d){docCForm(d.ob)},editDocC(d){docCForm(null,d.id)},newPed(d){pedForm(d.ob)},editPed(d){pedForm(null,d.id)},newPrp(d){prpForm(d.p)},editPrp(d){prpForm(null,d.id)},
- pedComp(d){pedComparar(d.id)},
  pedEnviar(d){const p=S.pedidos[d.id],ob=S.obras[p.obraId],ps=propsPed(p);askConfirm('Enviar "'+p.nome+'" ao cliente, com '+ps.length+' orçamento(s)? A comparação fica guardada tal como ele a vai ver.','Enviar',()=>{ps.forEach(x=>put('propostas',x.id,Object.assign({},x,{estado:'decidir'})));put('pedidos',p.id,Object.assign({},p,{estado:'decidir',enviadoEm:nowIso(),enviadoPor:cfg().nome||'Equipa',snap:{em:nowIso(),resumo:p.comparacao||'',recom:p.recomendacao||'',props:ps.map(x=>Object.assign(propSnap(x,ob),{estado:'decidir'}))}}))})},
  pedVolta(d){const p=S.pedidos[d.id];propsPed(p).forEach(x=>{if(x.estado==='decidir')put('propostas',x.id,Object.assign({},x,{estado:'preparacao'}))});put('pedidos',p.id,Object.assign({},p,{estado:'preparacao',snap:null}));render()},
  pedTxt(d){const p=S.pedidos[d.id];openForm({title:'Resumo da comparação',wide:1,values:{t:p[d.k]||''},fields:[{k:'t',l:'Texto que o cliente vai ler',t:'textarea'}],onSave:v=>put('pedidos',p.id,Object.assign({},p,{[d.k]:v.t}))})},
@@ -226,8 +218,6 @@ const CH={
  pedAte(el){if(el.value){pedD.ate=el.value;paintPedido()}},pedLang(el){pedD.lang=el.value;paintPedido()},
  pedChk(el){if(el.checked)pedD.off.delete(el.dataset.k);else pedD.off.add(el.dataset.k);paintPedido()},
  propLang(el){if(mctx){mctx.lang=el.value;paintProp()}},portalLang(el){ui.portalLang=el.value;render()},
- lerFat(el){const f=el.files&&el.files[0];el.value='';if(f)lerFatura(f,el.dataset.ob||'')},
- lerOrc(el){const f=el.files&&el.files[0];el.value='';if(f)lerOrcForn(f,el.dataset.o,el.dataset.cap)},
  custoArt(){updCompInfo()},
  trocaEmp(el){try{localStorage.setItem('lpjcd-empresa',el.value)}catch(e){}location.reload()},
  async userPerfil(el){const r=await sb.from('membros').update({perfil:el.value}).match({empresa_id:empId,user_id:el.dataset.u});if(r.error)toast(r.error.message);else toast('Perfil alterado. A pessoa vê a mudança quando voltar a entrar.');usersLoad()},
@@ -236,16 +226,10 @@ const CH={
  async fotosUp(el){const fs=[...(el.files||[])],ob=el.dataset.ob;el.value='';for(const f of fs){try{toast('A carregar '+f.name+'…');const a=await storeFile(f),id=uid();put('fotos',id,{id,obraId:ob,data:today(),zona:'',legenda:'',visivel:false,anexo:a})}catch(e){toast(anexoErr(e))}}render();if(fs.length)toast(fs.length+' fotografia(s) carregadas. Marque as que o cliente pode ver.')},
  fotoVis(el){const f=S.fotos[el.dataset.id];put('fotos',f.id,Object.assign({},f,{visivel:el.checked}));render()},
  obOrcOrig(el){const o=S.obras[el.dataset.id];put('obras',o.id,Object.assign({},o,{portalOrcOriginal:el.checked}));render()},
- lerPrp(el){const f=el.files&&el.files[0];el.value='';if(f)lerPrp(el.dataset.p,f)},
  projF(el){ui.projF=el.value;render()},
  projEstado(el){const p=S.projetos[el.dataset.id];put('projetos',p.id,Object.assign({},p,{estado:el.value}));render()},
- lerProp(el){const f=el.files&&el.files[0];el.value='';if(f)lerPropHon(f)},
- lerDesp(el){const f=el.files&&el.files[0];el.value='';if(f)lerDesp(f)},
  dAno(el){ui.dAno=el.value;render()},dTri(el){ui.dTri=el.value;render()},dCat(el){ui.dCat=el.value;render()},eAno(el){ui.eAno=el.value;render()},
  licPar(el){const p=S.projetos[el.dataset.id],L=licOf(p),par=Object.assign({},L.par||{}),v=Object.assign({},par[el.dataset.k]||{});v[el.dataset.c]=el.value===''?'':num(el.value);par[el.dataset.k]=v;setLic(p,{par});render()},
- licTxt(el){const p=S.projetos[el.dataset.id];setLic(p,{[el.dataset.k]:el.value})},
- lerDes(el){const f=el.files&&el.files[0];el.value='';if(f)lerDesenhos(el.dataset.id,f)},
- lerReg(el){const f=el.files&&el.files[0];el.value='';if(f)lerRegulamento(el.dataset.id,f)},
 };
 
 /* decisões sobre autos (prova): cada uma fica num registo que não se altera; na versão online,

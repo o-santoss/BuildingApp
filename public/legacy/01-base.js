@@ -19,7 +19,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=v=>v===''||v==null;
 
 /* ---------- dados ---------- */
-const COLS=['config','clientes','fornecedores','subempreiteiros','trabalhadores','equipas','recursos','artigostipo','obras','orcamentos','autos','custos','tma','planos','presencas','parcelas','comissoes','projetos','fases','partes','colaboradores','despesas','docs','fotos','desenhos','atas','etapas','prazos','documentos','pedidos','propostas','escolhas','mensagens','diario','tarefas','taxas','vistos','aprovacoes','historico','equipamentos','equipcustos','equiphoras','reunioes','ocorrencias','materiais','fichas','mapas','media3d','modelos'];
+const COLS=['config','clientes','fornecedores','subempreiteiros','trabalhadores','equipas','recursos','artigostipo','obras','orcamentos','autos','custos','tma','planos','presencas','parcelas','comissoes','projetos','fases','partes','colaboradores','despesas','docs','fotos','desenhos','atas','etapas','prazos','documentos','pedidos','propostas','escolhas','mensagens','diario','tarefas','taxas','vistos','aprovacoes','historico','equipamentos','equipcustos','equiphoras','reunioes','ocorrencias','materiais','fichas'];
 const S={};COLS.forEach(c=>S[c]={});
 const ui={q:{},inativos:{},tab:{},estado:'todas',precosTab:'recursos',orcSel:{},portalCliente:'',nat:'',presTab:'dia',presData:'',presObra:'',semana:'',mapa:null,mapaObra:'',mapaEq:'',fatF:'abertas',fatObra:'',histObra:'',portalLang:'',avisoDias:0};
 let db=null,dl=null,assetsCap=null,mode='loading',syncErr='',slow=false,role='prop',route='painel',rt=null,chain=Promise.resolve();
@@ -51,7 +51,6 @@ async function initStore(){
   if(window.LPJ_CLOUD){mode='semempresa';cloudMsg='A ligação à base de dados ainda não está configurada. Os dados não ficam guardados neste browser: volte daqui a pouco.';render();return}
   if(!(window.claude&&window.claude.use)){mode='local';loadLocal();render();return}
   window.claude.use('downloads').then(x=>{dl=x}).catch(()=>{});window.claude.use('assets').then(x=>{assetsCap=x}).catch(()=>{});
-  window.claude.use('sample').then(async x=>{if(!x)return;sampleCap=iaEnvolver(x);try{const l=await x.limits();sampleImg=!!(l&&l.images)}catch(e){}schedRender()}).catch(()=>{});
   window.claude.use('user').then(async x=>{if(!x)return;userCap=x;try{const i=await x.id();meId=typeof i==='string'?i:((i&&i.id)||'')}catch(e){}}).catch(()=>{});
   const t=setTimeout(()=>{slow=true;render()},10000);
   let cap=null;try{cap=await window.claude.use('db')}catch(e){}
@@ -167,18 +166,3 @@ function paintNav(){$('#emp').textContent=cfg().nome||'';
     NAV.map(([g,it])=>{const v=it.filter(i=>navOn(i[0])&&i[2].split('|').some(a=>can(a)));return v.length?`<div class="ng">${g}</div>`+v.map(([h,l])=>`<a href="#${h}" class="${cur===h?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[h]||''}</svg><span>${l}</span>${bd[h]?`<span class="badge">${bd[h]}</span>`:''}</a>`).join(''):''}).join('');
   const rs=$('#role');if(!rs.options.length)rs.innerHTML=Object.entries(ROLES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');rs.value=role}
 
-/* ---------- uso da IA: conta cada pedido na empresa, no mês ----------
-   Com contas reais, a base de dados conta e recusa quando a cota acabou (ia_registar_pedido).
-   Na versão local ou de demonstração, conta neste browser. */
-let iaTipoProx='',iaEstadoAtual=null;
-function iaComo(tipo){iaTipoProx=tipo;return sampleCap}
-const iaMesAtual=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-function iaLocal(){try{const o=JSON.parse(localStorage.getItem('lpjcdb-ia')||'{}');return o.mes===iaMesAtual()?o:{mes:iaMesAtual(),usados:0,tipos:{}}}catch(e){return{mes:iaMesAtual(),usados:0,tipos:{}}}}
-async function iaRegistar(){const tipo=iaTipoProx||'pedido';iaTipoProx='';
-  if(mode==='cloud'&&sb&&empId){const r=await sb.rpc('ia_registar_pedido',{p_empresa:empId,p_tipo:tipo});if(r.error){toast(r.error.message);throw new Error(r.error.message)}iaEstadoAtual=r.data}
-  else{const o=iaLocal();o.usados++;o.tipos[tipo]=(o.tipos[tipo]||0)+1;try{localStorage.setItem('lpjcdb-ia',JSON.stringify(o))}catch(e){}iaEstadoAtual={mes:o.mes,usados:o.usados,quota:null,pct:null,aviso:null,tipos:o.tipos}}
-  iaAvisar(iaEstadoAtual);if(window.LPJ_REACT)window.LPJ_REACT.refresh()}
-function iaAvisar(st){if(!st||!st.aviso)return;const k='lpjcdb-ia-aviso-'+(empId||'local')+'-'+st.mes+'-'+st.aviso;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){}
-  setTimeout(()=>toast(st.aviso==='100'?`A empresa chegou aos ${st.quota} pedidos de IA incluídos este mês.`+(st.ao_esgotar==='continuar'?' Os próximos contam como uso extra.':' A IA fica parada até ao início do próximo mês.'):`A empresa já usou ${st.usados} dos ${st.quota} pedidos de IA deste mês (80 %).`),1500)}
-function iaEnvolver(x){const f=async(...a)=>{await iaRegistar();return x(...a)};Object.keys(x).forEach(k=>{if(typeof x[k]==='function')f[k]=x[k].bind(x)});
-  f.json=async(...a)=>{await iaRegistar();return x.json(...a)};if(x.limits)f.limits=(...a)=>x.limits(...a);return f}

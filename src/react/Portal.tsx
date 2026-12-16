@@ -389,25 +389,10 @@ function Desenhos({ X, ob, T }: Ctx) {
   const ds = X.byOb("desenhos", ob).filter((d: any) => d.estado === "aprovado");
   const v = X.seenGet(ob.id);
   const novos = v.des ? ds.filter((d: any) => !v.des.includes(d.id)) : [];
-  // 3D e vídeos que lhe foram mostrados (com contas reais, a base de dados só devolve esses)
-  const ms = X.byOb("media3d", ob).filter((m: any) => X.mode === "cloud" || (Array.isArray(m.quemVe) && m.quemVe.includes("cliente")));
-  const m3d = ms.length ? (
-    <Card title="3D">
-      <div className="cb pfotos">
-        {ms.map((m: any) => (
-          <button key={m.id} type="button" className="pf" onClick={() => (m.link ? window.open(m.link, "_blank", "noopener") : X.openAnexo(m.anexo))}>
-            {m.anexo && m.anexo.id ? <Thumb X={X} a={m.anexo} alt={m.titulo} h={110} /> : <div className="muted" style={{ height: 110, borderRadius: 5, background: "var(--surface2)", display: "flex", alignItems: "center", justifyContent: "center" }}>{m.tipo === "video" ? "▶" : "3D"}</div>}
-            <span>{m.titulo}</span>
-          </button>
-        ))}
-      </div>
-    </Card>
-  ) : null;
-  if (!ds.length) return <>{m3d}<Card title={T("des")}><div className="cb muted">{T("semDes")}</div></Card></>;
+  if (!ds.length) return <Card title={T("des")}><div className="cb muted">{T("semDes")}</div></Card>;
   return (
     <>
       <h2 className="ptit">{T("des")}</h2>
-      {m3d}
       {novos.length ? <div className="note">{T("revNova")}: {novos.map((d: any) => d.numero + " " + T("rev") + " " + (d.revisao || "0")).join(", ")}</div> : null}
       {X.DES_FASES.map(([k]: [string]) => {
         const fs = ds.filter((d: any) => (d.fase || "exe") === k).sort((a: any, b: any) => String(a.numero).localeCompare(String(b.numero), "pt", { numeric: true }));

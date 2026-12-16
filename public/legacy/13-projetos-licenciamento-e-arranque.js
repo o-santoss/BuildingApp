@@ -8,7 +8,7 @@ const TIPOS_PROJ=['Licenciamento — obra nova','Licenciamento — ampliação o
 const FASES_EXE=[['4. Aprovação do projeto – início do projeto de execução',30],['5. Execução e definição de pormenores e materiais',25],['6. Medições e processo de concurso',12],['7. Gestão e acompanhamento de obra',30],['8. Conclusão legal e pedido de licença de utilização',3]];
 const CATS_D=['Comunicações','Software e equipamento','Material e impressão','Subcontratados','Seguros e quotas','Deslocações','Formação','Outras'];
 const PARAMS=[['terreno','Área do terreno','m²'],['implantacao','Área de implantação','m²'],['abc','Área bruta de construção','m²'],['impermeab','Área de impermeabilização','m²'],['pisosAcima','Pisos acima do solo','n.º'],['pisosAbaixo','Pisos abaixo do solo','n.º'],['altura','Altura da fachada (cércea)','m'],['fogos','Fogos ou frações','n.º'],['estac','Lugares de estacionamento','n.º']];
-const DOCS=[['memoria','Memória descritiva e justificativa','ia'],['acess','Memória de acessibilidade','ia'],['termo','Termo de responsabilidade do autor do projeto','ia'],['quadro','Quadro sinótico','auto'],['estimativa','Estimativa orçamental','auto'],['calend','Calendarização da obra','auto']];
+const DOCS=[['memoria','Memória descritiva e justificativa','manual'],['acess','Memória de acessibilidade','manual'],['termo','Termo de responsabilidade do autor do projeto','manual'],['quadro','Quadro sinótico','auto'],['estimativa','Estimativa orçamental','auto'],['calend','Calendarização da obra','auto']];
 const ativ=()=>(PERFIS[perfil]&&PERFIS[perfil].ativ)||cfg().atividade||'ambos';
 const NAV_OBRA=['painel','mensagens','obras','aprovacoes','avisos','planeamento','presencas','faturacao','faturas','resultados','precos','fornecedores','subempreiteiros','trabalhadores','equipas'];
 const NAV_PROJ=['projetos','licenciamento','colaboradores'];
@@ -42,7 +42,7 @@ function vProjetos(){if(!can('proj'))return noAccess();const flt=ui.projF||'ativ
   const T=k=>sum(cs,x=>x[1][k]);
   const pess={};list('partes').forEach(x=>{const p=S.projetos[x.projetoId];if(!p)return;const k=x.colabId||('n:'+(x.nome||''));const o=pess[k]=pess[k]||{nome:parteNome(x),tot:0,pago:0};const v=parteValor(x);o.tot+=v;if(x.pagoEm)o.pago+=v});
   const prox=list('fases').filter(f=>f.estado!=='recebida'&&S.projetos[f.projetoId]&&!['cancelado'].includes(S.projetos[f.projetoId].estado)).sort((a,b)=>(a.estado==='faturada'?0:1)-(b.estado==='faturada'?0:1)||String(a.dataFatura||'').localeCompare(String(b.dataFatura||''))).slice(0,8);
-  const acts=(all.length&&can('proj')?btn('Descarregar Excel','projXlsx'):'')+(sampleCap&&can('proj',2)?`<label class="btn" for="lp-prop">Ler proposta de honorários</label><input type="file" id="lp-prop" data-ch="lerProp" accept="application/pdf,image/*" style="position:absolute;opacity:0;width:1px;height:1px">`:'')+(can('proj',2)?btn('+ Projeto','newProj',{},'primary'):'');
+  const acts=(all.length&&can('proj')?btn('Descarregar Excel','projXlsx'):'')+(can('proj',2)?btn('+ Projeto','newProj',{},'primary'):'');
   if(!all.length)return`<div class="wrap">${head('Projeto','Projetos e honorários',acts)}<div class="card">${empty('Ainda não há projetos','Registe cada projeto com as fases de honorários: licenciamento, execução, acompanhamento de obra e outros serviços. Depois marque o que foi faturado, recebido e pago a cada colaborador.',can('proj',2)?btn('+ Projeto','newProj',{},'primary'):'')}</div></div>`;
   return`<div class="wrap">${head(ps.length+' projeto(s)','Projetos e honorários',acts)}
   <div class="kpis">${kpi('Contratado',eur(T('contratado')),'honorários sem IVA','hl')}${kpi('Recebido',eur(T('recebido')),T('contratado')?nf(T('recebido')/T('contratado')*100,0)+' % do contratado':'—')}${kpi('Por receber',eur(T('porReceber')),eur(T('faturado'))+' já faturados')}${kpi('A pagar a colaboradores',eur(T('aPagar')),eur(T('pagas'))+' já pagos')}</div>
@@ -126,26 +126,6 @@ function projSheets(){const ps=list('projetos').sort((a,b)=>String(a.nome).local
    {name:'Colaboradores',title:'Partes dos colaboradores',cols:[{h:'Colaborador',w:24},{h:'Projeto',w:28},{h:'Fase',w:40},{h:'Valor',w:14,t:'eur'},{h:'Pago em',w:12}],
     rows:pt.map(x=>[parteNome(x),(S.projetos[x.projetoId]||{}).nome||'',(S.fases[x.faseId]||{}).nome||'',parteValor(x),x.pagoEm?fdate(x.pagoEm):'por pagar'])}]}
 
-function promptPropHon(inp){return`Lês uma proposta de honorários de um gabinete de arquitetura ou engenharia em Portugal. Extrai os dados para registar o projeto e as fases de honorários.
-
-Texto extraído do ficheiro (pode estar vazio ou incompleto${inp.images.length?'; a imagem da primeira página segue em anexo':''}):
-"""
-${inp.text||'(sem texto)'}
-"""
-
-Responde só com um objeto JSON neste formato:
-{"nome":"nome curto do projeto","cliente":"nome do cliente","referencia":"referência da proposta ou \\"\\"","data":"AAAA-MM-DD ou null","total_sem_iva":0,"tipo":"um destes ou null: ${TIPOS_PROJ.join(' | ')}","local":"morada ou local da obra, ou \\"\\"","camara":"câmara municipal, ou \\"\\"","fases":[{"grupo":"lic|exe|acomp|srv","nome":"nome da fase como está na proposta","pct":null,"valor":0}],"acompanhamento_pct_obra":null}
-Grupos: lic = licenciamento e projeto de arquitetura até à aprovação; exe = projeto de execução; acomp = acompanhamento de obra cobrado em percentagem do valor da obra; srv = outros serviços. Em cada fase indica a percentagem do total (pct) se a proposta a der, e o valor sem IVA. Se o acompanhamento de obra for uma percentagem do valor da obra, põe essa percentagem em acompanhamento_pct_obra e não o incluas nas fases. Valores em euros como números, com ponto decimal. Não inventes fases que não estejam na proposta.`}
-async function lerPropHon(file){if(!sampleCap||!file)return;const ctl=lerCtl=new AbortController();lerModal('Ler proposta de honorários');let r=null,err=null;
-  try{const inp=await fileInputs(file);if(ctl.signal.aborted)return;const opts={signal:ctl.signal,modelTier:'default'};if(inp.images.length)opts.images=inp.images;r=await iaComo('proposta_honorarios').json(promptPropHon(inp),opts)}catch(e){err=e}
-  if(ctl.signal.aborted||(err&&err.code==='cancelled'))return;lerCtl=null;closeModal();
-  if(err||!r||typeof r!=='object'){projForm(null,{},'<div class="note" style="margin:0 0 10px">'+esc(lerErr(err))+' Preencha os dados à mão.</div>');return}
-  const cli=list('clientes').find(c=>r.cliente&&String(c.nome).toLowerCase().trim()===String(r.cliente).toLowerCase().trim());
-  const fases=(Array.isArray(r.fases)?r.fases:[]).filter(f=>f&&f.nome).map(f=>({grupo:GRUPOS[f.grupo]?f.grupo:'lic',nome:String(f.nome).slice(0,160),pct:blank(f.pct)||f.pct===null?'':num(f.pct),valor:blank(f.pct)||f.pct===null?round2(num(f.valor)):''}));
-  if(!blank(r.acompanhamento_pct_obra)&&r.acompanhamento_pct_obra!==null)fases.push({grupo:'acomp',nome:'Acompanhamento de obra',pct:num(r.acompanhamento_pct_obra),valor:''});
-  const pre={nome:String(r.nome||'').slice(0,120),referencia:String(r.referencia||'').slice(0,40),clienteId:cli?cli.id:'',clienteNome:cli?'':String(r.cliente||''),dataProposta:isoOk(r.data)||'',valor:round2(num(r.total_sem_iva))||'',tipo:TIPOS_PROJ.includes(r.tipo)?r.tipo:'',morada:String(r.local||''),camara:String(r.camara||'')};
-  const info=`<div class="note" style="margin:0 0 10px">Li a proposta. Confirme os dados: ao criar o projeto ficam também registadas ${fases.length} fase(s):<br>${fases.map(f=>esc(f.nome)+' — '+(f.pct!==''?nf(f.pct,1)+' %':eur(f.valor))).join('<br>')}</div>`;
-  projForm(null,pre,info,fases)}
 
 /* despesas gerais */
 const desp=()=>list('despesas');
@@ -155,7 +135,7 @@ function vDesp(){if(!can('custos'))return noAccess();const ys=[...new Set(desp()
   const rows=desp().concat(despDerivadas()).filter(d=>yearOf(d.data)===ano&&(!tri||triOf(d.data)===tri)&&(!cat||d.categoria===cat)).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   const tot=sum(rows,d=>num(d.valor)),ivaT=sum(rows,d=>num(d.valor)*num(d.ivaPct)/100),byCat={};rows.forEach(d=>{byCat[d.categoria||'Outras']=(byCat[d.categoria||'Outras']||0)+num(d.valor)});
   const anoTodo=desp().concat(despDerivadas()).filter(d=>yearOf(d.data)===ano),estr=sum(anoTodo.filter(d=>d.categoria!=='Subcontratados'),d=>num(d.valor)),rec=sum(receitasEstado(ano),x=>x.valor),pctE=rec?estr/rec*100:0;
-  const ed=can('custos',2),acts=(rows.length?btn('Descarregar Excel','despXlsx'):'')+(sampleCap&&ed?`<label class="btn" for="ld-desp">Ler fatura (PDF ou foto)</label><input type="file" id="ld-desp" data-ch="lerDesp" accept="application/pdf,image/*" style="position:absolute;opacity:0;width:1px;height:1px">`:'')+(ed?btn('+ Despesa','newDesp',{},'primary'):'');
+  const ed=can('custos',2),acts=(rows.length?btn('Descarregar Excel','despXlsx'):'')+(ed?btn('+ Despesa','newDesp',{},'primary'):'');
   return`<div class="wrap">${head('Gestão','Despesas gerais',acts)}
   <p class="muted" style="margin-top:-6px">Despesas da empresa que não pertencem a uma obra: comunicações, software, seguros, deslocações. As faturas de fornecedores de cada obra continuam na obra. As partes de honorários pagas a colaboradores entram aqui sozinhas.</p>
   <div class="toolbar"><select data-ch="dAno" aria-label="Ano" style="width:auto">${ys.map(y=>`<option${y===ano?' selected':''}>${y}</option>`).join('')}</select><select data-ch="dTri" aria-label="Trimestre" style="width:auto"><option value="0">Todos os trimestres</option>${[1,2,3,4].map(q=>`<option value="${q}"${tri===q?' selected':''}>${q}.º trimestre</option>`).join('')}</select><select data-ch="dCat" aria-label="Categoria" style="width:auto"><option value="">Todas as categorias</option>${CATS_D.map(c=>`<option${cat===c?' selected':''}>${c}</option>`).join('')}</select></div>
@@ -167,23 +147,6 @@ function despForm(id,pre,info){const d=id?S.despesas[id]:Object.assign({id:uid()
   openForm({title:id?'Despesa':'Nova despesa',wide:1,values:d,introHtml:info||'',fields:[{k:'data',l:'Data do documento',t:'date',req:1},{k:'fornecedor',l:'Fornecedor',req:1},{k:'nif',l:'NIF do fornecedor'},{k:'numDoc',l:'N.º da fatura'},{k:'descricao',l:'Descrição',full:1},{k:'categoria',l:'Categoria',t:'select',o:CATS_D},{k:'projetoId',l:'Projeto',t:'select',o:pjs},{k:'valor',l:'Valor sem IVA (€)',t:'number',req:1},{k:'ivaPct',l:'IVA',t:'select',o:[['23','23 %'],['13','13 %'],['6','6 %'],['0','Isento / 0 %']]},{k:'pagoEm',l:'Pago em',t:'date'},{k:'anexo',l:'Fatura (PDF ou fotografia)',t:'file'}],
     validate:v=>!v.data?'Indique a data.':blank(v.valor)?'Indique o valor sem IVA.':'',
     onSave:v=>{v.ivaPct=num(v.ivaPct);saveWithFiles('despesas',d.id,d,v)},onDelete:id?()=>del('despesas',d.id):null})}
-function promptDesp(inp){return`Lês uma fatura de despesa de uma empresa portuguesa (${cfg().nome||''}). Extrai os dados.
-
-Texto extraído do ficheiro (pode estar vazio ou incompleto${inp.images.length?'; a imagem da primeira página segue em anexo':''}):
-"""
-${inp.text||'(sem texto)'}
-"""
-
-Responde só com um objeto JSON neste formato:
-{"numero":"","data":"AAAA-MM-DD","fornecedor":"nome do emitente","nif_fornecedor":"","descricao":"resumo curto, até 80 caracteres","valor_sem_iva":0,"iva_pct":23,"total":0,"categoria":"uma destas: ${CATS_D.join(' | ')}"}
-Valores em euros como números, com ponto decimal. Se houver várias taxas de IVA, iva_pct é a taxa média ponderada.`}
-async function lerDesp(file){if(!sampleCap||!file)return;const ctl=lerCtl=new AbortController();lerModal('Ler fatura');let r=null,err=null;
-  try{const inp=await fileInputs(file);if(ctl.signal.aborted)return;const opts={signal:ctl.signal,modelTier:'default'};if(inp.images.length)opts.images=inp.images;r=await iaComo('ler_despesa').json(promptDesp(inp),opts)}catch(e){err=e}
-  if(ctl.signal.aborted||(err&&err.code==='cancelled'))return;lerCtl=null;closeModal();
-  if(err||!r||typeof r!=='object'){despForm(null,{anexo:file},'<div class="note" style="margin:0 0 10px">'+esc(lerErr(err))+' Preencha os dados à mão; o ficheiro fica anexado.</div>');return}
-  const iv=blank(r.iva_pct)||r.iva_pct===null?num(cfg().iva):num(r.iva_pct);let vs=num(r.valor_sem_iva);const tot=num(r.total);if(!vs&&tot)vs=tot/(1+iv/100);
-  const ivS=[23,13,6,0].reduce((a,b)=>Math.abs(b-iv)<Math.abs(a-iv)?b:a,23);
-  despForm(null,{anexo:file,numDoc:String(r.numero||'').trim(),data:isoOk(r.data)||today(),fornecedor:String(r.fornecedor||'').trim(),nif:String(r.nif_fornecedor||'').replace(/[^0-9A-Za-z]/g,''),descricao:String(r.descricao||'').slice(0,120),valor:round2(vs),ivaPct:ivS,categoria:CATS_D.includes(r.categoria)?r.categoria:'Outras'},'<div class="note" style="margin:0 0 10px">Li a fatura. Confirme os valores antes de guardar.</div>')}
 function despSheets(){const ano=ui.dAno||today().slice(0,4),rows=desp().concat(despDerivadas()).filter(d=>yearOf(d.data)===ano).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
   return[{name:'Despesas '+ano,title:'Despesas gerais — '+ano,cols:[{h:'Data',w:12},{h:'Trimestre',w:10},{h:'Fornecedor',w:28},{h:'NIF',w:12},{h:'N.º',w:14},{h:'Descrição',w:36},{h:'Categoria',w:20},{h:'Projeto',w:24},{h:'Sem IVA',w:13,t:'eur'},{h:'IVA %',w:8,t:'num'},{h:'IVA',w:12,t:'eur'},{h:'Total',w:13,t:'eur'}],
     rows:rows.map(d=>{const iv=num(d.valor)*num(d.ivaPct)/100;return[fdate(d.data),triOf(d.data)+'.º',d.fornecedor||'',d.nif||'',d.numDoc||'',(d.descricao||'')+(d.der?' (dos Honorários)':''),d.categoria||'',(S.projetos[d.projetoId]||{}).nome||'',num(d.valor),num(d.ivaPct),iv,num(d.valor)+iv]}),
@@ -232,14 +195,10 @@ function tabLic(p){const L=licOf(p),ed=can('proj',2),tec=S.colaboradores[L.tecni
   const dif=(a,b)=>blank(a)||blank(b)?'—':nf(num(a)-num(b),2);
   const docs=list('docs').filter(d=>d.projetoId===p.id);
   return`<div class="card"><div class="ch"><h3>Dados do pedido</h3>${ed?btn('Editar','licEdit',{id:p.id},'sm'):''}</div><div class="cb"><div class="grid2">${r('Tipo de projeto',p.tipo)}${r('Câmara Municipal',p.camara)}${r('Local da obra',[p.morada,p.localidade].filter(Boolean).join(', '))}${r('Requerente',L.requerente||(cli&&cli.nome))}${r('Representante',L.representante)}${r('Autor do projeto',tec?tec.nome+(tec.numMembro?' · '+(tec.ordem||'')+' n.º '+tec.numMembro:''):'')}${r('Processo na câmara',L.processo)}${r('Obra ligada',ob?ob.codigo:'')}</div>${!tecnicos().length?`<p class="note" style="margin-bottom:0">Para o termo de responsabilidade, registe o técnico autor em Registos › Colaboradores e marque "Assina termos de responsabilidade".</p>`:''}</div></div>
-  <div class="card"><div class="ch"><h3>Quadro de parâmetros</h3><span>${sampleCap&&ed?`<label class="btn sm" for="ldw-${esc(p.id)}">Ler desenhos (PDF)</label><input type="file" id="ldw-${esc(p.id)}" data-ch="lerDes" data-id="${esc(p.id)}" accept="application/pdf,image/*" style="position:absolute;opacity:0;width:1px;height:1px">`:''}</span></div>
+  <div class="card"><div class="ch"><h3>Quadro de parâmetros</h3></div>
   <div class="tw"><table><thead><tr><th>Parâmetro</th><th>Un.</th><th class="r">Licenciado</th><th class="r">Proposto</th><th class="r">Diferença</th></tr></thead><tbody>${PARAMS.map(([k,l,u])=>{const v=par[k]||{};const inp=c=>ed?`<input type="number" step="any" class="r" style="width:110px" data-ch="licPar" data-id="${esc(p.id)}" data-k="${k}" data-c="${c}" value="${esc(blank(v[c])?'':v[c])}" aria-label="${esc(l)} ${c==='lic'?'licenciado':'proposto'}">`:esc(blank(v[c])?'—':nf(v[c],2));return`<tr><td>${esc(l)}</td><td>${u}</td><td class="r">${inp('lic')}</td><td class="r">${inp('prop')}</td><td class="r">${dif(v.prop,v.lic)}</td></tr>`}).join('')}</tbody></table></div>
-  <div class="cb muted" style="font-size:12px">Licenciado: o que está aprovado na câmara (fica vazio numa obra nova). Proposto: o que o projeto prevê. A diferença calcula-se sozinha e entra no quadro sinótico.${L.desenhosLidos?' Desenhos lidos em '+fdate(L.desenhosLidos)+'.':''}</div></div>
-  <div class="card"><div class="ch"><h3>Informação de base</h3></div><div class="cb"><p class="muted" style="margin-top:0">O Claude usa estes textos ao escrever a memória descritiva e a de acessibilidade: regulamentos da câmara, informação do processo, a memória já entregue ou notas suas.</p>
-  ${ed?`<div class="fld full"><label for="lic-notas">O que pretende destes documentos</label><textarea id="lic-notas" rows="3" data-ch="licTxt" data-id="${esc(p.id)}" data-k="notas" placeholder="Ex.: moradia unifamiliar T3 com piscina; manter a fachada de pedra; acessibilidade só no piso térreo.">${esc(L.notas||'')}</textarea></div>`:''}
-  <div class="toolbar" style="margin-top:8px">${sampleCap&&ed?`<label class="btn sm" for="lrg-${esc(p.id)}">Carregar regulamento ou informação da câmara</label><input type="file" id="lrg-${esc(p.id)}" data-ch="lerReg" data-id="${esc(p.id)}" accept="application/pdf" style="position:absolute;opacity:0;width:1px;height:1px">`:''}${(L.bases||[]).map((b,i)=>`<span class="chipb">${esc(b.nome)} · ${nf(String(b.texto||'').length/1000,0)} mil caracteres${ed?` <button type="button" class="x" data-act="licBaseDel" data-id="${esc(p.id)}" data-i="${i}" aria-label="Remover ${esc(b.nome)}">×</button>`:''}</span>`).join(' ')}</div>
-  ${!sampleCap?'<p class="note" style="margin-bottom:0">A leitura de ficheiros e a escrita com o Claude só funcionam com a app aberta no Claude. Aqui pode gerar os documentos automáticos e escrever os outros à mão.</p>':''}</div></div>
-  <div class="card"><div class="ch"><h3>Documentos</h3></div><div class="tw"><table><tbody>${DOCS.map(([k,l,t])=>{const d=docs.find(x=>x.tipo===k);return`<tr><td><strong>${esc(l)}</strong><div class="muted" style="font-size:11.5px">${t==='ia'?'Escrito pelo Claude a partir dos dados do projeto':'Montado a partir dos dados da app'}${d&&d.atualizado?' · atualizado em '+fdate(d.atualizado.slice(0,10)):''}</div></td><td>${d?pill('Pronto','ok'):pill('Por fazer','')}</td><td class="r" style="white-space:nowrap">${d?btn('Abrir','docOpen',{p:p.id,t:k},'sm'):''}${ed&&(t==='auto'||sampleCap)?btn(d?'Gerar de novo':'Gerar','docGen',{p:p.id,t:k},'sm'+(d?'':' primary')):''}${ed&&!d&&t==='ia'&&!sampleCap?btn('Escrever à mão','docOpen',{p:p.id,t:k},'sm'):''}</td></tr>`}).join('')}</tbody></table></div></div>`}
+  <div class="cb muted" style="font-size:12px">Licenciado: o que está aprovado na câmara (fica vazio numa obra nova). Proposto: o que o projeto prevê. A diferença calcula-se sozinha e entra no quadro sinótico.</div></div>
+  <div class="card"><div class="ch"><h3>Documentos</h3></div><div class="tw"><table><tbody>${DOCS.map(([k,l,t])=>{const d=docs.find(x=>x.tipo===k);return`<tr><td><strong>${esc(l)}</strong><div class="muted" style="font-size:11.5px">${t==='manual'?'Escrito por si':'Montado a partir dos dados da app'}${d&&d.atualizado?' · atualizado em '+fdate(d.atualizado.slice(0,10)):''}</div></td><td>${d?pill('Pronto','ok'):pill('Por fazer','')}</td><td class="r" style="white-space:nowrap">${d?btn('Abrir','docOpen',{p:p.id,t:k},'sm'):''}${ed&&t==='auto'?btn(d?'Gerar de novo':'Gerar','docGen',{p:p.id,t:k},'sm'+(d?'':' primary')):''}${ed&&!d&&t==='manual'?btn('Escrever à mão','docOpen',{p:p.id,t:k},'sm'):''}</td></tr>`}).join('')}</tbody></table></div></div>`}
 function licForm(pid){const p=S.projetos[pid],L=licOf(p);const ts=[['','— Escolher —']].concat(tecnicos().map(c=>[c.id,c.nome]));
   openForm({title:'Dados do pedido de licenciamento',wide:1,values:Object.assign({tipo:p.tipo,camara:p.camara,morada:p.morada,localidade:p.localidade},L),fields:[{k:'tipo',l:'Tipo de projeto',t:'select',o:[['','—']].concat(TIPOS_PROJ)},{k:'camara',l:'Câmara Municipal'},{k:'morada',l:'Local da obra (morada)',full:1},{k:'localidade',l:'Localidade'},{k:'processo',l:'N.º do processo na câmara'},{k:'requerente',l:'Requerente',hint:'Vazio: usa o nome do cliente.'},{k:'requerenteNif',l:'NIF do requerente'},{k:'representante',l:'Representante (se houver)'},{k:'tecnicoId',l:'Autor do projeto (quem assina)',t:'select',o:ts,hint:ts.length<2?'Registe o técnico em Registos › Colaboradores e marque "Assina termos de responsabilidade".':''},{k:'usoProposto',l:'Uso proposto',ph:'ex.: habitação unifamiliar'},{k:'custoM2',l:'Custo de construção por m² (€)',t:'number',hint:'Para a estimativa orçamental quando o projeto não tem obra com orçamento.'},{k:'prazoMeses',l:'Prazo de execução (meses)',t:'number',hint:'Para a calendarização quando a obra não tem datas.'}],
     onSave:v=>{const lic=Object.assign({},L);['processo','requerente','requerenteNif','representante','tecnicoId','usoProposto','custoM2','prazoMeses'].forEach(k=>lic[k]=v[k]);put('projetos',p.id,Object.assign({},p,{tipo:v.tipo,camara:v.camara,morada:v.morada,localidade:v.localidade,lic}))}})}
@@ -262,53 +221,19 @@ function docAuto(p,t){const L=licOf(p),par=L.par||{},ob=S.obras[p.obraId],cli=S.
     return`# Calendarização da obra\n\n${tit}\n\nPrazo de execução previsto: **${meses} ${meses===1?'mês':'meses'}**${ini?`, de ${fdate(ini)} a ${fdate(fim)}`:''}.\n\n`+(rows.length?mdT(['Trabalhos','Início','Fim','Peso no custo'],rows)+'\n\nProposta automática: os capítulos sucedem-se pela ordem do orçamento, com duração proporcional ao custo. Ajuste à sequência real da obra.':'')}
   return null}
 
-/* documentos escritos pelo Claude */
-function docCtx(p){const L=licOf(p),C=cfg(),cli=S.clientes[p.clienteId],tec=S.colaboradores[L.tecnicoId],ob=S.obras[p.obraId],orc=ob&&obraOrc(ob),par=L.par||{};
-  const parTxt=PARAMS.map(([k,l,u])=>{const v=par[k]||{};return blank(v.prop)&&blank(v.lic)?'':`- ${l}: proposto ${blank(v.prop)?'—':v.prop} ${u}; licenciado ${blank(v.lic)?'—':v.lic} ${u}`}).filter(Boolean).join('\n');
-  return`DADOS DO PROJETO
-- Projeto: ${p.nome}
-- Tipo de pedido: ${p.tipo||'(não indicado)'}
-- Câmara Municipal: ${p.camara||'(não indicada)'}
-- Local da obra: ${[p.morada,p.localidade].filter(Boolean).join(', ')||'(não indicado)'}
-- Processo na câmara: ${L.processo||'(não indicado)'}
-- Requerente: ${L.requerente||(cli&&cli.nome)||'(não indicado)'}${L.requerenteNif?' (NIF '+L.requerenteNif+')':cli&&cli.nif?' (NIF '+cli.nif+')':''}
-- Representante: ${L.representante||'(nenhum)'}
-- Uso proposto: ${L.usoProposto||'(não indicado)'}
-- Autor do projeto: ${tec?`${tec.nome}${tec.habilitacao?', '+tec.habilitacao:''}${tec.ordem?', '+tec.ordem:''}${tec.numMembro?' n.º '+tec.numMembro:''}${tec.nif?', NIF '+tec.nif:''}${tec.seguroApolice?', seguro de responsabilidade civil apólice n.º '+tec.seguroApolice:''}${tec.seguroValidade?' válido até '+fdate(tec.seguroValidade):''}`:'(não indicado)'}
-- Gabinete: ${C.nome||''}${C.morada?', '+C.morada:''}${C.localidade?', '+C.localidade:''}
-
-PARÂMETROS URBANÍSTICOS
-${parTxt||'(sem parâmetros preenchidos)'}
-${orc?`\nORÇAMENTO DA OBRA (sem IVA): ${eur(orcTotais(orc).venda)}; capítulos: ${(orc.capitulos||[]).map(c=>c.nome).filter(Boolean).join(', ')}`:''}
-${L.resumoDesenhos?`\nRESUMO DOS DESENHOS\n${L.resumoDesenhos}`:''}
-${L.notas?`\nINDICAÇÕES DO ARQUITETO\n${L.notas}`:''}
-${(L.bases||[]).map(b=>`\nDOCUMENTO DE BASE: ${b.nome}\n"""\n${String(b.texto||'').slice(0,12000)}\n"""`).join('\n')}`}
-const DOC_INSTR={
- memoria:'Escreve a memória descritiva e justificativa do projeto de arquitetura, para entregar na câmara municipal. Estrutura com títulos numerados: 1. Introdução e objeto do pedido; 2. Enquadramento e caracterização do local; 3. Descrição da proposta (programa, organização funcional, volumetria, implantação); 4. Enquadramento urbanístico e conformidade com os instrumentos de gestão territorial e regulamentos (usa os documentos de base quando existirem); 5. Quadro de parâmetros (tabela em markdown com licenciado, proposto e diferença); 6. Materiais e acabamentos; 7. Infraestruturas e especialidades; 8. Acessibilidades; 9. Conclusão.',
- acess:'Escreve a memória descritiva do projeto de acessibilidades, para entregar na câmara municipal. Estrutura com títulos numerados: 1. Introdução; 2. Enquadramento legal; 3. Percurso acessível desde a via pública; 4. Acessos e circulação interior; 5. Instalações sanitárias; 6. Outros espaços; 7. Exceções e justificações, se houver; 8. Conclusão.',
- termo:'Escreve o termo de responsabilidade do autor do projeto de arquitetura, para entregar na câmara municipal, com os dados do autor, do requerente, da obra e do pedido. O texto declara que o projeto observa as normas legais e regulamentares aplicáveis. No fim, local, data e espaço para a assinatura.'};
-const DOC_RULES='\n\nRegras: português de Portugal, linguagem técnica sóbria. Usa só os factos dados acima; onde faltar informação escreve [a completar]. Não inventes números de artigos, diplomas, portarias ou regulamentos que não estejam nos documentos de base: quando tiveres de referir legislação geral, assinala [confirmar referência]. Formato: markdown simples (# para o título, ## para secções, tabelas markdown quando precisares). Escreve só o documento, sem comentários antes ou depois.';
-let docCtl=null;
-async function docGenIA(p,t){if(!sampleCap)return;const nm=DOCS.find(d=>d[0]===t)[1];docEditor(p,t,'',true);const ta=$('#doc-txt'),st=$('#doc-st');
-  const ctl=docCtl=new AbortController();let out='';
-  try{const r=await iaComo('memoria_descritiva')(DOC_INSTR[t]+'\n\n'+docCtx(p)+DOC_RULES,{signal:ctl.signal,modelTier:'complex',onText:({text})=>{out=text;if(ta)ta.value=text}});out=(r&&r.text)||out;
-    if(ta)ta.value=out;if(st)st.textContent='Escrito pelo Claude. Reveja o texto, corrija o que for preciso e carregue em Guardar.';docSave(p.id,t,out,nm)}
-  catch(e){if(st)st.textContent=e&&e.code==='cancelled'?'Interrompido. O texto até aqui não foi guardado.':'Não foi possível escrever o documento agora ('+((e&&e.code)||'erro')+'). Tente de novo daqui a pouco.'}
-  docCtl=null;const b=$('#doc-gen-stop');if(b)b.remove()}
 function docSave(pid,t,texto,nome){const d=list('docs').find(x=>x.projetoId===pid&&x.tipo===t),now=new Date().toISOString();
   if(d){if(d.texto===texto)return;const vs=[{data:d.atualizado,texto:d.texto}].concat(d.versoes||[]).slice(0,5);put('docs',d.id,Object.assign({},d,{texto,atualizado:now,versoes:vs}))}
   else{const id=uid();put('docs',id,{id,projetoId:pid,tipo:t,titulo:nome,texto,atualizado:now,versoes:[]})}}
-function docEditor(p,t,texto,gerando){const nm=DOCS.find(d=>d[0]===t)[1],d=list('docs').find(x=>x.projetoId===p.id&&x.tipo===t),ed=can('proj',2);
+function docEditor(p,t,texto){const nm=DOCS.find(d=>d[0]===t)[1],d=list('docs').find(x=>x.projetoId===p.id&&x.tipo===t),ed=can('proj',2);
   mctx={doc:{p:p.id,t}};showModal(`<div class="mh"><h2>${esc(nm)}</h2><button type="button" class="x" data-act="docClose" aria-label="Fechar">×</button></div>
-  <div class="mb"><p class="muted" style="margin-top:0" id="doc-st">${gerando?'O Claude está a escrever… pode demorar um a dois minutos.':'Texto em markdown simples: # título, ## secção, tabelas com |. O Word sai já formatado.'}</p>
+  <div class="mb"><p class="muted" style="margin-top:0" id="doc-st">${'Texto em markdown simples: # título, ## secção, tabelas com |. O Word sai já formatado.'}</p>
   <textarea id="doc-txt" rows="22" style="width:100%;font:13px/1.5 var(--mono,monospace)"${ed?'':' readonly'}>${esc(texto!=null&&texto!==''?texto:d?d.texto:'')}</textarea>
   ${d&&(d.versoes||[]).length?`<div class="toolbar" style="margin-top:8px"><span class="muted">Versões anteriores:</span>${d.versoes.map((v,i)=>btn(v.data?fdate(v.data.slice(0,10))+' '+v.data.slice(11,16):'versão '+(i+1),'docVer',{i},'sm')).join('')}</div>`:''}</div>
-  <div class="mf">${gerando?btn('Parar','docStop',{},'danger'):''}${btn('Copiar texto','docCopy')}${btn('Descarregar Word','docWord')}<span class="sp"></span>${btn('Fechar','docClose')}${ed?btn('Guardar','docSaveBtn',{},'primary'):''}</div>`,1);
-  const s=$('[data-act="docStop"]');if(s)s.id='doc-gen-stop'}
+  <div class="mf">${btn('Copiar texto','docCopy')}${btn('Descarregar Word','docWord')}<span class="sp"></span>${btn('Fechar','docClose')}${ed?btn('Guardar','docSaveBtn',{},'primary'):''}</div>`,1);}
 function docGen(pid,t){const p=S.projetos[pid],kind=DOCS.find(d=>d[0]===t)[2];
   if(kind==='auto'){const txt=docAuto(p,t);if(!txt){toast(t==='estimativa'?'Para a estimativa, ligue o projeto a uma obra com orçamento, ou indique a área bruta proposta e o custo por m² nos dados do pedido.':'Para a calendarização, indique as datas da obra ligada ou o prazo em meses nos dados do pedido.');return}
     docSave(pid,t,txt,DOCS.find(d=>d[0]===t)[1]);docEditor(p,t,txt);return}
-  docGenIA(p,t)}
+  docEditor(p,t)}
 
 /* Word (.docx) a partir de markdown simples */
 function docxBlob(md){const x=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -328,29 +253,6 @@ function docxBlob(md){const x=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;
     {name:'word/_rels/document.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
     {name:'word/document.xml',data:doc},{name:'word/styles.xml',data:styles}];
   return new Blob([zipBlob(files)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
-
-/* leitura de desenhos e regulamentos */
-async function lerDesenhos(pid,file){const p=S.projetos[pid];if(!sampleCap||!file||!p)return;const ctl=lerCtl=new AbortController();lerModal('Ler desenhos do projeto');let r=null,err=null;
-  try{const inp=await fileInputs(file);if(ctl.signal.aborted)return;const opts={signal:ctl.signal,modelTier:'default'};if(inp.images.length)opts.images=inp.images;
-    r=await iaComo('ler_desenhos').json(`Lês as peças desenhadas de um projeto de arquitetura em Portugal (PDF exportado do Archicad ou semelhante): carimbo, quadro sinótico, áreas e notas. Extrai os parâmetros urbanísticos.
-
-Texto extraído do ficheiro (pode estar incompleto${inp.images.length?'; a imagem da primeira página segue em anexo':''}):
-"""
-${inp.text||'(sem texto)'}
-"""
-
-Responde só com um objeto JSON neste formato, com números (ponto decimal) ou null quando o valor não aparece:
-{${PARAMS.map(([k,l])=>`"${k}_proposto":null,"${k}_licenciado":null`).join(',')},"uso":"uso proposto ou \\"\\"","resumo":"resumo do que os desenhos mostram (programa, pisos, materiais indicados), até 800 caracteres"}
-Significado das chaves: ${PARAMS.map(([k,l,u])=>k+' = '+l+' ('+u+')').join('; ')}. "licenciado" é o valor aprovado anteriormente, se o desenho o mostrar. Não inventes valores.`,opts)}catch(e){err=e}
-  if(ctl.signal.aborted||(err&&err.code==='cancelled'))return;lerCtl=null;closeModal();
-  if(err||!r||typeof r!=='object'){toast(lerErr(err));return}
-  const q=S.projetos[pid],L=licOf(q),par=Object.assign({},L.par||{});let n=0;
-  PARAMS.forEach(([k])=>{const a=r[k+'_proposto'],b=r[k+'_licenciado'],v=Object.assign({},par[k]||{});if(a!=null&&a!==''&&isFinite(num(a))){v.prop=num(a);n++}if(b!=null&&b!==''&&isFinite(num(b))){v.lic=num(b);n++}par[k]=v});
-  setLic(q,{par,resumoDesenhos:String(r.resumo||'').slice(0,1200),usoProposto:L.usoProposto||String(r.uso||''),desenhosLidos:today()});render();toast(n?'Desenhos lidos: '+n+' valor(es) preenchidos. Confirme o quadro.':'Não encontrei parâmetros nos desenhos. Preencha o quadro à mão.')}
-async function lerRegulamento(pid,file){const p=S.projetos[pid];if(!file||!p)return;toast('A ler o documento…');
-  try{const inp=await fileInputs(file);const t=String(inp.text||'').trim();if(!t){toast('Este PDF não tem texto que se possa ler (pode ser digitalizado).');return}
-    const L=licOf(S.projetos[pid]);setLic(S.projetos[pid],{bases:(L.bases||[]).concat([{nome:file.name||'documento',texto:t.slice(0,15000)}]).slice(-4)});render();toast('Documento guardado como informação de base (primeiras 4 páginas).')}
-  catch(e){toast(lerErr(e))}}
 
 // Regime fiscal: o escolhido, ou pelo nome da empresa (Lda, S.A., Unipessoal → sociedade).
 function regimeEmp(C){return C.regime||(/\b(lda|s\.?\s?a|unipessoal)\b\.?/i.test(String(C.denominacao||C.nome||''))?'sociedade':'independente')}
@@ -393,7 +295,6 @@ function boot(){
   document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='q'){ui.q[t.dataset.e]=t.value;render()}
     else if(artD&&t.closest('#artf')){readArt();$('#art-sum').innerHTML=artSum()}
     else if(autoD&&t.closest('#autof')){readAuto();$('#auto-sum').innerHTML=autoSum()}
-    else if(cotD&&t.closest('#cotf'))readCot();
     else if(mctx&&t.id==='f-valor')updCompInfo()});
   document.addEventListener('submit',e=>{if(e.target.id!=='mform')return;e.preventDefault();const c=mctx,v=readForm(c.fields,e.target),miss=c.fields.find(f=>f.req&&blank(v[f.k]));
     if(miss){$('#merr').textContent='Preencha o campo "'+miss.l+'".';return}const ve=c.validate&&c.validate(v);if(ve){$('#merr').textContent=ve;return}const own=opStart('');try{c.onSave(v)}finally{if(own)opEnd()}closeModal();render()});
@@ -420,7 +321,6 @@ window.LPJ={
  get mode(){return mode},
  get membro(){return membro},
  get eu(){return eu},
- get sampleCap(){return sampleCap},
  get P10(){return P10},
  get PERFIS(){return PERFIS},
  get NAV(){return NAV},
@@ -492,7 +392,6 @@ window.LPJ={
  get pInfo(){return pInfo},
  get pEscolher(){return pEscolher},
  get pEscolhaView(){return pEscolhaView},
- get msgTraduzir(){return msgTraduzir},
  get avisosN(){return avisosN},
  get isDoc(){return isDoc},
  get cVenc(){return cVenc},
@@ -505,7 +404,6 @@ window.LPJ={
  get zipAx(){return zipAx},
  get ataPdf(){return ataPdf},
  get perfilAtual(){return perfilAtual},
- get isoOk(){return isoOk},
  get filaN(){return filaN},
  get filaEnviar(){return filaEnviar},
  get CORES(){return CORES},
@@ -547,21 +445,13 @@ window.LPJ={
  get comCard(){return comCard},
  get tesouraria(){return tesouraria},
  get fmes(){return fmes},
- get iaLocal(){return iaLocal},
- get iaEstadoAtual(){return iaEstadoAtual},
- get iaMesAtual(){return iaMesAtual},
- get iaEnvolver(){return iaEnvolver},
- get iaRegistar(){return iaRegistar},
  get cFotos(){return cFotos},
  get cDes(){return cDes},
  get cDocs(){return cDocs},
  get cOrcs(){return cOrcs},
  get cEsc(){return cEsc},
  get equipaOb(){return equipaOb},
- get tocEstado(){return tocEstado},
- get tocCarregar(){return tocCarregar},
- get tocChamar(){return tocChamar},
  setUi(patch){Object.assign(ui,patch);render()}
 };
-if(typeof module!=='undefined'&&module.exports)module.exports={parcValor,parcBase,obraResultado,avisosGrupos,xlsxBytes,zipBlob,crc32,fromLeitura,matchForn,comValor,put,del,doUndo,opStart,opEnd,undoStack:()=>undoStack,obraSheets,resSheets,missEn,tl,pedItensFor:(ob,ate,lang)=>{pedD={ob,ate,off:new Set(),lang};const r=pedItens();pedD=null;return r},pedTextoFor:(ob,ate,lang)=>{pedD={ob,ate,off:new Set(),lang};const r=pedTexto();pedD=null;return r},propHtml,S,semExemplos,exemplos,obraCalc,orcTotais,tesouraria,alertas,autoValor,fatCsv,artCusto,artPreco,presCalc,planCusto,conflitos,cTotal,fatRecCsv,custoMO,hf,seg,ui,COLS,setNow:v=>{NOW=v}};
+if(typeof module!=='undefined'&&module.exports)module.exports={parcValor,parcBase,obraResultado,avisosGrupos,xlsxBytes,zipBlob,crc32,comValor,put,del,doUndo,opStart,opEnd,undoStack:()=>undoStack,obraSheets,resSheets,missEn,tl,pedItensFor:(ob,ate,lang)=>{pedD={ob,ate,off:new Set(),lang};const r=pedItens();pedD=null;return r},pedTextoFor:(ob,ate,lang)=>{pedD={ob,ate,off:new Set(),lang};const r=pedTexto();pedD=null;return r},propHtml,S,semExemplos,exemplos,obraCalc,orcTotais,tesouraria,alertas,autoValor,fatCsv,artCusto,artPreco,presCalc,planCusto,conflitos,cTotal,fatRecCsv,custoMO,hf,seg,ui,COLS,setNow:v=>{NOW=v}};
 else boot();

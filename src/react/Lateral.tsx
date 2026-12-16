@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, useLegacy } from "./bridge";
 import { iconDe, menuDe, dicaBadge, rotuloCurto, rotuloGrupo } from "./NavMenu";
-import { useIaEstado } from "./IaUso";
 import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
@@ -105,13 +104,12 @@ export default function Lateral() {
   });
   const rota = X && X.route;
   useEffect(() => { setMais(false); }, [rota]);
-  // O número do «Hoje» é o mesmo da página de avisos (inclui o uso da IA e, no administrador, os convites).
-  const ia = useIaEstado();
+  // O número do «Hoje» é o mesmo da página de avisos (inclui, no administrador, os convites).
   const emp = useEmpresa(X && X.perfil === "admin" ? X : null);
   if (!X || !X.S) return null;
   if (!ativo) return <NavMenu />;
   const its = itens(X);
-  if (novoMenu(X) && its[0] && its[0].k === "hoje") its[0].badge = todosOsAvisos(X, ia, X.perfil === "admin" ? emp : null).length;
+  if (novoMenu(X) && its[0] && its[0].k === "hoje") its[0].badge = todosOsAvisos(X, X.perfil === "admin" ? emp : null).length;
   const obras = obrasRail(X);
   // Computador (15/12/2026): as obras ficam encostadas ao fundo (2 e o «…»), com o Mais logo por cima.
   // O espaço que sobra entre as secções e o Mais recebe as entradas do Mais que couberem nesta altura de ecrã;

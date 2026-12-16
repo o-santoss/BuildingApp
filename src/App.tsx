@@ -1,10 +1,10 @@
-import { Fichas, Mapas, Media3D, Modelos, Perguntas } from "./react/DesenhosObra";
+import { Fichas, Perguntas } from "./react/DesenhosObra";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { LEGACY_FILES } from "./legacyFiles";
 import { useScreen, useLegacy, L } from "./react/bridge";
 import Lateral, { Coluna2 } from "./react/Lateral";
-import { PerguntarBotao, PerguntarPainel, Pesquisa } from "./react/Perguntar";
+import Pesquisa from "./react/Pesquisa";
 import Portal from "./react/Portal";
 import ObraDoDia from "./react/ObraDoDia";
 import ObrasLista from "./react/ObrasLista";
@@ -22,12 +22,10 @@ import { instalarPlurais } from "./react/plurais";
 import Equipamentos, { EquipFicha } from "./react/Equipamentos";
 import BarraBaixo from "./react/BarraBaixo";
 import TemaCard, { TemaSync } from "./react/Tema";
-import IaUso from "./react/IaUso";
 import EquipasEcra from "./react/EquipasEcra";
 import Agenda from "./react/Agenda";
 import { Documentos, TesourariaGeral, FaturacaoMovel, limparCompleto, pedirCompleto } from "./react/Movel";
 import { SubMenu, TopoIcones, TabelasCartoes } from "./react/Construtor";
-import Toconline from "./react/Toconline";
 import { Ocorrencias, Materiais, Maquinas, Contactos } from "./react/Estaleiro";
 
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();
@@ -57,7 +55,6 @@ function Shell() {
           </a>
           <span className="sp"></span>
           <button className="btn sm" id="undo" type="button" data-act="undo" disabled title="Não há nada para anular">Anular</button>
-          <PerguntarBotao />
           <Pesquisa />
           <TopoIcones />
           <button type="button" className="perfbtn" id="perfbtn" data-act="trocarPerfil" title="A sua conta"></button>
@@ -73,7 +70,6 @@ function Shell() {
         <SubMenu />
         <main id="view"><div className="empty"><h3>A carregar os dados…</h3></div></main>
       </div>
-      <aside id="ia-painel" aria-label="Perguntar à app"><PerguntarPainel /></aside>
       <div id="modal-root"></div>
       <div id="rgpd" hidden></div>
       <div id="toast" role="status"></div>
@@ -108,16 +104,12 @@ function ReactParts() {
   const planos = typeof document !== "undefined" ? document.getElementById("rx-planos") : null;
   const pessoas = typeof document !== "undefined" ? document.getElementById("rx-pessoas") : null;
   const tema = typeof document !== "undefined" ? document.getElementById("rx-tema") : null;
-  const iaEl = typeof document !== "undefined" ? document.getElementById("rx-ia") : null;
-  const tocEl = typeof document !== "undefined" ? document.getElementById("rx-toc") : null;
   return (
     <>
       {taxas ? createPortal(<ValorHora />, taxas) : null}
       {avisos ? createPortal(<AvisosDesenhos />, avisos) : null}
       {planos ? createPortal(<Planos />, planos) : null}
       {tema ? createPortal(<TemaCard />, tema) : null}
-      {iaEl ? createPortal(<IaUso />, iaEl) : null}
-      {tocEl ? createPortal(<Toconline />, tocEl) : null}
       {pessoas ? createPortal(<Pessoas key={pessoas.dataset.ref} refId={pessoas.dataset.ref || ""} />, pessoas) : null}
     </>
   );
@@ -129,7 +121,7 @@ function ReactScreen() {
   if (L()) limparCompleto(L());
   const host = typeof document !== "undefined" ? document.getElementById("rx-view") : null;
   if (!screen || !host) return null;
-  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, mapas: <Mapas />, fichas: <Fichas />, media3d: <Media3D />, ifc: <Modelos />, perguntas: <Perguntas />, notificacoes: <CentralAvisos /> };
+  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, fichas: <Fichas />, perguntas: <Perguntas />, notificacoes: <CentralAvisos /> };
   return createPortal(ecras[screen], host);
 }
 

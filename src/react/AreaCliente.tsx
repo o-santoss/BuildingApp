@@ -102,7 +102,6 @@ export default function AreaCliente({ X, ob }: { X: any; ob: any }) {
               <button type="button" className={cx("chip", canal === "cliente" && "on")} aria-pressed={canal === "cliente"} data-act="mCanal" data-c="cliente">Conversa com o cliente</button>
               <button type="button" className={cx("chip", canal === "interno" && "on")} aria-pressed={canal === "interno"} data-act="mCanal" data-c="interno">Conversa interna da equipa</button>
             </div>
-            {X.sampleCap && msgs.length > 3 ? <button type="button" className="btn sm" data-act="msgResumo" data-ob={ob.id} data-c={canal}>Resumir e propor tarefas</button> : null}
           </div>
           <Conversa key={canal} X={X} ob={ob} lado="equipa" canal={canal} T={T} ed={ed} />
         </>

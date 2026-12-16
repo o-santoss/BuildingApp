@@ -4,7 +4,6 @@ import { Pill, Kpi, Empty } from "./Ui";
 
 // Separador "Orçamento" da ficha da obra, em React.
 // As ações (criar, editar artigos, aprovar versão…) continuam a ser as da aplicação antiga, através de data-act.
-const HID: React.CSSProperties = { position: "absolute", opacity: 0, width: 1, height: 1 };
 
 export default function Orcamento({ X, ob }: { X: any; ob: any }) {
   const [fechados, setFechados] = useState<Record<string, boolean>>({});
@@ -117,12 +116,6 @@ export default function Orcamento({ X, ob }: { X: any; ob: any }) {
                       <span className="orc-cap-acoes">
                         <button type="button" className="btn sm" data-act="addArt" data-o={sel.id} data-cap={cp.id}>+ Artigo</button>
                         <button type="button" className="btn sm" data-act="addTipo" data-o={sel.id} data-cap={cp.id}>+ Artigo-tipo</button>
-                        {X.sampleCap ? (
-                          <>
-                            <label className="btn sm" htmlFor={`lq-${cp.id}`}>+ De orçamento de fornecedor</label>
-                            <input type="file" id={`lq-${cp.id}`} data-ch="lerOrc" data-o={sel.id} data-cap={cp.id} accept="application/pdf,image/*" style={HID} />
-                          </>
-                        ) : null}
                         <button type="button" className="btn sm" data-act="renCap" data-o={sel.id} data-cap={cp.id}>Renomear</button>
                         <button type="button" className="btn sm danger" data-act="delCap" data-o={sel.id} data-cap={cp.id}>Apagar</button>
                       </span>

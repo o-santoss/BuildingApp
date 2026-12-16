@@ -2,7 +2,7 @@
 // Três coleções: "equipamentos" (a ficha, sem valores: o encarregado vê-a),
 // "equipcustos" (os valores de cada máquina, com o mesmo id; o encarregado nunca os vê)
 // e "equiphoras" (horas de máquina registadas por dia e por obra; cada registo passa logo a custo da obra).
-// O mesmo cálculo está na base de dados (supabase/schema.sql, public.equip_custo_hora): mudar os dois juntos.
+// O mesmo cálculo está na base de dados (supabase/migrations, public.equip_custo_hora): mudar os dois juntos.
 
 const n = (v: any): number | null => {
   if (v === null || v === undefined || v === "") return null;

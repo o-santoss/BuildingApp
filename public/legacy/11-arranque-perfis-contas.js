@@ -51,7 +51,6 @@ async function cloudCarregar(){const N={};COLS.forEach(c=>N[c]={});let from=0;
     r.data.forEach(x=>{if(N[x.colecao])N[x.colecao][x.id]=x.dados});if(r.data.length<1000)break;from+=1000}
   COLS.forEach(c=>S[c]=N[c]);
   if(membro&&membro.convidado)convidadoPreparar();
-  if(membro&&!membro.convidado)tocCarregar();
   if(membro&&membro.perfil==='encarregado'&&membro.papel!=='admin'&&!membro.convidado){const q=await sb.rpc('equipa_basica',{p_empresa:empId});if(!q.error&&q.data)q.data.forEach(x=>{S.trabalhadores[x.id]=x.dados})}
   await filaAplicar()}
 async function cloudWrite(c,id,o){if(o){const r=await sb.from('registos').upsert({empresa_id:empId,colecao:c,id,obra_id:obraDe(c,o),dados:clone(o)});if(r.error)throw r.error}

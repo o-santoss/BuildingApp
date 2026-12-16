@@ -3,7 +3,7 @@
 let mctx=null;
 function showModal(html,wide){$('#modal-root').innerHTML=`<div class="ov"><div class="modal${wide?' wide':''}" role="dialog" aria-modal="true">${html}</div></div>`;
   const f=$('#modal-root input:not([type=hidden]):not([disabled]),#modal-root select,#modal-root textarea');if(f)try{f.focus()}catch(e){}tutTick()}
-function closeModal(){$('#modal-root').innerHTML='';mctx=null;artD=null;autoD=null;cotD=null;pedD=null;if(lerCtl){try{lerCtl.abort()}catch(e){}lerCtl=null}tutTick()}
+function closeModal(){$('#modal-root').innerHTML='';mctx=null;artD=null;autoD=null;pedD=null;tutTick()}
 function fieldHtml(f,v){const id='f-'+f.k,lab=`<label for="${id}">${esc(f.l)}${f.req?' *':''}</label>`,hint=f.hint?`<small>${esc(f.hint)}</small>`:'';let inp;
   switch(f.t){
     case'head':return`<h4 class="fh">${esc(f.l)}</h4>`;

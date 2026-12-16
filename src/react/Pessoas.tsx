@@ -3,7 +3,7 @@ import { L, useLegacy, cx } from "./bridge";
 
 // Pessoas de um projeto (obra ou projeto de arquitetura): quem está, com que papel,
 // e o que cada convidado vê e escreve. As regras finais estão na base de dados
-// (supabase/schema.sql): aqui só se mostra e se pede.
+// (supabase/migrations): aqui só se mostra e se pede.
 export const PAPEIS: [string, string][] = [
   ["responsavel", "Responsável"], ["cliente", "Dono de obra"], ["arquiteto", "Arquiteto"], ["engenheiro", "Engenheiro"],
   ["construtor", "Construtor"], ["fiscalizacao", "Fiscalização"], ["pm", "Gestor de projeto"], ["encarregado", "Encarregado"], ["outro", "Outro"],
