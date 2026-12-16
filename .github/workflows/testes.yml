@@ -34,21 +34,19 @@ jobs:
 
   sql:
     name: Testes SQL
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    # Usa o PostgreSQL 16 que já vem no Ubuntu 24.04 do GitHub (sem descarregar imagens do Docker Hub).
+    runs-on: ubuntu-24.04
     env:
       PGHOST: localhost
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
+      - name: Arrancar o PostgreSQL
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -c "alter user postgres password 'postgres'"
+          psql -c "select version()"
       - run: python3 supabase/testes/correr.py
 
   app:
