@@ -41,15 +41,16 @@ const PERFIS: Perfil[] = [
   {
     k: "dono",
     nome: "Dono de obra",
-    titulo: "Acompanhe a sua obra sem ter de telefonar.",
-    texto: "Veja o avanço, as fotografias e os autos para aprovar. Tudo transparente, tudo por escrito.",
-    pontos: ["Avanço e fotografias da obra", "Autos para ver e aprovar", "Mensagens com a equipa, guardadas na obra"],
+    titulo: "Acompanhe a sua obra num só sítio.",
+    texto: "Quando o construtor o convida, entra com a conta grátis e vê a informação que a equipa partilha consigo. Menos telefonemas, mais coisas por escrito.",
+    pontos: ["Conta grátis, sem subscrição", "Acesso só à obra para onde foi convidado", "Informação partilhada pela equipa, sempre em dia"],
   },
 ];
 
 const PERGUNTAS: [string, string][] = [
   ["Preciso de instalar alguma coisa?", "Não. O Construction Desk abre no browser, no computador, no tablet ou no telemóvel. Basta entrar com o seu email."],
-  ["Posso experimentar antes de decidir?", "Sim. Pode abrir a demonstração agora mesmo, com obras fictícias, sem criar conta. Quando quiser, cria a sua conta grátis."],
+  ["Posso experimentar antes de decidir?", "Sim. Pode abrir a demonstração agora mesmo, com obras fictícias, sem criar conta."],
+  ["O que inclui a conta grátis?", "Com a conta grátis entra nos projetos para onde foi convidado. Para criar as suas próprias obras, gerir a equipa e usar todas as funcionalidades, subscreve a app e passa a administrador da sua empresa."],
   ["O encarregado vê os preços e os custos?", "Nunca. Os valores ficam escondidos pela própria base de dados, não apenas pelo ecrã. O encarregado vê só o que precisa para trabalhar."],
   ["Onde ficam guardados os meus dados?", "Em servidores na União Europeia, de acordo com o RGPD. Cada empresa vê apenas os seus dados e pode exportá-los quando quiser."],
   ["Posso convidar pessoas de fora da empresa?", "Sim. Arquitetos, fiscalização ou o dono de obra podem ser convidados só para a obra onde trabalham, sem verem os dados internos da empresa."],
@@ -95,7 +96,7 @@ function Montra() {
           <div><small>Por faturar</small><b>24 300 €</b><em>auto n.º 4 pronto</em></div>
         </div>
         <ul className="lp-m-lista">
-          <li><span className="lp-m-ic ok"><Ic d={IC.visto} /></span>Auto n.º 3 aprovado pelo dono de obra<small>ontem</small></li>
+          <li><span className="lp-m-ic ok"><Ic d={IC.visto} /></span>Auto n.º 3 aprovado<small>ontem</small></li>
           <li><span className="lp-m-ic"><Ic d={IC.desenho} /></span>Planta do piso 1 · revisão C em vigor<small>há 2 h</small></li>
           <li><span className="lp-m-ic alerta"><Ic d={IC.custo} /></span>Custos de betão acima do orçamento<small>hoje</small></li>
         </ul>
@@ -118,6 +119,7 @@ export default function Inicio() {
           <nav className="lp-links" aria-label="Secções">
             <a href="#funcionalidades">Funcionalidades</a>
             <a href="#para-quem">Para quem</a>
+            <a href="#planos">Planos</a>
             <a href="#perguntas">Perguntas</a>
           </nav>
           <div className="lp-nav-acoes">
@@ -206,10 +208,40 @@ export default function Inicio() {
             <p className="lp-eyebrow">Como funciona</p>
             <h2>A trabalhar em três passos</h2>
             <ol className="lp-passos">
-              <li><b>1</b><h3>Crie a sua conta</h3><p>Só precisa de um email. A conta é grátis e é sua para sempre.</p></li>
-              <li><b>2</b><h3>Crie a primeira obra</h3><p>Cliente, orçamento e prazos. Leva poucos minutos.</p></li>
+              <li><b>1</b><h3>Crie a sua conta grátis</h3><p>Só precisa de um email. Já pode entrar nos projetos para onde o convidarem.</p></li>
+              <li><b>2</b><h3>Subscreva e crie a primeira obra</h3><p>Com a subscrição passa a administrador da sua empresa e desbloqueia tudo.</p></li>
               <li><b>3</b><h3>Convide a equipa</h3><p>Cada pessoa entra com o seu perfil e vê só o que lhe diz respeito.</p></li>
             </ol>
+          </div>
+        </section>
+
+        <section className="lp-sec lp-sec-alt" id="planos">
+          <div className="lp-wrap">
+            <p className="lp-eyebrow">Planos</p>
+            <h2>Comece grátis. Subscreva quando precisar de mais.</h2>
+            <div className="lp-planos">
+              <article>
+                <h3>Conta grátis</h3>
+                <p className="lp-muted">Para quem é convidado a trabalhar numa obra.</p>
+                <ul>
+                  <li><Ic d={IC.visto} />Uma conta pessoal, com o seu email</li>
+                  <li><Ic d={IC.visto} />Acesso aos projetos para onde é convidado</li>
+                  <li><Ic d={IC.visto} />Todos os convites num só sítio</li>
+                </ul>
+                <a className="lp-btn lp-btn-sec" href={REGISTAR}>Criar conta grátis</a>
+              </article>
+              <article className="lp-plano-destaque">
+                <span className="lp-selo">Para empresas</span>
+                <h3>Subscrição</h3>
+                <p className="lp-muted">Para quem gere obras e equipas.</p>
+                <ul>
+                  <li><Ic d={IC.visto} />Todas as funcionalidades desbloqueadas</li>
+                  <li><Ic d={IC.visto} />Crie as suas obras, orçamentos e autos</li>
+                  <li><Ic d={IC.visto} />Área de administrador: convide a equipa e decida o que cada um vê</li>
+                </ul>
+                <a className="lp-btn lp-btn-pri" href={REGISTAR}>Começar agora <Ic d={IC.seta} /></a>
+              </article>
+            </div>
           </div>
         </section>
 
@@ -244,7 +276,7 @@ export default function Inicio() {
         <section className="lp-final">
           <div className="lp-wrap">
             <h2>A próxima obra pode correr melhor.</h2>
-            <p>Crie a sua conta grátis hoje e tenha a primeira obra organizada ainda esta semana.</p>
+            <p>Crie a sua conta grátis em menos de um minuto. Quando quiser gerir as suas obras, subscreva e desbloqueie tudo.</p>
             <div className="lp-ctas lp-ctas-centro">
               <a className="lp-btn lp-btn-pri lp-btn-grande" href={REGISTAR}>Criar conta grátis <Ic d={IC.seta} /></a>
               <a className="lp-btn lp-btn-claro lp-btn-grande" href={ENTRAR}>Já tenho conta</a>
@@ -274,7 +306,7 @@ export function mostrarInicio(): boolean {
     const q = new URLSearchParams(location.search);
     if (q.has("demo") || q.has("entrar") || q.has("registar") || q.has("code") || q.has("error")) return false;
     const h = location.hash || "";
-    const seccoes = ["#funcionalidades", "#para-quem", "#como-funciona", "#perguntas"];
+    const seccoes = ["#funcionalidades", "#para-quem", "#como-funciona", "#planos", "#perguntas"];
     if (h.length > 1 && seccoes.indexOf(h) < 0) return false;
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i) || "";

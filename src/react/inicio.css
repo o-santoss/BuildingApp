@@ -122,6 +122,15 @@ html:has(body.lp-body){scroll-behavior:smooth}
 .lp-passos b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--lp-laranja);color:#fff;font-size:16px;margin-bottom:14px}
 .lp-passos p{color:var(--lp-texto2);font-size:15px;margin-top:6px}
 
+.lp-planos{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:40px;max-width:900px}
+.lp-planos article{position:relative;background:var(--lp-sup);border:1px solid var(--lp-borda);border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:14px}
+.lp-planos ul{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:10px;flex:1}
+.lp-planos li{display:flex;gap:10px;align-items:flex-start}
+.lp-planos li svg{color:var(--lp-ok);margin-top:2px}
+.lp-planos .lp-btn{align-self:flex-start}
+.lp-plano-destaque{border:2px solid var(--lp-laranja)!important;box-shadow:0 20px 40px -24px rgba(168,71,45,.45)}
+.lp-selo{position:absolute;top:-12px;left:28px;background:var(--lp-laranja);color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px}
+
 /* Confiança */
 .lp-confianca{background:var(--lp-petroleo);color:#fff;padding:72px 0}
 .lp-confianca h2{text-align:center}
@@ -163,7 +172,7 @@ html:has(body.lp-body){scroll-behavior:smooth}
 @media (max-width:640px){
   .lp-wrap{padding:0 18px}
   .lp-hero{padding:48px 0 56px}
-  .lp-dor-grelha,.lp-func,.lp-passos,.lp-conf-grelha{grid-template-columns:1fr}
+  .lp-dor-grelha,.lp-func,.lp-passos,.lp-conf-grelha,.lp-planos{grid-template-columns:1fr}
   .lp-m-kpis{grid-template-columns:1fr 1fr}
   .lp-m-kpis>div:last-child{display:none}
   .lp-nav-acoes .lp-btn-pri{padding:9px 12px;font-size:14px}
