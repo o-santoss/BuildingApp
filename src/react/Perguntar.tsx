@@ -51,7 +51,7 @@ export function responder(X: any, q: string): Resp {
     const r: Resp = { p, links: ob ? [["Abrir a obra", "#obra-" + ob.id], ["Ver custos", "#faturacao"]] : [["Abrir a faturação", "#faturacao"]] };
     if (aprovados.length && X.can("fat", 2)) {
       const a = aprovados[0];
-      r.proposta = { pergunta: "Queres que prepare a fatura do auto n.º " + a.numero + "?", nota: "Abro a faturação desta obra com o auto. Fica em rascunho e só é emitida quando tu confirmares.", sim: "Preparar fatura", fazer: () => { setFiltroObra(a.obraId, false); location.hash = "#faturacao"; } };
+      r.proposta = { pergunta: "Quer que prepare a fatura do auto n.º " + a.numero + "?", nota: "Abro a faturação desta obra com o auto. Fica em rascunho e só é emitida quando confirmar.", sim: "Preparar fatura", fazer: () => { setFiltroObra(a.obraId, false); location.hash = "#faturacao"; } };
     }
     return r;
   }
@@ -84,7 +84,7 @@ export function responder(X: any, q: string): Resp {
     const dia = X.list("diario").filter((d: any) => d.obraId === o.id || String(d.id).startsWith(o.id + "_")).sort((a: any, b: any) => String(b.id).localeCompare(String(a.id)))[0];
     const texto = "Ponto da situação da obra " + nomeCurtoObra(o) + ": " + Math.round(c.avanco || 0) + "% feito" + (o.conclusao ? ", fim previsto a " + X.fdate(o.conclusao) : "") + "." + (dia && dia.texto ? " Último registo do diário: " + dia.texto : "") + (fotos ? " Há " + fotos + " fotografias novas esta semana." : "");
     const r: Resp = { p: [texto] };
-    if (X.can("obras", 2) && /dono|cliente/.test(t)) r.proposta = { pergunta: "Queres que envie este resumo ao dono de obra?", nota: "Vai nas mensagens com o cliente desta obra, em teu nome.", sim: "Enviar", fazer: () => { X.msgAdd(o, { canal: "cliente", lado: "equipa", autor: nomePessoa(X), texto, lig: null }); X.render(); X.toast("Resumo enviado ao dono de obra."); } };
+    if (X.can("obras", 2) && /dono|cliente/.test(t)) r.proposta = { pergunta: "Quer que envie este resumo ao dono de obra?", nota: "Vai nas mensagens com o cliente desta obra, em seu nome.", sim: "Enviar", fazer: () => { X.msgAdd(o, { canal: "cliente", lado: "equipa", autor: nomePessoa(X), texto, lig: null }); X.render(); X.toast("Resumo enviado ao dono de obra."); } };
     return r;
   }
   if (/tarefa|fazer hoje/.test(t)) {

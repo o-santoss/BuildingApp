@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, useLegacy } from "./bridge";
-import { iconDe, menuDe } from "./NavMenu";
+import { iconDe, menuDe, dicaBadge, rotuloCurto, rotuloGrupo } from "./NavMenu";
+import { useIaEstado } from "./IaUso";
+import { useEmpresa } from "./Admin";
+import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
 import { setFiltroObra, usoObras } from "./filtro";
 import { barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, BOTOES_OBRA, useMovel } from "./Construtor";
@@ -47,13 +50,13 @@ function itens(X: any): Item[] {
     const s = secaoDe(X);
     barraSec(X).forEach((g) => {
       const q = quadrosDe(X, g);
-      if (q.length) out.push({ k: g, nome: g, href: "#" + entradaSecao(g, q), icone: ICONES[g] || ic(X, q[0]), on: !!s && s.g === g && !r.startsWith("obra-") });
+      if (q.length) out.push({ k: g, nome: rotuloCurto(g), href: "#" + entradaSecao(g, q), icone: ICONES[g] || ic(X, q[0]), on: !!s && s.g === g && !r.startsWith("obra-") });
     });
   } else {
     grupos.filter(([g]) => !["Conta", "Cadastro"].includes(g)).forEach(([g, hs]) => {
       const l = hs.filter((h) => !["resumo", "agenda", "hoje"].includes(h) || (h === "hoje" && home !== "hoje"));
       if (!l.length) return;
-      out.push({ k: g, nome: g.replace("Os meus projetos", "Projetos"), href: "#" + l[0], icone: ICONES[g] || iconDe(X, l[0]), on: l.includes(cur) && !r.startsWith("obra-") });
+      out.push({ k: g, nome: rotuloCurto(g).replace("Os meus projetos", "Projetos"), href: "#" + l[0], icone: ICONES[g] || iconDe(X, l[0]), on: l.includes(cur) && !r.startsWith("obra-") });
     });
   }
   return out.map((i) => ({ ...i, nome: it[i.k] && i.k !== "hoje" ? it[i.k][0] : i.nome }));
@@ -102,9 +105,13 @@ export default function Lateral() {
   });
   const rota = X && X.route;
   useEffect(() => { setMais(false); }, [rota]);
+  // O número do «Hoje» é o mesmo da página de avisos (inclui o uso da IA e, no administrador, os convites).
+  const ia = useIaEstado();
+  const emp = useEmpresa(X && X.perfil === "admin" ? X : null);
   if (!X || !X.S) return null;
   if (!ativo) return <NavMenu />;
   const its = itens(X);
+  if (novoMenu(X) && its[0] && its[0].k === "hoje") its[0].badge = todosOsAvisos(X, ia, X.perfil === "admin" ? emp : null).length;
   const obras = obrasRail(X);
   // Computador (15/12/2026): as obras ficam encostadas ao fundo (2 e o «…»), com o Mais logo por cima.
   // O espaço que sobra entre as secções e o Mais recebe as entradas do Mais que couberem nesta altura de ecrã;
@@ -122,7 +129,7 @@ export default function Lateral() {
         <a key={i.k} href={i.href} className={cx("rail-i", i.on && !mais && "on")} aria-current={i.on ? "page" : undefined}>
           <span className="rail-ic">
             <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: i.icone }} />
-            {i.badge ? <b className="badge laranja" aria-label={i.badge + " avisos"}>{i.badge}</b> : null}
+            {i.badge ? <b className="badge laranja" title={dicaBadge(i.k, i.badge)} aria-label={dicaBadge(i.k, i.badge)}>{i.badge}</b> : null}
           </span>
           <span className="rail-n">{i.nome}</span>
         </a>
@@ -202,7 +209,7 @@ function colunaDe(X: any) {
     const { bd } = menuDe(X);
     return (
       <div className="col2-in">
-        <div className="col2-cab"><strong>{s.g}</strong></div>
+        <div className="col2-cab"><strong>{rotuloGrupo(s.g)}</strong></div>
         {seccoes(X)[s.g].filtro ? <FiltroObra X={X} /> : null}
         {s.q.map((h) => (
           <a key={h} href={"#" + h} className={cx("col2-i", s.cur === h && "on")} aria-current={s.cur === h ? "page" : undefined}>

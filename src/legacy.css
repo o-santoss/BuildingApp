@@ -1038,3 +1038,65 @@ a{color:var(--petroleo)}
   .rail-espaco{flex:1 1 auto;min-height:4px}
   .rail-obras{margin-top:6px}
 }
+
+/* ---- 16/12: legibilidade de Presenças, Planeamento, Mapa, Resultados e Definições ---- */
+/* Indicadores: tantas colunas quantos os cartões (até 6), sem um cartão sozinho na linha de baixo */
+@media (min-width:1180px){
+ .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .kpis:has(>.kpi:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+ .kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (min-width:700px) and (max-width:1179px){
+ .kpis:has(>.kpi:nth-child(5):last-child),.kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* O botão Hoje guarda sempre o seu lugar: nada salta de linha ao mudar de dia */
+.btn.reserva{visibility:hidden;pointer-events:none}
+/* Planeamento: dias mais largos, horário numa só linha, conflito com ícone */
+.plg td{min-width:150px}.plg td.pn{min-width:200px}
+.plc{position:relative}.plc strong{padding-right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plc .plc-h{white-space:nowrap}.plc .plc-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plc-cf{position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font:700 12px/18px var(--display);text-align:center;display:block!important}
+/* Mapa mensal: nome fixo e largo, totais ao lado do nome, deslize visível */
+.mapa .mn{min-width:210px}.mapa .mn strong{white-space:nowrap}
+.mapa .mt{background:var(--surface2);white-space:nowrap;padding:4px 8px}
+.mapa tr>.mt:last-of-type{border-right:2px solid var(--line)}
+.dica-scroll{font-size:12px;margin:0 16px 6px}
+.tw-scroll{overflow-x:auto;scrollbar-width:auto;scrollbar-color:var(--muted) var(--surface2)}
+.tw-scroll::-webkit-scrollbar{height:12px}.tw-scroll::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px}.tw-scroll::-webkit-scrollbar-track{background:var(--surface2)}
+/* Resultados: nome da obra com espaço */
+.res-tab .res-ob{min-width:240px;position:sticky;left:0;background:var(--surface);z-index:1}
+.res-tab td{white-space:nowrap}.res-tab td.res-ob{white-space:normal}
+.orc-formula{font-size:12.5px;margin:-4px 0 14px;max-width:900px}
+/* Etiquetas dos campos: a mesma letra do texto, legíveis */
+.fld label,.lab{font-family:inherit;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text)}
+.fld small{font-size:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.grid3 .s2{grid-column:span 2}
+h4.grp{font-size:12px;color:var(--muted);margin:16px 0 8px}h4.grp:first-of-type{margin-top:4px}
+@media (max-width:900px){.grid3{grid-template-columns:1fr 1fr}.grid3 .vaz{display:none}}
+@media (max-width:560px){.grid3{grid-template-columns:1fr}.grid3 .s2{grid-column:auto}}
+/* Regime: só os campos que se aplicam */
+.reg-sociedade .rg-ind,.reg-independente .rg-soc{display:none}
+/* Barra para guardar, fixa no fundo quando há alterações */
+.barra-guardar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;background:var(--surface);border:1px solid var(--accent);border-radius:8px;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+.barra-guardar[hidden]{display:none}.barra-guardar .sp{flex:1}
+input[aria-invalid="true"]{border-color:var(--bad)}
+/* Menu: favoritos */
+.nav-li{position:relative}.nav-li>a{padding-right:30px}
+.nav-fav{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;background:none;padding:2px;cursor:pointer;opacity:0;color:#8D949F}
+.nav-fav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.nav-li:hover .nav-fav,.nav-fav:focus-visible,.nav-fav.on{opacity:1}.nav-fav.on{color:var(--bronze,#C9A227)}.nav-fav.on svg{fill:currentColor}
+.nav-li:has(.badge)>.nav-fav{right:34px}
+/* Central de avisos */
+.av-lista{list-style:none;margin:0;padding:0}.av-lista li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.av-lista .av-txt{flex:1;min-width:0}.central-avisos .chips{margin-bottom:12px;flex-wrap:wrap}
+.plc .plc-h .nw{display:inline}
+/* Presenças: a barra de filtros não muda de forma ao mudar de dia */
+#pres-obra,#mapa-obra{flex:0 1 340px;width:auto;min-width:200px}
+.pres-nome{min-width:190px}.pres-nome strong{white-space:nowrap}
+.pres-cf{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:600;color:var(--bad)}
+.pres-cf .plc-cf{position:static;flex:0 0 18px}
+tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
+#mapa-obra{flex-basis:280px}
+.grid3 .full{grid-column:1/-1}
+.central-avisos .chip{text-decoration:none}

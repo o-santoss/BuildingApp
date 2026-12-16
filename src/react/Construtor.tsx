@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, useLegacy } from "./bridge";
-import { iconDe, menuDe } from "./NavMenu";
+import { iconDe, menuDe, rotuloGrupo } from "./NavMenu";
 import { filtroObra, prepararFiltro, setFiltroObra, useFiltroObra } from "./filtro";
 import { mudarTema, temaNoite } from "./Tema";
 import Conversa from "./Conversa";
@@ -423,7 +423,7 @@ export function abrirConta() {
 export type ItemMais = { k: string; nome: string; icone: string; href?: string; acao?: (X: any) => void };
 export function itensMais(X: any): ItemMais[] {
   const gs = ["Cadastro", "Conta"].filter((g) => quadrosDe(X, g).length);
-  const grupo = (g: string): ItemMais => ({ k: g, nome: g, icone: ICONES[g], href: "#" + entradaSecao(g, quadrosDe(X, g)) });
+  const grupo = (g: string): ItemMais => ({ k: g, nome: rotuloGrupo(g), icone: ICONES[g], href: "#" + entradaSecao(g, quadrosDe(X, g)) });
   if (X.perfil === "encarregado")
     return [
       { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },

@@ -47,11 +47,10 @@ const PAPEL: Record<string, string> = { engenheiro: "editar desenhos", arquiteto
 
 export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
   const emp = useEmpresa(X);
-  const iaReal = useIaEstado();
-  const ia = iaReal && iaReal.pct != null ? iaReal : (X.DEMO ? { pct: 80, aviso: "80", usados: 80, quota: 100, exemplo: true } : iaReal);
+  const ia = useIaEstado();
   const [retirados, setRetirados] = useState<string[]>([]);
   const avisos = avisosHoje(X);
-  if (ia && ia.aviso) avisos.unshift({ k: "ia", quando: "", txt: ia.aviso === "100" ? "Cota do mês esgotada: a empresa já usou todos os pedidos de IA" : "Já foram usados " + Math.round(ia.pct) + "% da cota do plano", href: "#definicoes", botao: "Ver o uso" });
+  if (ia && ia.aviso) avisos.unshift({ k: "ia", quando: "", txt: ia.aviso === "100" ? "Quota do mês esgotada: a empresa já usou todos os pedidos de IA" : "Já foram usados " + Math.round(ia.pct) + " % da quota de utilização (" + ia.usados + " de " + ia.quota + " pedidos)", href: "#definicoes", botao: "Ver o uso" });
   if (emp && emp.novos) avisos.push({ k: "conv", quando: "", txt: emp.novos + (emp.novos === 1 ? " convite novo" : " convites novos") + " esta semana. Pode retirar o acesso a qualquer momento.", href: "#", botao: "Ver convites" });
   const uso = usoObras();
   const todas = X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida"].includes(o.estado));
@@ -74,7 +73,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
     <div className="wrap resumo hoje-c">
       <h1>{saudacao(X)}</h1>
 
-      <div className="hc-sec"><h2 className="mv-h2">A tua empresa</h2><a href="#definicoes">Gerir</a></div>
+      <div className="hc-sec"><h2 className="mv-h2">A sua empresa</h2><a href="#definicoes">Gerir</a></div>
       <div className="hc-obras ad-emp">
         <button type="button" className="hc-ob" onClick={() => irDefinicoes(X, "utilizadores")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /></svg>
@@ -95,7 +94,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
       </div>
       {emp && emp.exemplo ? <div className="muted ad-ex">Números de exemplo: com contas reais vêm da empresa.</div> : null}
 
-      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#avisos">Ver os {avisos.length}</a> : null}</div>
+      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">Ver os {avisos.length}</a> : null}</div>
       {avisos.length ? avisos.slice(0, 1).map((a) => (
         <section key={a.k} className="atencao-card hc-aviso" aria-label="Aviso">
           <span className="mv-eyebrow">{a.k === "ia" ? "Uso da IA este mês" : a.k === "conv" ? "Convites" : a.quando ? dataCurta(X, a.quando) : ""}</span>

@@ -112,6 +112,23 @@ export function menuDe(X: any) {
   return { grupos, itens, bd, cur };
 }
 
+// Nome que se vê de cada grupo (a chave interna não muda). «Equipas» era também o nome de uma página.
+const ROTULOS: Record<string, string> = { Equipas: "Pessoas e equipas", Cadastro: "Registos" };
+export const rotuloGrupo = (g: string) => ROTULOS[g] || g;
+const CURTOS: Record<string, string> = { Equipas: "Pessoas", Cadastro: "Registos" };
+export const rotuloCurto = (g: string) => CURTOS[g] || g;
+// O que quer dizer o número ao lado de cada página.
+const DICAS: Record<string, [string, string]> = {
+  hoje: ["aviso para tratar hoje", "avisos para tratar hoje"],
+  mensagens: ["mensagem por ler", "mensagens por ler"],
+  aprovacoes: ["auto ou trabalho a mais à espera de aprovação", "autos e trabalhos a mais à espera de aprovação"],
+  faturas: ["fatura de fornecedor vencida por pagar", "faturas de fornecedores vencidas por pagar"],
+  avisos: ["aviso por tratar", "avisos por tratar"],
+  equipamentos: ["equipamento com revisão, seguro ou inspeção a tratar", "equipamentos com revisão, seguro ou inspeção a tratar"],
+};
+export const dicaBadge = (h: string, n: number) => { const d = DICAS[h]; return n + " " + (d ? (n === 1 ? d[0] : d[1]) : n === 1 ? "aviso" : "avisos"); };
+const LF = "lpjcdb-favoritos";
+const lerFav = (): string[] => { try { return JSON.parse(localStorage.getItem(LF) || "[]"); } catch (e) { return []; } };
 const LS = "lpjcdb-nav-fechado";
 const lerFechados = (): string[] => { try { return JSON.parse(localStorage.getItem(LS) || "[]"); } catch (e) { return []; } };
 
@@ -120,7 +137,7 @@ export function Ligacao({ X, h, nome, bd, on, className }: { X: any; h: string; 
     <a href={"#" + h} className={cx(className, on && "on")} aria-current={on ? "page" : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconDe(X, h) }} />
       <span>{nome}</span>
-      {bd ? <span className="badge">{bd}</span> : null}
+      {bd ? <span className="badge" title={dicaBadge(h, bd)} aria-label={dicaBadge(h, bd)}>{bd}</span> : null}
     </a>
   );
 }
@@ -129,6 +146,7 @@ export default function NavMenu() {
   useLegacy();
   const X = L();
   const [fechados, setFechados] = useState<string[]>(lerFechados);
+  const [fav, setFav] = useState<string[]>(lerFav);
   if (!X || !X.S) return null;
   if (X.role === "dono") return null;
   const { grupos, itens, bd, cur } = menuDe(X);
@@ -137,19 +155,36 @@ export default function NavMenu() {
     setFechados(n);
     try { localStorage.setItem(LS, JSON.stringify(n)); } catch (e) { /* sem armazenamento */ }
   };
+  const trocaFav = (h: string) => {
+    const n = fav.includes(h) ? fav.filter((x) => x !== h) : [...fav, h];
+    setFav(n);
+    try { localStorage.setItem(LF, JSON.stringify(n)); } catch (e) { /* sem armazenamento */ }
+  };
+  const favs = fav.filter((h) => itens[h] && grupos.some(([, hs]) => hs.includes(h)));
+  const estrela = (h: string) => (
+    <button type="button" className={cx("nav-fav", fav.includes(h) && "on")} aria-pressed={fav.includes(h)} title={fav.includes(h) ? "Tirar dos favoritos" : "Pôr nos favoritos"} aria-label={(fav.includes(h) ? "Tirar dos favoritos: " : "Pôr nos favoritos: ") + itens[h][0]} onClick={() => trocaFav(h)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
+    </button>
+  );
   return (
     <>
+      {favs.length ? (
+        <div className="ngrp nav-favs">
+          <div className="ng">Favoritos</div>
+          {favs.map((h) => <div key={h} className="nav-li"><Ligacao X={X} h={h} nome={itens[h][0]} bd={bd[h]} on={cur === h} />{estrela(h)}</div>)}
+        </div>
+      ) : null}
       {grupos.map(([g, hs]) => {
         const aberto = !fechados.includes(g) || hs.includes(cur);
         const id = "ng-" + g.toLowerCase().replace(/[^a-z]/g, "");
         return (
           <div key={g} className="ngrp">
             <button type="button" className="ng ngb" aria-expanded={aberto} aria-controls={id} onClick={() => troca(g)}>
-              <span>{g}</span>
+              <span>{rotuloGrupo(g)}</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
             </button>
             <div id={id} hidden={!aberto}>
-              {hs.map((h) => <Ligacao key={h} X={X} h={h} nome={itens[h][0]} bd={bd[h]} on={cur === h} />)}
+              {hs.map((h) => <div key={h} className="nav-li"><Ligacao X={X} h={h} nome={itens[h][0]} bd={bd[h]} on={cur === h} />{estrela(h)}</div>)}
             </div>
           </div>
         );

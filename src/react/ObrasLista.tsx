@@ -18,7 +18,7 @@ export default function ObrasLista() {
   const nova = podeCriar ? <button type="button" className="btn primary" data-act="newObra">+ Nova obra</button> : null;
   return (
     <div className="wrap">
-      <Head eyebrow={`${all.filter((o: any) => !o.arquivada).length} obra(s)`} title="Obras">{nova}</Head>
+      <Head eyebrow={contaObras(rows.length, all.filter((o: any) => !o.arquivada).length, f)} title="Obras">{nova}</Head>
       <div className="chips" role="group" aria-label="Filtrar por estado">
         {chips.map(([k, l]) => (
           <button key={k} type="button" className={cx("chip", f === k && "on")} aria-pressed={f === k} onClick={() => X.setUi({ estado: k })}>{l}</button>
@@ -62,4 +62,12 @@ export default function ObrasLista() {
       )}
     </div>
   );
+}
+
+// «3 obras», ou com filtro «1 de 3 obras».
+function contaObras(n: number, tot: number, f: string): string {
+  const pl = (k: number) => (k === 1 ? "obra" : "obras");
+  if (f === "todas") return tot + " " + pl(tot);
+  if (f === "arquivadas") return n + " " + (n === 1 ? "obra arquivada" : "obras arquivadas");
+  return n + " de " + tot + " " + pl(tot);
 }

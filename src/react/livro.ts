@@ -11,7 +11,7 @@ export type Entrada = {
 // Perfis a quem se pode fazer uma pergunta (o valor é o papel no projeto; "cliente" é o dono de obra).
 export const PAPEIS: [string, string][] = [
   ["arquiteto", "Arquiteto"], ["engenheiro", "Engenheiro"], ["construtor", "Construtor"],
-  ["pm", "Project manager"], ["encarregado", "Encarregado"], ["cliente", "Dono de obra"],
+  ["pm", "Gestor de projeto"], ["encarregado", "Encarregado"], ["cliente", "Dono de obra"],
 ];
 export const nomePapel = (p: string) => (PAPEIS.find((x) => x[0] === p) || ["", p])[1];
 
