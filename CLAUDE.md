@@ -12,16 +12,30 @@ Trabalham nele o Afonso (`o-santoss`, programador, dono do repositório) e duas 
 
 ## Fluxo de trabalho (obrigatório)
 
+Cada pessoa tem **um só ramo de trabalho**, que dura sempre (ramo = uma cópia de trabalho do `main`):
+
+| Pessoa | GitHub | Ramo |
+| --- | --- | --- |
+| Afonso | `o-santoss` | `afonso/trabalho` |
+| Beatriz | `beaunisantos-cmd` | `beatriz/trabalho` |
+| Luís | `luispjasmins-boop` | `luis/trabalho` |
+
+Usa sempre o ramo da pessoa que está a pedir, mesmo que a sessão tenha começado noutro ramo. Nunca trabalhes no ramo de outra pessoa.
+
 1. **Nunca** faças commit nem push para o `main`. O `main` está protegido e é o que está publicado.
-2. Começa sempre a partir do `main` mais recente: `git fetch origin main && git checkout -b <ramo> origin/main`.
-   Nome do ramo: `<nome-da-pessoa>/<descricao-curta>`, por exemplo `beatriz/botao-exportar-pdf` ou `luis/nif-na-fatura`.
-3. Faz alterações **pequenas e focadas**: um pedido = um ramo = um PR. Não aproveites para "arrumar" outro código.
-4. Antes de abrir o PR, corre `npm ci` (se ainda não houver `node_modules`) e `npm run build`. **O build tem de passar.**
-5. Abre o pull request para o `main` com o modelo de `.github/pull_request_template.md`, em português simples, e pede revisão a `o-santoss`.
-6. Dá à pessoa o link do PR e explica que daqui a 1 ou 2 minutos aparece lá um comentário do Cloudflare Pages com o link de **pré-visualização**, onde pode experimentar a alteração.
-7. Se o Afonso pedir mudanças no PR, faz commits novos **no mesmo ramo** (sem force-push).
-8. Se o `main` mudou entretanto e há conflitos, junta o `main` ao ramo (`git merge origin/main`), resolve, volta a correr o build e explica à pessoa o que aconteceu.
-9. Só o Afonso faz merge. Nunca faças merge de um PR, nem o aproves.
+2. **No início de cada pedido**, põe o ramo da pessoa em dia com o `main`:
+   `git fetch origin && git checkout <ramo>` (se o ramo ainda não existir: `git checkout -b <ramo> origin/main`), depois `git pull origin <ramo>` e `git merge origin/main`.
+   Se houver conflitos, resolve-os, corre o build e explica à pessoa em 2 frases o que aconteceu.
+3. Faz alterações **pequenas e focadas**: cada pedido é **um commit** (ou poucos) no ramo, com uma mensagem clara. Não aproveites para "arrumar" outro código.
+4. Antes de cada push, corre `npm ci` (se ainda não houver `node_modules`) e `npm run build`. **O build tem de passar.** Depois `git push origin <ramo>` (sem force-push, nunca).
+5. **Um PR aberto de cada vez por ramo.** Vê se já há um PR aberto deste ramo para o `main`:
+   - se houver, os commits novos entram nesse PR sozinhos: acrescenta à descrição do PR uma linha com o que mudou;
+   - se não houver, abre um com o modelo de `.github/pull_request_template.md`, em português simples, e pede revisão a `o-santoss`.
+6. Dá à pessoa o link do PR. O link de **pré-visualização** do ramo é sempre o mesmo (por exemplo `https://luis-trabalho-buildingapp.<conta>.workers.dev/?demo`) e atualiza-se 1 ou 2 minutos depois de cada push.
+7. Se o Afonso pedir mudanças no PR, faz commits novos no mesmo ramo.
+8. Só o Afonso faz merge, e sempre com **"Create a merge commit"** (não "Squash"), para os ramos de trabalho continuarem a juntar-se ao `main` sem conflitos. Nunca faças merge de um PR, nem o aproves.
+9. Depois de o Afonso fazer merge, o ramo **não se apaga**: continua a ser usado. O passo 2 traz o `main` para o ramo no pedido seguinte.
+10. Se a pessoa pedir duas coisas sem ligação entre si e o PR já for grande (mais de ~5 pedidos ou ~400 linhas), sugere-lhe pedir ao Afonso para rever e juntar o PR antes de continuar.
 
 ## Estrutura do código
 
