@@ -9,7 +9,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1');localStorage.setItem('lpjcdb-menu-aberto','1')}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push('console: '+m.text())});
  const txt=async()=>await p.locator('#view').textContent();const sub=async()=>{await p.click('#mform button[type=submit]');await W(500)};
- await p.goto('http://localhost:8768/index.html');await W(800);
+ await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  ok(/Entre com a sua conta/.test(await txt()),'ecrã de login');ok(!(await p.locator('#side').isVisible()),'sem menu antes de entrar');
  await p.click('[data-act="loginTab"][data-t="entrar"]');await p.fill('#lg-e','luis@teste.pt');await p.fill('#lg-p','errada123');await p.click('#lgf button[type=submit]');await W();
  ok(/errados/.test(await txt()),'palavra-passe errada avisa');

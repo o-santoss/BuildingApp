@@ -7,7 +7,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.jspdf={}'}));
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.goto('http://localhost:8768/index.html');await W(800);
+ await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','ana@atelie.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
  await p.fill('#lg-empId','Ateliê Ana');await p.fill('#lg-nome','Ana');await p.click('#lgf button[type=submit]');await W(900);
  await p.goto('http://localhost:8768/index.html#definicoes');await W(900);

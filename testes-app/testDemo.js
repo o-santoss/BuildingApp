@@ -6,7 +6,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.jspdf={}'}));
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1');}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.goto('http://localhost:8768/index.html');await W(800);
+ await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  const lk=p.locator('#view a[href="?demo=1"]');ok(await lk.count()===1,'ecrã de entrada das contas reais tem "Ver a demonstração"');
  await lk.click();await W(1000);
  ok(await p.evaluate(()=>LPJ.mode)==='local','demonstração não usa a base de dados (modo local)');
@@ -18,5 +18,5 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await p.screenshot({path:'testes-app/resultados/demo.png'});
  await p.setViewportSize({width:390,height:844});await W();ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'faixa da demonstração cabe no telemóvel');
  await p.setViewportSize({width:1280,height:860});
- await p.click('#demo-bar a');await W(900);ok(await p.evaluate(()=>LPJ.mode)!=='local'&&/Entre com a sua conta/.test(await p.locator('#view').textContent()),'"Sair da demonstração" volta ao ecrã de entrada das contas reais');
+ await p.click('#demo-bar a');await W(900);ok(await p.evaluate(()=>document.body.classList.contains('lp-body')||(!!window.LPJ&&LPJ.mode!=='local'&&/Entre com a sua conta/.test(document.querySelector('#view').textContent))),'"Sair da demonstração" sai do modo de demonstração (página inicial ou ecrã de entrada)');
  console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(f?f+' FALHA(S)':'TUDO OK');await b.close()})();

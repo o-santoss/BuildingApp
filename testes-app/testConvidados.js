@@ -7,7 +7,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.jspdf={}'}));
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
- const U='http://localhost:8768/index.html';
+ const U='http://localhost:8768/index.html?entrar';
  const criar=async(em)=>{await p.goto(U);await W(900);await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e',em);await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(1000)};
  const sair=async()=>{await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));d.session=null;localStorage.setItem('mockdb',JSON.stringify(d));localStorage.removeItem('lpjcd-empresa')});await p.goto(U+'#');await W(300)};
  // 1. a construtora cria a empresa, a obra e convida

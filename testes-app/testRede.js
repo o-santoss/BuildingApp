@@ -6,7 +6,7 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push('console: '+m.text())});
  const txt=async()=>await p.locator('#view').textContent();
  const db=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mockdb')));
- await p.goto('http://localhost:8768/index.html');await W(800);
+ await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','luis@teste.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
  await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);
  await p.goto('http://localhost:8768/index.html#definicoes');await W(600);await p.evaluate(()=>{const E=exemplos();COLS.forEach(c=>{if(c!=='config')Object.values(E[c]||{}).forEach(r=>{const o=Object.assign({},r);delete o.exemplo;put(c,o.id,o)})})});await W(1500);
