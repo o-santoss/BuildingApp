@@ -1059,3 +1059,57 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
 /* Datas em dd/mm/aaaa (src/react/datas.ts): esconde o texto do browser quando a caixa não está a ser editada */
 .datas-dmy input[type="date"].dmy:not(:focus)::-webkit-datetime-edit,.datas-dmy input[type="time"].dmy:not(:focus)::-webkit-datetime-edit{opacity:0}
 .datas-dmy input.dmy:focus{background-image:none!important}
+
+/* ---------- Ecrãs de entrada (entrar, criar conta, link, nova palavra-passe, sem empresa) ---------- */
+.acesso{position:fixed;inset:0;z-index:40;display:grid;grid-template-columns:minmax(340px,5fr) 7fr;background:var(--surface);overflow:auto}
+.ac-marca{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:40px 48px;color:#fff;
+  background:radial-gradient(700px 400px at 100% 0%,rgba(199,154,99,.25),transparent 60%),linear-gradient(180deg,#0B3A47 0%,#082D37 100%)}
+.ac-logo{display:flex;align-items:center;gap:12px;color:#fff!important;text-decoration:none;font-weight:700;font-size:18px}
+.ac-logo img{height:40px;border-radius:6px}
+.ac-marca-txt h2{font-size:clamp(28px,3vw,40px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;color:#fff;font-weight:800}
+.ac-marca-txt p{color:rgba(255,255,255,.8);font-size:17px;margin:0 0 26px;max-width:28em}
+.ac-marca-txt ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ac-marca-txt li{display:flex;gap:10px;align-items:flex-start;font-size:15.5px;color:rgba(255,255,255,.92)}
+.ac-marca svg{width:20px;height:20px;flex:none;fill:none;stroke:#C79A63;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.ac-marca-pe{margin:0;font-size:13.5px;color:rgba(255,255,255,.65)}
+.ac-marca-pe a{color:rgba(255,255,255,.85)!important}
+.ac-form{position:relative;display:flex;align-items:center;justify-content:center;padding:72px 24px 48px;min-height:100vh}
+.ac-voltar{position:absolute;top:24px;left:28px;font-size:14px;font-weight:500;color:var(--muted)!important;text-decoration:none}
+.ac-voltar:hover{color:var(--text)!important}
+.ac-caixa{width:100%;max-width:420px}
+.ac-caixa h1{font-size:30px!important;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px!important;color:var(--text)!important;font-weight:800}
+.ac-sub{color:var(--muted);font-size:15.5px;margin:0 0 26px}
+.ac-h3{font-size:17px;margin:0 0 12px}
+.ac-caixa form{display:grid;gap:16px}
+.ac-caixa .fld input{width:100%;font-size:16px;padding:12px 14px;border-radius:10px}
+.ac-caixa .fld small{font-size:12.5px}
+.ac-rotulo{display:flex;justify-content:space-between;align-items:baseline}
+.ac-pass{position:relative}
+.ac-pass input{padding-right:84px!important}
+.ac-olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--accent);font:600 13px var(--body);padding:8px 10px;border-radius:8px;cursor:pointer}
+.ac-olho:hover{background:var(--surface2)}
+.ac-largo{width:100%;justify-content:center;padding:13px 18px!important;font-size:16px!important;border-radius:10px!important}
+.ac-msg{font-size:14px;color:var(--bad);min-height:0}
+.ac-msg:empty{display:none}
+.ac-msg.ok{color:var(--ok);background:rgba(27,112,72,.08);border:1px solid rgba(27,112,72,.25);border-radius:10px;padding:10px 12px}
+.ac-msg:not(.ok):not(:empty){background:rgba(168,71,45,.07);border:1px solid rgba(168,71,45,.25);border-radius:10px;padding:10px 12px}
+.ac-ligacao{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ac-ligacao:hover{text-decoration-thickness:2px}
+.ac-ou{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:13px}
+.ac-ou::before,.ac-ou::after{content:"";flex:1;height:1px;background:var(--line)}
+.ac-troca{margin:24px 0 0;text-align:center;color:var(--muted);font-size:15px}
+.ac-nota{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.acesso :focus-visible{outline:3px solid #C79A63;outline-offset:2px}
+@media (max-width:860px){
+  .acesso{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .ac-marca{position:static;height:auto;padding:20px 22px;gap:0}
+  .ac-marca-txt,.ac-marca-pe{display:none}
+  .ac-logo img{height:32px}
+  .ac-form{min-height:0;align-items:flex-start;padding:56px 20px 40px}
+  .ac-voltar{top:18px;left:20px}
+}
+
+/* Logótipo Construction Desk (quadrado, fundo transparente) */
+.brand img{width:48px!important;height:48px;border-radius:0!important}
+.entrar .elogo{width:72px!important;border-radius:0!important}
+#toplogo img{border-radius:0!important}

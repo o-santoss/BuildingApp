@@ -60,23 +60,44 @@ async function cloudUpload(f,nome){const ext=(String(nome).match(/\.[a-z0-9]{1,6
 async function cloudSigned(path,s){const r=await sb.storage.from('anexos').createSignedUrl(path,s||3600);return r.data&&r.data.signedUrl||''}
 
 /* ecrãs de entrada */
+const AC_VISTO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+const acMsgCls=m=>'ac-msg'+(/^(Conta criada|Enviámos)/.test(m||'')?' ok':'');
+// Moldura dos ecrãs de entrada: painel da marca à esquerda, formulário à direita.
+function acesso(lado,corpo){const L={
+  entrar:['Bem-vindo de volta.','Continue onde ficou: obras, autos, custos e desenhos à sua espera.',['Cada pessoa vê só o que precisa','O encarregado nunca vê valores','Dados guardados na União Europeia']],
+  criar:['A sua conta grátis em menos de um minuto.','Uma conta pessoal, com o seu email, que é sua para sempre.',['Entre nos projetos para onde for convidado','Todos os convites num só sítio','Subscreva quando quiser gerir as suas obras e desbloqueie tudo']],
+  geral:['Controle cada obra, do orçamento ao último auto.','Obras, autos de medição, custos e desenhos num só sítio.',['Cada pessoa vê só o que precisa','O encarregado nunca vê valores','Dados guardados na União Europeia']]}[lado]||[];
+  return`<div class="acesso"><aside class="ac-marca"><a class="ac-logo" href="./" aria-label="Página inicial"><img src="logo.png" alt=""><span>Construction Desk</span></a>
+  <div class="ac-marca-txt"><h2>${L[0]}</h2><p>${L[1]}</p><ul>${L[2].map(t=>`<li>${AC_VISTO}${t}</li>`).join('')}</ul></div>
+  <p class="ac-marca-pe"><a href="?demo">Ver a demonstração</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p></aside>
+  <main class="ac-form"><a class="ac-voltar" href="./">← Página inicial</a><div class="ac-caixa">${corpo}</div></main></div>`}
 function vLogin(){const t=ui.loginTab||(/[?&]registar\b/.test(location.search)?'criar':'entrar');
-  if(cloudRec)return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Nova palavra-passe</h1><div class="card"><div class="cb"><form id="lgf" data-f="nova"><div class="fld"><label for="lg-p">Nova palavra-passe</label><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required></div><div class="merr" id="lg-err">${esc(cloudMsg)}</div><button class="btn primary big" type="submit">Guardar e entrar</button></form></div></div></div>`;
-  const tabs=[['entrar','Entrar'],['criar','Criar conta'],['link','Link por email']];
-  return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Construction Desk</h1><p class="muted" style="margin:0 0 16px">Entre com a sua conta. Cada pessoa vê só os dados da sua empresa e o que o seu perfil precisa. <a href="?demo=1">Ver a demonstração</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
-  <div class="card"><div class="chips" style="padding:12px 16px 0">${tabs.map(([k,l])=>`<button type="button" class="chip${k===t?' on':''}" data-act="loginTab" data-t="${k}">${l}</button>`).join('')}</div><div class="cb"><form id="lgf" data-f="${t}">
-  <div class="fld"><label for="lg-e">Email</label><input id="lg-e" type="email" autocomplete="email" required value="${esc(ui.loginEmail||'')}"></div>
-  ${t!=='link'?`<div class="fld" style="margin-top:10px"><label for="lg-p">Palavra-passe</label><input id="lg-p" type="password" autocomplete="${t==='criar'?'new-password':'current-password'}" ${t==='criar'?'minlength="8"':''} required></div>`:''}
-  <div class="merr" id="lg-err" style="margin-top:8px">${esc(cloudMsg)}</div>
-  <div class="toolbar" style="margin-top:12px;justify-content:space-between"><button class="btn primary big" type="submit">${t==='entrar'?'Entrar':t==='criar'?'Criar conta':'Enviar link'}</button>${t==='entrar'?btn('Esqueci-me da palavra-passe','loginReset',{},'link'):''}</div></form></div></div>
-  ${t==='criar'?'<p class="muted" style="font-size:12.5px">Se foi convidado, use o email do convite: entra logo na empresa que o convidou.</p>':''}</div>`}
-function vSemEmpresa(){if(!eu)return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Construction Desk</h1><div class="note">${esc(cloudMsg)}</div></div>`;return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Bem-vindo</h1>
-  ${cloudMsg?`<div class="note">${esc(cloudMsg)}</div>`:''}<p>A conta <strong>${esc(eu?eu.email:'')}</strong> ainda não tem acesso a nenhuma empresa.</p>
-  <p class="muted">Se foi convidado, confirme que entrou com o mesmo email do convite, ou peça ao administrador da sua empresa que o convide.</p>
-  <div class="card"><div class="ch"><h3>Criar a minha empresa</h3></div><div class="cb"><form id="lgf" data-f="empresa"><div class="grid2"><div class="fld"><label for="lg-empId">Nome da empresa</label><input id="lg-empId" required></div><div class="fld"><label for="lg-nome">O seu nome</label><input id="lg-nome"></div></div><div class="merr" id="lg-err"></div><button class="btn primary big" type="submit" style="margin-top:10px">Criar empresa</button></form></div></div>
-  <p>${btn('Sair','sair',{},'')}</p></div>`}
-function vCliBreve(){return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Área do dono de obra</h1><p>Olá${membro&&membro.nome?' '+esc(membro.nome):''}. A sua área de cliente, com o avanço da obra, fotografias, aprovações e mensagens, abre nesta morada numa das próximas fases. Avisamos por email.</p><p>${btn('Sair','sair',{},'')}</p></div>`}
-async function loginSubmit(f){const t=f.dataset.f,e=($('#lg-e')||{}).value,p=($('#lg-p')||{}).value,err=m=>{cloudMsg=m;const x=$('#lg-err');if(x)x.textContent=m};err('');
+  const olho=`<button type="button" class="ac-olho" data-act="verPass" aria-label="Mostrar a palavra-passe" aria-pressed="false">Mostrar</button>`;
+  if(cloudRec)return acesso('geral',`<h1>Nova palavra-passe</h1><p class="ac-sub">Escolha uma palavra-passe nova, com pelo menos 8 caracteres.</p><form id="lgf" data-f="nova"><div class="fld"><label for="lg-p">Nova palavra-passe</label><div class="ac-pass"><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required>${olho}</div></div><div class="${acMsgCls(cloudMsg)}" id="lg-err" role="alert">${esc(cloudMsg)}</div><button class="btn primary big ac-largo" type="submit">Guardar e entrar</button></form>`);
+  const email=`<div class="fld"><label for="lg-e">Email</label><input id="lg-e" type="email" autocomplete="email" placeholder="nome@empresa.pt" required value="${esc(ui.loginEmail||'')}"></div>`;
+  const msg=`<div class="${acMsgCls(cloudMsg)}" id="lg-err" role="alert">${esc(cloudMsg)}</div>`;
+  if(t==='link')return acesso('entrar',`<h1>Entrar com um link</h1><p class="ac-sub">Enviamos um link de entrada para o seu email. Abra-o neste dispositivo e entra sem palavra-passe.</p>
+  <form id="lgf" data-f="link">${email}${msg}<button class="btn primary big ac-largo" type="submit">Enviar link</button></form>
+  <p class="ac-troca"><button type="button" class="ac-ligacao" data-act="loginTab" data-t="entrar">Voltar a entrar com palavra-passe</button></p>`);
+  if(t==='criar')return acesso('criar',`<h1>Criar conta grátis</h1><p class="ac-sub">Só precisa de um email e de uma palavra-passe.</p>
+  <form id="lgf" data-f="criar">${email}
+  <div class="fld"><label for="lg-p">Palavra-passe</label><div class="ac-pass"><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required aria-describedby="lg-p-ajuda">${olho}</div><small id="lg-p-ajuda">Pelo menos 8 caracteres.</small></div>
+  ${msg}<button class="btn primary big ac-largo" type="submit">Criar conta grátis</button>
+  <p class="ac-nota">Foi convidado para uma obra? Use o email do convite: entra logo no projeto. Ao criar conta, confirma que leu a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p></form>
+  <p class="ac-troca">Já tem conta? <button type="button" class="ac-ligacao" data-act="loginTab" data-t="entrar">Entrar</button></p>`);
+  return acesso('entrar',`<h1>Entrar</h1><p class="ac-sub">Entre com o email e a palavra-passe da sua conta.</p>
+  <form id="lgf" data-f="entrar">${email}
+  <div class="fld"><div class="ac-rotulo"><label for="lg-p">Palavra-passe</label><button type="button" class="ac-ligacao" data-act="loginReset">Esqueci-me</button></div><div class="ac-pass"><input id="lg-p" type="password" autocomplete="current-password" required>${olho}</div></div>
+  ${msg}<button class="btn primary big ac-largo" type="submit">Entrar</button></form>
+  <div class="ac-ou"><span>ou</span></div><button type="button" class="btn big ac-largo" data-act="loginTab" data-t="link">Receber um link de entrada por email</button>
+  <p class="ac-troca">Ainda não tem conta? <button type="button" class="ac-ligacao" data-act="loginTab" data-t="criar">Criar conta grátis</button></p>`)}
+function vSemEmpresa(){if(!eu)return acesso('geral',`<h1>Construction Desk</h1><div class="note">${esc(cloudMsg)}</div>`);return acesso('geral',`<h1>Bem-vindo</h1>
+  ${cloudMsg?`<div class="note">${esc(cloudMsg)}</div>`:''}<p class="ac-sub">A conta <strong>${esc(eu?eu.email:'')}</strong> ainda não tem acesso a nenhuma empresa nem a nenhum projeto.</p>
+  <p class="ac-nota" style="margin:0 0 18px">Se foi convidado, confirme que entrou com o mesmo email do convite, ou peça a quem o convidou que o volte a convidar.</p>
+  <h3 class="ac-h3">Criar a minha empresa</h3><form id="lgf" data-f="empresa"><div class="fld"><label for="lg-empId">Nome da empresa</label><input id="lg-empId" required></div><div class="fld"><label for="lg-nome">O seu nome</label><input id="lg-nome" autocomplete="name"></div><div class="ac-msg" id="lg-err" role="alert"></div><button class="btn primary big ac-largo" type="submit">Criar empresa</button></form>
+  <p class="ac-troca"><button type="button" class="ac-ligacao" data-act="sair">Sair</button></p>`)}
+function vCliBreve(){return acesso('geral',`<h1>Área do dono de obra</h1><p class="ac-sub">Olá${membro&&membro.nome?' '+esc(membro.nome):''}. A sua área de cliente, com o avanço da obra, fotografias, aprovações e mensagens, abre nesta morada numa das próximas fases. Avisamos por email.</p><button type="button" class="btn big ac-largo" data-act="sair">Sair</button>`)}
+async function loginSubmit(f){const t=f.dataset.f,e=($('#lg-e')||{}).value,p=($('#lg-p')||{}).value,err=m=>{cloudMsg=m;const x=$('#lg-err');if(x){x.textContent=m;x.className=acMsgCls(m)}};err('');
   const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;
   try{if(e)ui.loginEmail=e.trim();
     if(t==='entrar'){const r=await sb.auth.signInWithPassword({email:e.trim(),password:p});if(r.error)return err(r.error.message==='Invalid login credentials'?'Email ou palavra-passe errados.':r.error.message);await cloudEntrar(r.data.user)}
@@ -117,7 +138,7 @@ function vAcessos(){if(mode!=='cloud'||!membro||membro.papel!=='admin')return'';
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lgf'){e.preventDefault();loginSubmit(e.target)}});
 
 function vEntrar(){const cls=list('clientes').filter(c=>c.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
-  return`<div class="entrar"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Construction Desk <span class="pill acc" style="vertical-align:6px">Beta</span></h1><p class="muted" style="font-size:15px;margin:0">Escolha com que utilizador quer entrar. Cada um vê só o que lhe diz respeito. Pode trocar a qualquer momento no botão do utilizador, em cima à direita.</p>
+  return`<div class="entrar"><img class="elogo lpjlogo" src="logo.png" alt="Construction Desk"><h1>Construction Desk <span class="pill acc" style="vertical-align:6px">Beta</span></h1><p class="muted" style="font-size:15px;margin:0">Escolha com que utilizador quer entrar. Cada um vê só o que lhe diz respeito. Pode trocar a qualquer momento no botão do utilizador, em cima à direita.</p>
   <div class="ecards">${Object.entries(PERFIS).map(([k,P])=>k==='cliente'?`<div class="ecard" style="cursor:default"><svg viewBox="0 0 24 24" aria-hidden="true">${P.ic}</svg><strong>${P.nome}</strong><span>${P.desc}</span>${cls.length?`<label class="muted" for="e-cli" style="font-size:12px">Qual cliente</label><select id="e-cli">${cls.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select>${btn('Entrar como cliente','entrarCli',{},'primary big')}`:`<span class="note" style="margin:0">Ainda não há clientes registados.</span>`}</div>`:`<button type="button" class="ecard" data-act="entrar" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${P.ic}</svg><strong>${P.nome}</strong><span>${P.desc}</span></button>`).join('')}</div>
   ${!list('obras').length&&!list('projetos').length?`<div class="card" style="margin-top:22px"><div class="cb toolbar" style="justify-content:space-between"><span>Para testar, pode carregar dados de exemplo (obras, clientes, autos). Ficam marcados como exemplo e apagam-se em Definições.</span>${btn('Carregar dados de exemplo','loadEx',{},'')}</div></div>`:''}</div>`}
 function paintPerfil(){const b=$('#perfbtn'),P=perfilAtual();if(!b)return;if(mode==='cloud'&&eu){b.innerHTML=`${esc(membro&&membro.nome||eu.email)} <small>· ${esc(P?P.nome:'')}</small>`;b.title='A sua conta';return}let n=P?P.nome:'Escolher utilizador';if(perfil==='cliente'){const c=S.clientes[ui.portalCliente];if(c)n+=': '+c.nome}b.innerHTML=`${esc(n)} <small>· trocar</small>`}

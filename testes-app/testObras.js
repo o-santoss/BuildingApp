@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push('console: '+m.text())});
  const txt=async()=>await p.locator('#view').textContent();const U='http://localhost:8768/index.html';
- const entrar=async(e,pw,criar)=>{await p.goto(U);await W(800);await p.click(`[data-act="loginTab"][data-t="${criar?'criar':'entrar'}"]`);await W();await p.fill('#lg-e',e);await p.fill('#lg-p',pw);await p.click('#lgf button[type=submit]');await W(1200)};
+ const entrar=async(e,pw,criar)=>{await p.goto(U+'?entrar');await W(800);if(criar)await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e',e);await p.fill('#lg-p',pw);await p.click('#lgf button[type=submit]');await W(1200)};
  const sair=async()=>{await p.evaluate(()=>ACT.sair({forca:1}));await W(1200)};
  await entrar('luis@teste.pt','segredo123',1);
  await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);

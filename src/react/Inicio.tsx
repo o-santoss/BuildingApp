@@ -113,7 +113,7 @@ export default function Inicio() {
       <header className="lp-nav">
         <div className="lp-wrap lp-nav-in">
           <a className="lp-marca" href="./" aria-label="Construction Desk, página inicial">
-            <img src="/logo-lpj-sports.jpg" alt="" />
+            <img src="/logo.png" alt="" />
             <span>Construction Desk</span>
           </a>
           <nav className="lp-links" aria-label="Secções">

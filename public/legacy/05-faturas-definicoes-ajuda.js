@@ -52,9 +52,9 @@ async function saveFile(filename,data,fallback){
   else toast('Nesta vista não é possível descarregar ficheiros.')}
 
 /* ---------- marca LPJ, ajuda, proteção de dados e exemplos ---------- */
-const LOGO=(typeof window!=='undefined'&&window.LPJ_LOGO)||'logo-lpj-sports.jpg';let rgpdSeen=false;
-const credit=()=>`<a class="credit" href="https://www.lpjsports.pt" target="_blank" rel="noopener" aria-label="Desenvolvido por LPJ Sports.pt"><span>Desenvolvido por</span><img src="${esc(LOGO)}" alt="LPJ Sports.pt" onerror="this.replaceWith('LPJ Sports.pt')"></a>`;
-const lpjBan=()=>`<a class="lpjban" href="https://www.lpjsports.pt" target="_blank" rel="noopener"><img src="${esc(LOGO)}" alt="LPJ Sports.pt" onerror="this.style.display='none'"><span>A LPJ Construction Desk é uma plataforma <strong>LPJ Sports.pt</strong></span></a>`;
+const LOGO=(typeof window!=='undefined'&&window.LPJ_LOGO)||'logo.png';let rgpdSeen=false;
+const credit=()=>`<a class="credit" href="https://www.lpjsports.pt" target="_blank" rel="noopener" aria-label="Desenvolvido por LPJ Sports.pt"><span>Desenvolvido por LPJ Sports.pt</span></a>`;
+const lpjBan=()=>`<a class="lpjban" href="https://www.lpjsports.pt" target="_blank" rel="noopener"><span>A LPJ Construction Desk é uma plataforma <strong>LPJ Sports.pt</strong></span></a>`;
 function paintRgpd(){const el=$('#rgpd');if(!el)return;let ok=rgpdSeen;try{ok=ok||!!localStorage.getItem('lpjcdb-rgpd')}catch(e){}
   if(ok||!ready()){el.hidden=true;return}el.hidden=false;
   el.innerHTML=`<span>${mode==='cloud'?'Os dados que introduzir ficam guardados na cloud da aplicação e são vistos pelas pessoas da sua empresa com acesso.':mode==='db'?'Os dados que introduzir ficam guardados nesta aplicação e são vistos por quem tiver acesso a ela.':'Os dados que introduzir ficam guardados apenas neste browser.'} Registe dados pessoais de trabalhadores e clientes só quando forem necessários para a obra. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span>${btn('Compreendi','rgpdOk',{},'sm primary')}`}

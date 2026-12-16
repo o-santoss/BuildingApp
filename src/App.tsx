@@ -39,8 +39,8 @@ function Shell() {
     <>
       <aside id="side" aria-label="Menu principal">
         <div className="brand">
-          <a href="https://www.lpjsports.pt" target="_blank" rel="noopener">
-            <img className="lpjlogo" src="/logo-lpj-sports.jpg" alt="LPJ Sports.pt" />
+          <a href="#" aria-label="Construction Desk, início">
+            <img className="lpjlogo" src="/logo.png" alt="Construction Desk" />
           </a>
           <div className="prod">Construction Desk</div>
           <div className="emp" id="emp"></div>
@@ -52,8 +52,8 @@ function Shell() {
       <div id="main">
         <header id="top">
           <button className="btn sm" id="menu" type="button" data-act="menu" aria-label="Abrir menu">Menu</button>
-          <a id="toplogo" href="https://www.lpjsports.pt" target="_blank" rel="noopener">
-            <img className="lpjlogo" src="/logo-lpj-sports.jpg" alt="LPJ Sports.pt" />
+          <a id="toplogo" href="#" aria-label="Construction Desk, início">
+            <img className="lpjlogo" src="/logo.png" alt="Construction Desk" />
           </a>
           <span className="sp"></span>
           <button className="btn sm" id="undo" type="button" data-act="undo" disabled title="Não há nada para anular">Anular</button>
