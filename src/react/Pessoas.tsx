@@ -6,7 +6,7 @@ import { L, useLegacy, cx } from "./bridge";
 // (supabase/schema.sql): aqui só se mostra e se pede.
 export const PAPEIS: [string, string][] = [
   ["responsavel", "Responsável"], ["cliente", "Dono de obra"], ["arquiteto", "Arquiteto"], ["engenheiro", "Engenheiro"],
-  ["construtor", "Construtor"], ["fiscalizacao", "Fiscalização"], ["pm", "Project manager"], ["encarregado", "Encarregado"], ["outro", "Outro"],
+  ["construtor", "Construtor"], ["fiscalizacao", "Fiscalização"], ["pm", "Gestor de projeto"], ["encarregado", "Encarregado"], ["outro", "Outro"],
 ];
 const nomePapel = (p: string) => (PAPEIS.find((x) => x[0] === p) || [p, p])[1];
 

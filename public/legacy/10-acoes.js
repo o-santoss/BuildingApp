@@ -78,7 +78,7 @@ const ACT={
  presAdd(d){presAddForm(d.d,d.ob)},
  mapaTipo(d){ui.mapa=Object.assign(ui.mapa||{ref:today()},{tipo:d.t});render()},
  mapaNav(d){const m=ui.mapa||(ui.mapa={tipo:'semana',ref:today()});if(d.n==0)m.ref=today();else if(m.tipo==='mes'){const x=new Date(m.ref.slice(0,8)+'15T12:00:00');x.setMonth(x.getMonth()+(+d.n));m.ref=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-15'}else m.ref=addDays(seg(m.ref),7*(+d.n));render()},
- verMapaObra(d){ui.presTab='mapa';ui.mapaObra=d.ob;ui.mapa={tipo:'mes',ref:today()};location.hash='#presencas'},
+ verMapaObra(d){ui.presTab='mapa';ui.presObra=d.ob;ui.mapa={tipo:'mes',ref:today()};location.hash='#presencas'},
  presCsv(){const{de,ate}=periodo(),t=presCsvTxt();saveFile('presencas-'+de+'-a-'+ate+'.csv','\uFEFF'+t,t)},
  presLancar(d){const it=custoMO(d.ob,d.de,d.ate),tot=round2(sum(it,x=>x[1].custo)),ob=S.obras[d.ob];if(!it.length){toast('Não há presenças por lançar nesta obra.');return}
   askConfirm('Lançar '+eur(tot)+' de mão de obra ('+it.length+' presenças de '+fdate(d.de)+' a '+fdate(d.ate)+') nos custos da obra '+ob.codigo+'? Esses registos ficam fechados.','Lançar nos custos',()=>{const id=uid(),fimMes=(()=>{const x=new Date(d.ate.slice(0,8)+'01T12:00:00');x.setMonth(x.getMonth()+1);x.setDate(0);return d.ate.slice(0,8)+pad(x.getDate())})();
@@ -96,7 +96,16 @@ const ACT={
  pdErase(d){askConfirm('Apagar os dados pessoais deste registo? O nome e os contactos são removidos e o registo fica inativo. Os custos e os autos já lançados mantêm-se.','Apagar dados pessoais',()=>{const r=Object.assign({},S[d.e][d.id]);['numero','telefone','nif','niss','docId','email','contacto','morada','cp','denominacao','notas'].forEach(k=>{if(k in r)r[k]=''});r.nome=(d.e==='clientes'?'Cliente':'Trabalhador')+' removido';r.ativo=false;r.anonimizado=today();delete r.exemplo;put(d.e,r.id,r)})},
  rgpdOk(){rgpdSeen=true;try{localStorage.setItem('lpjcdb-rgpd','1')}catch(e){}$('#rgpd').hidden=true},
  fatAgain(d){const csv=fatCsv([S.autos[d.id]]);saveFile('faturacao-auto-'+S.autos[d.id].numero+'.csv','﻿'+csv,csv)},
- saveDefs(){const C=Object.assign({},S.config.empresa||{});['nome','denominacao','nif','cae','alvara','email','telefone','morada','cp','localidade','iban'].forEach(k=>C[k]=$('#d-'+k).value.trim());['iva','encargos','margem','retencao','garantia','alertaDesvio','alertaMargem','alertaAuto'].forEach(k=>C[k]=num($('#d-'+k).value));put('config','empresa',C);render();toast('Definições guardadas.')},
+ saveDefs(d){const C=Object.assign({},S.config.empresa||{}),v=k=>{const e=$('#d-'+k);return e?e.value:undefined};
+  ['nome','denominacao','nif','cae','alvara','email','telefone','morada','cp','localidade','iban'].forEach(k=>{if(v(k)!==undefined)C[k]=v(k).trim()});
+  // Limites: percentagens entre 0 e 100; meses e dias inteiros.
+  const LIM={iva:[0,100,'O IVA'],encargos:[0,100,'Os encargos de estrutura'],margem:[0,100,'A margem alvo'],retencao:[0,100,'A retenção'],garantia:[0,600,'A garantia',1],alertaDesvio:[0,100,'O alerta de custo'],alertaMargem:[0,100,'A margem mínima'],alertaAuto:[1,365,'O alerta do auto',1]};
+  for(const[k,[mn,mx,nm,int]]of Object.entries(LIM)){const t=v(k);if(t===undefined)continue;const n=num(t);
+    if(String(t).trim()===''||n<mn||n>mx||(int&&!Number.isInteger(n))){const e=$('#d-'+k);if(d&&d.sair)closeModal();if(e){e.focus();e.setAttribute('aria-invalid','true')}toast(nm+(int?' tem de ser um número inteiro entre ':' tem de estar entre ')+mn+' e '+mx+'.');return}C[k]=n}
+  const at=$('#a-atividade');if(at)C.atividade=at.value;
+  put('config','empresa',C);ui.defsSujo=false;toast('Alterações guardadas.');if(d&&d.sair&&ui.defsDestino){closeModal();location.hash=ui.defsDestino}else render()},
+ defsDescartar(d){ui.defsSujo=false;if(d&&d.sair&&ui.defsDestino){closeModal();location.hash=ui.defsDestino}else{render();toast('Alterações descartadas.')}},
+ resCol(d){ui.resOff=ui.resOff||{};ui.resOff[d.g]=!ui.resOff[d.g];render()},
  logoDel(){const C=Object.assign({},S.config.empresa||{});delete C.logo;put('config','empresa',C);render()},
  loadEx(){if(mode==='cloud'){toast('Os dados de exemplo só existem no modo de demonstração.');return}askConfirm('Carregar os dados de exemplo? São acrescentados aos seus registos, marcados com "(exemplo)", e pode apagá-los depois em Definições.','Carregar exemplos',()=>{const E=exemplos();COLS.forEach(c=>{if(c!=='config')Object.values(E[c]||{}).forEach(r=>put(c,r.id,r))});if(!(S.config.empresa||{}).nome)put('config','empresa',Object.assign({},S.config.empresa||{},{nome:E.config.empresa.nome,denominacao:E.config.empresa.denominacao,localidade:E.config.empresa.localidade}));location.hash='#painel';toast('Dados de exemplo carregados.')})},
  clearEx(){if(mode==='cloud')return;askConfirm('Apagar todos os registos de exemplo? Os seus próprios registos mantêm-se.','Apagar exemplos',()=>{COLS.forEach(c=>{if(c!=='config')list(c).filter(r=>r.exemplo).forEach(r=>del(c,r.id))});const e=S.config.empresa;if(e&&e.nome==='Construções Exemplo, Lda'){const n=Object.assign({},e);['nome','denominacao','localidade'].forEach(k=>delete n[k]);put('config','empresa',n)}location.hash='#painel';toast('Dados de exemplo apagados.')})},
@@ -142,7 +151,7 @@ const ACT={
  docCopy(){const t=$('#doc-txt').value;try{navigator.clipboard.writeText(t).then(()=>toast('Texto copiado.'),()=>{$('#doc-txt').select();toast('Selecionei o texto: copie com Ctrl+C.')})}catch(e){$('#doc-txt').select();toast('Selecionei o texto: copie com Ctrl+C.')}},
  docWord(){const c=mctx&&mctx.doc;if(!c)return;const p=S.projetos[c.p],nm=DOCS.find(x=>x[0]===c.t)[1];let b;try{b=docxBlob($('#doc-txt').value)}catch(e){toast('Não foi possível gerar o Word.');return}saveFile(fnSafe(nm+' - '+p.nome)+'.docx',b)},
  docVer(d){const c=mctx&&mctx.doc;if(!c)return;const doc=list('docs').find(x=>x.projetoId===c.p&&x.tipo===c.t),v=doc&&(doc.versoes||[])[num(d.i)];if(v){$('#doc-txt').value=v.texto||'';toast('Versão anterior carregada no editor. Carregue em Guardar para a repor.')}},
- saveAtiv(){const C=Object.assign({},S.config.empresa||{});['atividade','regime','irsBase'].forEach(k=>C[k]=$('#a-'+k).value);C.ssAjuste=num($('#a-ssAjuste').value)||1;['irsTaxa','irsJovem','irsJovemLim','ircTaxa'].forEach(k=>C[k]=$('#a-'+k).value===''?'':num($('#a-'+k).value));put('config','empresa',C);render();toast('Atividade e impostos guardados.')},
+ saveAtiv(){const C=Object.assign({},S.config.empresa||{}),el=k=>$('#a-'+k);['atividade','regime','irsBase'].forEach(k=>{if(el(k))C[k]=el(k).value});if(el('ssAjuste'))C.ssAjuste=num(el('ssAjuste').value)||1;['irsTaxa','irsJovem','irsJovemLim','ircTaxa'].forEach(k=>{if(el(k))C[k]=el(k).value===''?'':num(el(k).value)});put('config','empresa',C);render();toast(el('regime')?'Regime e taxas guardados.':'Atividade guardada.')},irRegime(){const c=$('#regime-taxas');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});const s=$('#a-regime');if(s)s.focus({preventScroll:true})}},
  obMsgs(d){ui.tab[d.id]='cliente';ui.ctab=ui.ctab||{};ui.ctab[d.id]='msgs';ui.mCanal='cliente';location.hash='#obra-'+d.id},
  entrar(d){setPerfil(d.k)},
  loginTab(d){ui.loginTab=d.t;cloudMsg='';render()},
@@ -190,6 +199,7 @@ const ACT={
  xlsRes(){let b;try{b=xlsxBytes(resSheets())}catch(e){toast('Não foi possível gerar o Excel.');return}saveFile('Resultados-das-obras-'+today()+'.xlsx',new Blob([b],{type:XMIME}))},
 };
 const CH={
+ regimeVer(el){const c=$('#regime-taxas');if(c){c.classList.remove('reg-independente','reg-sociedade');c.classList.add('reg-'+el.value)}},
  role(el){role=el.value;try{localStorage.setItem('lpjcdb-role',role)}catch(e){}render()},
  inat(el){ui.inativos[el.dataset.e]=el.checked;render()},nat(el){ui.nat=el.value;render()},
  obEstado(el){const o=S.obras[el.dataset.id];put('obras',o.id,Object.assign({},o,{estado:el.value}));render()},

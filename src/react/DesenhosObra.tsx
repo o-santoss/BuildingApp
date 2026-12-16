@@ -194,7 +194,7 @@ function NovaFicha({ X, obraId, fechar }: { X: any; obraId: string; fechar: () =
   );
 }
 // "Quem aprova materiais" nesta obra: 1 ou 2 níveis (arquiteto, project manager ou dono de obra)
-const APROVADORES: [string, string][] = [["arquiteto", "Arquiteto"], ["pm", "Project manager"], ["cliente", "Dono de obra"]];
+const APROVADORES: [string, string][] = [["arquiteto", "Arquiteto"], ["pm", "Gestor de projeto"], ["cliente", "Dono de obra"]];
 function QuemAprova({ X, ob }: { X: any; ob: any }) {
   const n = niveisObra(ob);
   const ed = podeEditar(X) && X.can("obras", 2);
@@ -299,7 +299,7 @@ function NovaLinhaMapa({ X, obraId, tipo, fechar }: { X: any; obraId: string; ti
 // ---------- 3D e vídeos ----------
 // Quem carrega escolhe quem vê; o administrador, o arquiteto e quem carregou veem sempre.
 export const QUEM_VE: [string, string, string][] = [
-  ["cliente", "Dono de obra", ICONES.obras], ["construtor", "Constru\u00ADtor", ICONES["Operações"]], ["pm", "Project manager", ICONES.planeamento],
+  ["cliente", "Dono de obra", ICONES.obras], ["construtor", "Constru\u00ADtor", ICONES["Operações"]], ["pm", "Gestor de projeto", ICONES.planeamento],
   ["encarregado", "Encarre\u00ADgado", ICONES.presencas], ["engenheiro", "Engen\u00ADheiro", '<path d="M14 7l3-3 3 3-3 3M4 20l9-9M7 4l13 13-3 3L4 7z"/>'],
 ];
 export const vejoMedia = (X: any, m: any) =>

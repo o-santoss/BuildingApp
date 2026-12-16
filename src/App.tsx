@@ -17,6 +17,8 @@ import AvisosDesenhos from "./react/AvisosDesenhos";
 import Planos from "./react/Planos";
 import Pessoas from "./react/Pessoas";
 import Resumo from "./react/Resumo";
+import CentralAvisos from "./react/CentralAvisos";
+import { instalarPlurais } from "./react/plurais";
 import Equipamentos, { EquipFicha } from "./react/Equipamentos";
 import BarraBaixo from "./react/BarraBaixo";
 import TemaCard, { TemaSync } from "./react/Tema";
@@ -127,12 +129,12 @@ function ReactScreen() {
   if (L()) limparCompleto(L());
   const host = typeof document !== "undefined" ? document.getElementById("rx-view") : null;
   if (!screen || !host) return null;
-  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, mapas: <Mapas />, fichas: <Fichas />, media3d: <Media3D />, ifc: <Modelos />, perguntas: <Perguntas /> };
+  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, mapas: <Mapas />, fichas: <Fichas />, media3d: <Media3D />, ifc: <Modelos />, perguntas: <Perguntas />, notificacoes: <CentralAvisos /> };
   return createPortal(ecras[screen], host);
 }
 
 export default function App() {
-  useEffect(() => { loadLegacy(); }, []);
+  useEffect(() => { loadLegacy(); instalarPlurais(); }, []);
   return (
     <>
       <Shell />

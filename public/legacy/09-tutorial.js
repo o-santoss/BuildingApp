@@ -36,7 +36,7 @@ const TUT=[
   req:[{l:'Nome comercial',f:'#d-nome',ok:()=>{const n=String(emp().nome||'').trim();return!!n&&n!=='A minha empresa'&&n!=='Construções Exemplo, Lda'}},{l:'NIF',f:'#d-nif',ok:()=>!!String(emp().nif||'').trim()},{l:'Localidade',f:'#d-localidade',ok:()=>!!String(emp().localidade||'').trim()}]},
  {m:0,k:'ackPreco',t:'Como se forma o preço',txt:()=>{const C=cfg();return`Na mesma página, em Valores por omissão, está: IVA ${C.iva} %, encargos de estrutura ${C.encargos} % e margem alvo ${C.margem} %. Altere-os se precisar (e guarde) e carregue em Percebi.`},why:'Em cada artigo, o preço de venda é o custo mais os encargos e a margem. Todos os orçamentos novos partem destes valores; cada orçamento pode ter os seus, em Parâmetros.',go:'definicoes',sel:['#d-encargos'],
   req:[{l:'Li como se forma o preço de venda',a:1,ok:()=>!!tut.f.ackPreco}]},
- {m:0,t:'Abra os Clientes',txt:'No menu, grupo Cadastro, carregue em Clientes.',why:'Os clientes são os donos de obra. Cada obra fica ligada a um cliente.',go:'clientes',
+ {m:0,t:'Abra os Clientes',txt:'No menu, grupo Registos, carregue em Clientes.',why:'Os clientes são os donos de obra. Cada obra fica ligada a um cliente.',go:'clientes',
   req:[{l:'Abrir Clientes',v:1,ok:()=>route==='clientes'}]},
  {m:0,t:'Crie o cliente',txt:()=>{const c=tutCli();return c?`Clique na linha de «${c.nome}» para completar o que falta e carregue em Guardar.`:'Carregue em + Novo cliente, preencha o nome e os campos da lista e carregue em Guardar.'},why:'O email é para onde segue a ligação do portal, onde o cliente aprova autos e trabalhos a mais.',go:'clientes',
   sel:()=>{const c=tutCli();return c?[rowSel('[data-act="editEnt"][data-id="'+c.id+'"]')]:['[data-act="newEnt"][data-e="clientes"]']},

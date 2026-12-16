@@ -83,6 +83,8 @@ const ACLS={enviado:'warn',aprovado:'ok',devolvido:'bad',faturado:'acc'};
 const CERT=['aprovado','faturado'];
 const ORC_ST={rascunho:'Rascunho',aprovado:'Aprovada',substituido:'Substituída'};
 const NATS=['Material','Mão de obra','Equipamento','Subempreitada','Outros'];
+// «1 obra», «3 obras»: nunca «obra(s)».
+const plural=(n,um,varios)=>n+' '+(Math.abs(n)===1?um:varios);
 const CORES=['#B08A55','#2563EB','#16A34A','#EA580C','#7C3AED','#DC2626','#0891B2','#6B7280','#1E3A8A','#0D9488','#4D7C0F','#A16207','#9A3412','#7F1D1D','#DB2777','#1F2937'];
 // Cores já usadas pelas obras em curso (ou propostas) ou pelas equipas ativas; uma obra nova recebe ao acaso uma cor livre.
 function coresUsadas(col){return Object.values(S[col]||{}).filter(r=>r&&!r.arquivada&&r.ativo!==false&&(col!=='obras'||r.estado==='proposta'||ATIVAS.includes(r.estado))).map(r=>r.cor).filter(Boolean)}
@@ -143,7 +145,7 @@ const btn=(label,act,data={},cls='')=>`<button type="button" class="btn ${cls}" 
 const head=(eyebrow,title,actions='')=>`<div class="phead"><div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1></div><div class="actions">${actions}</div></div>`;
 const empty=(t,p,a='')=>`<div class="empty"><h3>${esc(t)}</h3><p>${esc(p)}</p>${a}</div>`;
 const kpi=(l,v,s,cls='')=>`<div class="kpi ${cls}"><div class="kl">${esc(l)}</div><div class="kv">${esc(v)}</div><div class="ks">${esc(s)}</div></div>`;
-const noAccess=()=>`<div class="wrap">${empty('Sem acesso','O perfil '+ROLES[role]+' não tem acesso a esta área. Mude o perfil em "Ver como".')}</div>`;
+const noAccess=()=>`<div class="wrap">${empty('Sem acesso','O perfil '+ROLES[role]+' não tem acesso a esta área. Mude de perfil em "Trocar de perfil", no topo.')}</div>`;
 const obLabel=o=>`<span class="dot" style="background:${esc(o.cor||CORES[0])}"></span><span class="mono">${esc(o.codigo)}</span> ${esc(o.designacao)}`;
 let tt=null;function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3800)}
 function paintSync(){const s=$('#sync');if(!s)return;let c='',t='Sincronizado';

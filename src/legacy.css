@@ -819,7 +819,7 @@ a{color:var(--petroleo)}
 /* ---------- computador (PDF de 15/12/2026): menu recolhido aos ícones, obras por baixo, segunda coluna ---------- */
 #col2,#ia-painel{display:none}
 @media (min-width:821px){
-  body.rail #side{width:76px;overflow:visible;position:relative;z-index:20}
+  body.rail #side{width:80px;overflow:visible;position:relative;z-index:20}
   body.rail #side .brand,body.rail #sync{display:none}
   body.rail #menu,body.rail #toplogo,body.rail #perfbtn,body.rail #undo{display:none!important}
   body.rail .topo-ic .ini{display:inline-flex}
@@ -830,7 +830,7 @@ a{color:var(--petroleo)}
   .rail-alt:hover{background:var(--divisoria)}
   .rail-alt svg,.rail-i svg,.rail-ob svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   body.rail-aberto .rail-alt{margin:10px 12px 0;align-self:flex-start}
-  .rail-i{width:62px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px;border:0;background:none;color:var(--texto);text-decoration:none;font:inherit;cursor:pointer;padding:4px 2px}
+  .rail-i{width:68px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px;border:0;background:none;color:var(--texto);text-decoration:none;font:inherit;cursor:pointer;padding:4px 2px}
   .rail-i:hover{background:var(--divisoria)}
   .rail-i.on{background:var(--petroleo);color:#fff}
   [data-theme="dark"] .rail-i.on{color:#14232A}
@@ -842,10 +842,10 @@ a{color:var(--petroleo)}
   .rail-ob{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
   .rail-ob.on{outline:2px solid var(--petroleo);outline-offset:2px}
   .rail-ob-mais{background:var(--divisoria);color:var(--texto);border:1px solid var(--borda)}
-  .rail-mais .mais-coluna{position:fixed;left:82px;right:auto;bottom:auto;top:auto;margin-top:-60px;z-index:40}
+  .rail-mais .mais-coluna{position:fixed;left:86px;right:auto;bottom:auto;top:auto;margin-top:-60px;z-index:40}
   .rail-mais{position:relative;width:0;height:0}
   /* segunda coluna: as partes da obra ou as opções da secção */
-  body.com-col2 #col2{display:block;width:160px;flex:none;background:var(--superficie);border-right:1px solid var(--borda);overflow-y:auto}
+  body.com-col2 #col2{display:block;width:190px;flex:none;background:var(--superficie);border-right:1px solid var(--borda);overflow-y:auto}
   .col2-in{display:flex;flex-direction:column;gap:2px;padding:14px 8px;min-height:100%}
   .col2-cab{display:flex;flex-direction:column;padding:4px 8px 10px}
   .col2-cab strong{font-size:14px;color:var(--titulo,var(--texto))}
@@ -1013,3 +1013,93 @@ a{color:var(--petroleo)}
 .fx-canvas{width:100%;height:auto;border:1px solid var(--borda);border-radius:10px;touch-action:none;cursor:crosshair;background:#fff}
 .msg-pop-cab .mp-perg{font-weight:700;color:var(--laranja);text-decoration:none;margin-right:8px}
 @media (max-width:520px){.fx-2{grid-template-columns:1fr}.fx-media{grid-template-columns:1fr}}
+/* Computador: a coluna do «Mais» abre ao lado do menu, para baixo, com botões todos iguais aos do menu */
+@media (min-width:821px){
+  .rail-mais .mais-coluna{position:fixed;left:86px;right:auto;bottom:auto;margin-top:0;z-index:40;overflow-y:auto;overscroll-behavior:contain}
+  #nav .rail-mais .sm-q,.rail-mais .sm-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:68px;min-height:54px;padding:4px 2px;border:0;border-left:0;border-radius:10px;background:none;color:var(--texto);font:inherit;font-size:10.5px;font-weight:500;line-height:1.15;text-align:center;text-decoration:none;cursor:pointer;flex:none}
+  #nav .rail-mais .sm-q:hover,.rail-mais .sm-q:hover{background:var(--divisoria)}
+  #nav .rail-mais .sm-q svg,.rail-mais .sm-q svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .rail-mais .sm-q span{display:block;max-width:100%;overflow-wrap:normal;word-break:keep-all}
+  .rail-mais .mais-coluna{gap:2px;padding:6px}
+}
+/* Filtro de obra: o nome nunca fica cortado a meio — quebra em 2 linhas e, se ainda for comprido, acaba em «…».
+   O seletor do sistema fica por cima, transparente, para abrir a lista de obras ao tocar em qualquer parte. */
+.sm-filtro{position:relative;min-width:0}
+.sm-filtro .sm-val{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:6px 0}
+.sm-filtro .sm-pref{font-size:11.5px;font-weight:600;color:var(--texto2);margin:0;white-space:normal}
+.sm-filtro .sm-txt{font-weight:600;font-size:14px;line-height:1.25;color:var(--texto);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sm-filtro .sm-seta{width:16px;height:16px;flex:none;stroke-width:2}
+.sm-filtro select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;font-size:16px}
+.sm-filtro:focus-within{outline:2px solid var(--petroleo,#0E4A5A);outline-offset:2px}
+.col2-in .sm-filtro{padding:0 10px;gap:6px;min-height:44px;border-radius:12px}
+/* Computador: o Mais e as obras ficam encostados ao fundo do menu; o espaço do meio estica */
+@media (min-width:821px){
+  .rail-in{overflow-y:hidden}
+  .rail-espaco{flex:1 1 auto;min-height:4px}
+  .rail-obras{margin-top:6px}
+}
+
+/* ---- 16/12: legibilidade de Presenças, Planeamento, Mapa, Resultados e Definições ---- */
+/* Indicadores: tantas colunas quantos os cartões (até 6), sem um cartão sozinho na linha de baixo */
+@media (min-width:1180px){
+ .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .kpis:has(>.kpi:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+ .kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (min-width:700px) and (max-width:1179px){
+ .kpis:has(>.kpi:nth-child(5):last-child),.kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* O botão Hoje guarda sempre o seu lugar: nada salta de linha ao mudar de dia */
+.btn.reserva{visibility:hidden;pointer-events:none}
+/* Planeamento: dias mais largos, horário numa só linha, conflito com ícone */
+.plg td{min-width:150px}.plg td.pn{min-width:200px}
+.plc{position:relative}.plc strong{padding-right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plc .plc-h{white-space:nowrap}.plc .plc-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plc-cf{position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font:700 12px/18px var(--display);text-align:center;display:block!important}
+/* Mapa mensal: nome fixo e largo, totais ao lado do nome, deslize visível */
+.mapa .mn{min-width:210px}.mapa .mn strong{white-space:nowrap}
+.mapa .mt{background:var(--surface2);white-space:nowrap;padding:4px 8px}
+.mapa tr>.mt:last-of-type{border-right:2px solid var(--line)}
+.dica-scroll{font-size:12px;margin:0 16px 6px}
+.tw-scroll{overflow-x:auto;scrollbar-width:auto;scrollbar-color:var(--muted) var(--surface2)}
+.tw-scroll::-webkit-scrollbar{height:12px}.tw-scroll::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px}.tw-scroll::-webkit-scrollbar-track{background:var(--surface2)}
+/* Resultados: nome da obra com espaço */
+.res-tab .res-ob{min-width:240px;position:sticky;left:0;background:var(--surface);z-index:1}
+.res-tab td{white-space:nowrap}.res-tab td.res-ob{white-space:normal}
+.orc-formula{font-size:12.5px;margin:-4px 0 14px;max-width:900px}
+/* Etiquetas dos campos: a mesma letra do texto, legíveis */
+.fld label,.lab{font-family:inherit;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text)}
+.fld small{font-size:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.grid3 .s2{grid-column:span 2}
+h4.grp{font-size:12px;color:var(--muted);margin:16px 0 8px}h4.grp:first-of-type{margin-top:4px}
+@media (max-width:900px){.grid3{grid-template-columns:1fr 1fr}.grid3 .vaz{display:none}}
+@media (max-width:560px){.grid3{grid-template-columns:1fr}.grid3 .s2{grid-column:auto}}
+/* Regime: só os campos que se aplicam */
+.reg-sociedade .rg-ind,.reg-independente .rg-soc{display:none}
+/* Barra para guardar, fixa no fundo quando há alterações */
+.barra-guardar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;background:var(--surface);border:1px solid var(--accent);border-radius:8px;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+.barra-guardar[hidden]{display:none}.barra-guardar .sp{flex:1}
+input[aria-invalid="true"]{border-color:var(--bad)}
+/* Menu: favoritos */
+.nav-li{position:relative}.nav-li>a{padding-right:30px}
+.nav-fav{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;background:none;padding:2px;cursor:pointer;opacity:0;color:#8D949F}
+.nav-fav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.nav-li:hover .nav-fav,.nav-fav:focus-visible,.nav-fav.on{opacity:1}.nav-fav.on{color:var(--bronze,#C9A227)}.nav-fav.on svg{fill:currentColor}
+.nav-li:has(.badge)>.nav-fav{right:34px}
+/* Central de avisos */
+.av-lista{list-style:none;margin:0;padding:0}.av-lista li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.av-lista .av-txt{flex:1;min-width:0}.central-avisos .chips{margin-bottom:12px;flex-wrap:wrap}
+.plc .plc-h .nw{display:inline}
+/* Presenças: a barra de filtros não muda de forma ao mudar de dia */
+#pres-obra,#mapa-obra{flex:0 1 340px;width:auto;min-width:200px}
+.pres-nome{min-width:190px}.pres-nome strong{white-space:nowrap}
+.pres-cf{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:600;color:var(--bad)}
+.pres-cf .plc-cf{position:static;flex:0 0 18px}
+tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
+#mapa-obra{flex-basis:280px}
+.grid3 .full{grid-column:1/-1}
+.central-avisos .chip{text-decoration:none}
+/* Datas em dd/mm/aaaa (src/react/datas.ts): esconde o texto do browser quando a caixa não está a ser editada */
+.datas-dmy input[type="date"].dmy:not(:focus)::-webkit-datetime-edit,.datas-dmy input[type="time"].dmy:not(:focus)::-webkit-datetime-edit{opacity:0}
+.datas-dmy input.dmy:focus{background-image:none!important}
