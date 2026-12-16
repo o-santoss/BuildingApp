@@ -60,7 +60,7 @@ async function cloudUpload(f,nome){const ext=(String(nome).match(/\.[a-z0-9]{1,6
 async function cloudSigned(path,s){const r=await sb.storage.from('anexos').createSignedUrl(path,s||3600);return r.data&&r.data.signedUrl||''}
 
 /* ecrãs de entrada */
-function vLogin(){const t=ui.loginTab||'entrar';
+function vLogin(){const t=ui.loginTab||(/[?&]registar\b/.test(location.search)?'criar':'entrar');
   if(cloudRec)return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Nova palavra-passe</h1><div class="card"><div class="cb"><form id="lgf" data-f="nova"><div class="fld"><label for="lg-p">Nova palavra-passe</label><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required></div><div class="merr" id="lg-err">${esc(cloudMsg)}</div><button class="btn primary big" type="submit">Guardar e entrar</button></form></div></div></div>`;
   const tabs=[['entrar','Entrar'],['criar','Criar conta'],['link','Link por email']];
   return`<div class="entrar elogin"><img class="elogo lpjlogo" src="logo-lpj-sports.jpg" alt="LPJ Sports.pt"><h1>Construction Desk</h1><p class="muted" style="margin:0 0 16px">Entre com a sua conta. Cada pessoa vê só os dados da sua empresa e o que o seu perfil precisa. <a href="?demo=1">Ver a demonstração</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>

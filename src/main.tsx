@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { jsPDF } from "jspdf";
 import "./legacy.css";
 import App from "./App";
+import Inicio, { mostrarInicio } from "./react/Inicio";
 import { instalarDatas } from "./react/datas";
 
 // Antes de o React arrancar: as caixas de data passam a mostrar dd/mm/aaaa.
@@ -18,4 +19,11 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 (window as any).LPJ_CLOUD = { url: url || "", anonKey: anonKey || "", regiao: (import.meta.env.VITE_DATA_REGION as string) || "União Europeia (Frankfurt)" };
 
-createRoot(document.getElementById("root")!).render(<App />);
+// Quem chega sem sessão vê a página inicial; os botões Entrar e Registar abrem a app.
+if (mostrarInicio()) {
+  document.body.classList.add("lp-body");
+  document.title = "Construction Desk · Gestão de obra simples, do orçamento ao último auto";
+  createRoot(document.getElementById("root")!).render(<Inicio />);
+} else {
+  createRoot(document.getElementById("root")!).render(<App />);
+}
