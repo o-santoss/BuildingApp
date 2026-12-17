@@ -356,6 +356,8 @@ window.LPJ={
  get cfg(){return cfg},
  get can(){return can},
  get canBase(){return canBase},
+ get convProj(){return convProj},
+ get PAPEL_NOME(){return PAPEL_NOME},
  get navOn(){return navOn},
  get ativ(){return ativ},
  get tl(){return tl},

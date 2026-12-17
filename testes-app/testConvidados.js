@@ -27,6 +27,9 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  ok(await card.locator('tr[data-email]').count()===2,'a construtora convidou a arquiteta e a dona de obra');
  // 2. a arquiteta entra sem ter empresa
  await sair();await criar('ana@atelie.pt');
+ // convites com aceitação (17/12/2026): antes de aceitar, só vê o convite; depois entra no projeto
+ ok(await p.evaluate(()=>!LPJ.membro)&&/Moradia em Loulé/.test(await p.locator('#view').textContent()),'antes de aceitar só vê o convite, com o nome da obra');
+ await p.click('[data-act="convResp"][data-v="1"]');await W(2000);
  ok(!/Ainda não foi convidado/.test(await p.locator('#view').textContent()),'a arquiteta convidada entra sem ter empresa');
  ok(await p.evaluate(()=>LPJ.mode==='cloud'&&LPJ.membro.convidado&&LPJ.perfil==='arquiteto'),'entra como convidada, com o ecrã de arquiteto');
  const nav=await p.locator('#nav').textContent();
@@ -43,6 +46,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  ok(await p.locator('#t-gas').count()===0&&await p.locator('#tform').count()===1,'o formulário da tarefa não tem o campo das horas gastas');
  // 3. a dona de obra entra e aprova o auto
  await sair();await criar('mary@mail.pt');
+ await p.click('[data-act="convResp"][data-v="1"]');await W(2000);
  ok(await p.evaluate(()=>LPJ.role==='dono'&&LPJ.membro.convidado),'a dona de obra convidada entra na área do cliente');
  await p.click('.pside [data-s="aprov"]');await W(600);
  const ac=p.locator('.card[data-item="auto"]').first();ok(await ac.count()===1,'vê o auto à espera de aprovação');

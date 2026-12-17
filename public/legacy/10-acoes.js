@@ -150,6 +150,8 @@ const ACT={
  obMsgs(d){ui.tab[d.id]='cliente';ui.ctab=ui.ctab||{};ui.ctab[d.id]='msgs';ui.mCanal='cliente';location.hash='#obra-'+d.id},
  entrar(d){setPerfil(d.k)},
  loginTab(d){ui.loginTab=d.t;cloudMsg='';render()},
+ convResp:async d=>{const r=await sb.rpc('responder_convite_projeto',{p_id:d.id,p_aceitar:!!d.v});if(r.error){toast(r.error.message);return}const c=convProj.find(x=>x.id===d.id);if(d.v&&c&&c.empresa_id){try{localStorage.setItem('lpjcd-empresa',c.empresa_id)}catch(e){}location.hash='#obra-'+c.ref}
+   toast(d.v?'Convite aceite. A abrir o projeto…':'Convite recusado.');setTimeout(()=>location.reload(),d.v?700:400)},
  ctTipo(d){ui.ctTipo=d.v;render();setTimeout(()=>{const i=$('#lg-empId')||$('#lg-nome');if(i)i.focus()},0)},
  ctSubs(d){ui.ctSubs=!!d.v;cloudMsg='';render();if(d.v)setTimeout(()=>{const i=$('#lg-empId');if(i)i.focus()},0)},
  ctCopiar(){const e=eu&&eu.email;if(e&&navigator.clipboard)navigator.clipboard.writeText(e).then(()=>toast('Email copiado.')).catch(()=>toast('Não foi possível copiar. Selecione o email e copie à mão.'))},

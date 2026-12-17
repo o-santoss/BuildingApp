@@ -19,6 +19,7 @@ import Pessoas from "./react/Pessoas";
 import Resumo from "./react/Resumo";
 import CentralAvisos from "./react/CentralAvisos";
 import Perfil from "./react/Perfil";
+import ConvitesProjeto from "./react/ConvitesProjeto";
 import { instalarPlurais } from "./react/plurais";
 import Equipamentos, { EquipFicha } from "./react/Equipamentos";
 import BarraBaixo from "./react/BarraBaixo";
@@ -69,6 +70,7 @@ function Shell() {
           </div>
         ) : null}
         <div id="rx-avisos"></div>
+        <ConvitesProjeto />
         <SubMenu />
         <main id="view"><div className="empty"><h3>A carregar os dados…</h3></div></main>
       </div>

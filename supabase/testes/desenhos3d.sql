@@ -44,26 +44,26 @@ select 'o autor é escrito pelo servidor (Luís)' t,dados->>'autorId'='11111111-
 
 -- encarregado: lê as fichas e os mapas, não propõe
 select pg_temp.como('44444444-4444-4444-4444-444444444444','enc@exemplo.pt');
-select public.aceitar_convites() is not null as aceites;
+select public.aceitar_convites() + public.responder_convite_projeto(null, true) is not null as aceites;
 select 'ENC vê a ficha da sua obra (fi1)' t,string_agg(id,',') from registos where colecao='fichas';
 select 'ENC tenta propor uma ficha (deve falhar)' t;
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','fichas','fi9','ob1','{"obraId":"ob1","nome":"x","estado":"proposta"}');
 
 -- arquiteta convidada na ob2: valida (1.º nível); vê os dois 3D
-select pg_temp.como('d1000000-0000-0000-0000-000000000001','arq@fora.pt'); select public.aceitar_convites() is not null as aceites;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001','arq@fora.pt'); select public.aceitar_convites() + public.responder_convite_projeto(null, true) is not null as aceites;
 select 'ARQ vê os dois 3D (m1,m2)' t,string_agg(id,',' order by id) from registos where colecao='media3d';
 select 'ARQ valida a sanita (validada)' t,public.decidir_ficha(:'empresa','fi2','aprovar')->>'estado' as estado;
 select 'ARQ tenta aprovar também o 2.º nível (deve falhar)' t;
 select public.decidir_ficha(:'empresa','fi2','aprovar');
 
 -- dono de obra: vê só o 3D que lhe foi mostrado e aprova a ficha (2.º nível)
-select pg_temp.como('d1000000-0000-0000-0000-000000000002','dono@fora.pt'); select public.aceitar_convites() is not null as aceites;
+select pg_temp.como('d1000000-0000-0000-0000-000000000002','dono@fora.pt'); select public.aceitar_convites() + public.responder_convite_projeto(null, true) is not null as aceites;
 select 'DONO vê só o render que lhe foi mostrado (m1)' t,string_agg(id,',') from registos where colecao='media3d';
 select 'DONO aprova a sanita (aprovada)' t,public.decidir_ficha(:'empresa','fi2','aprovar','Ok, em branco mate')->>'estado' as estado;
 select 'livro: proposta, validada e aprovada da sanita (3)' t,count(*) from livro_obra where ref='fi2';
 
 -- engenheiro convidado: não está em quemVe de nenhum; carrega um vídeo e vê-o
-select pg_temp.como('d1000000-0000-0000-0000-000000000003','eng@fora.pt'); select public.aceitar_convites() is not null as aceites;
+select pg_temp.como('d1000000-0000-0000-0000-000000000003','eng@fora.pt'); select public.aceitar_convites() + public.responder_convite_projeto(null, true) is not null as aceites;
 select 'ENG não vê os 3D dos outros (0)' t,count(*) from registos where colecao='media3d';
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','media3d','m3','ob2','{"obraId":"ob2","titulo":"Armaduras","quemVe":["construtor"]}');
 select 'ENG vê o vídeo que carregou (m3)' t,string_agg(id,',') from registos where colecao='media3d';

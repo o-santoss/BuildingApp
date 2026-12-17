@@ -140,7 +140,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
   const admin = X.membro && X.membro.papel === "admin";
   const gere = admin || lista.some((m) => m.user_id === euId && m.papel === "responsavel" && m.interno);
   const editores = lista.filter(editaConta).length;
-  const estado = (m: Membro) => (m.user_id ? (m.interno ? "Da empresa" : "Convidado") : "Convite pendente");
+  const estado = (m: Membro) => (m.user_id ? (m.interno ? "Da empresa" : "Convidado") : "À espera de aceitar");
 
   const convidar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,10 +152,29 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     if (papel === "responsavel" && !da) { setAviso("O responsável tem de ser uma pessoa da empresa."); return; }
     const row: any = { empresa_id: X.empId, ref: refId, email: em, nome: nome.trim() || (da && da.nome) || null, papel, interno: !!da };
     if (da) row.user_id = da.user_id;
-    const r = await X.sb.from("projeto_membros").insert(row);
-    if (r.error) { setAviso(r.error.message); return; }
+    // Convidados de fora (17/12/2026): o convite segue por email (função convidar-projeto) e só dá acesso depois de aceite.
+    // Sem a função publicada no Supabase, o convite grava-se na mesma e aparece na app quando a pessoa entrar.
+    let enviado = "";
+    if (!da) {
+      const ob = (X.S.obras || {})[refId] || (X.S.projetos || {})[refId];
+      let f: any = null;
+      try { f = await X.sb.functions.invoke("convidar-projeto", { body: { empresa_id: X.empId, ref: refId, email: em, nome: row.nome, papel, projeto: ob ? ob.designacao || ob.nome || ob.codigo : "", voltar: location.origin + location.pathname } }); } catch (x) { f = { error: x }; }
+      const st = f && f.error && f.error.context && f.error.context.status;
+      if (f && !f.error && f.data && f.data.ok) enviado = f.data.email === "nao_enviado" ? "sem-email" : "email";
+      else if (f && f.error && st && st !== 404) {
+        let m = ""; try { m = (await f.error.context.json()).erro; } catch (x) { /* sem corpo */ }
+        setAviso(m || "Não foi possível enviar o convite."); return;
+      }
+    }
+    if (!enviado) {
+      const r = await X.sb.from("projeto_membros").insert(row);
+      if (r.error) { setAviso(r.error.message); return; }
+    }
     const so = !da && papel !== "cliente" && editores >= LIMITE_EDICAO;
-    X.toast(so ? `${em} entra só com leitura: o projeto já tem ${LIMITE_EDICAO} convidados com edição.` : da ? `${row.nome || em} foi juntado ao projeto.` : `Convite enviado a ${em}.`);
+    X.toast(so ? `${em} entra só com leitura: o projeto já tem ${LIMITE_EDICAO} convidados com edição.`
+      : da ? `${row.nome || em} foi juntado ao projeto.`
+        : enviado === "email" ? `Convite enviado por email a ${em}. Entra no projeto depois de aceitar.`
+          : `Convite registado para ${em}. Aparece-lhe na app ao entrar; entra no projeto depois de aceitar.`);
     setEmail(""); setNome("");
     carregar();
   };
@@ -213,7 +232,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
           </div>
           {aviso ? <div className="merr" role="alert">{aviso}</div> : null}
           <p className="muted" style={{ fontSize: 12.5, margin: "6px 0 10px" }}>
-            Os convidados entram de graça e só veem este projeto. No máximo {LIMITE_EDICAO} convidados editam; os outros só leem. O dono de obra não conta. Quem é da empresa entra conforme o seu perfil.
+            Os convidados recebem um email e só entram depois de aceitar o convite. Entram de graça e só veem este projeto. No máximo {LIMITE_EDICAO} convidados editam; os outros só leem. O dono de obra não conta. Quem é da empresa entra conforme o seu perfil.
           </p>
           <button type="submit" className="btn primary big">Convidar</button>
         </form>

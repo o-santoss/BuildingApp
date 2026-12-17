@@ -19,6 +19,11 @@ function setPerfil(k,cid){const P=PERFIS[k];perfil=k;role=P.role;try{localStorag
 let sb=null,eu=null,membro=null,membros=[],empId=null,cloudMsg='',cloudRec=false,usersD=null;
 // Projetos de que esta pessoa é responsável (quem os criou), como "empresa/ref". Ver can() em 01-base.js.
 let meusProjetos=new Set();
+// Convites para projetos à espera de resposta (17/12/2026): só dão acesso depois de a pessoa aceitar.
+let convProj=[];
+const PAPEL_NOME={responsavel:'responsável',cliente:'dono de obra',arquiteto:'arquiteto',engenheiro:'engenheiro',construtor:'construtor',fiscalizacao:'fiscalização',pm:'gestor de projeto',encarregado:'encarregado',outro:'convidado'};
+async function convProjLer(){try{const q=await sb.rpc('meus_convites_projeto');convProj=(q&&!q.error&&q.data)||[]}catch(e){convProj=[]}return convProj}
+const convProjHtml=()=>convProj.map(c=>`<div class="conv-proj"><div><strong>${esc(c.projeto||'Projeto')}</strong><span class="muted">${esc(c.empresa||'')}${c.convidado_por?' · convite de '+esc(c.convidado_por):''} · como ${esc(PAPEL_NOME[c.papel]||c.papel)}</span></div><div class="conv-proj-bt">${btn('Recusar','convResp',{id:c.id,v:''})}${btn('Aceitar','convResp',{id:c.id,v:'1'},'primary')}</div></div>`).join('');
 function donoDoProjetoAberto(){if(!empId||!meusProjetos.size)return false;const r=route||'';
   const id=r.startsWith('obra-')?r.slice(5):r.startsWith('projeto-')?r.slice(8):(window.LPJ_PROJETO_ABERTO?window.LPJ_PROJETO_ABERTO(r):'');
   return!!id&&meusProjetos.has(empId+'/'+id)}
@@ -36,6 +41,7 @@ async function cloudInit(){const C=CLOUD();mode='login';
   if(!ses||cloudRec){render();return}await cloudEntrar(ses.user)}
 async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;eu=user;meId=user.email||user.id;mode='loading';render();
   try{await sb.rpc('aceitar_convites')}catch(e){}
+  await convProjLer();
   const r=await sb.from('membros').select('empresa_id,perfil,papel,nome,email,empresas(nome)').eq('user_id',user.id).eq('ativo',true);
   if(r.error){cloudMsg='Não foi possível ler a sua conta ('+(r.error.message||'erro')+').';mode='semempresa';render();return}
   membros=r.data||[];
@@ -120,7 +126,8 @@ function vSemEmpresa(){if(!eu)return acesso('geral',`<h1>Construction Desk</h1><
   <section class="ct-ola"><h1>Olá${nome?', '+esc(nome):''}!</h1><p>A sua conta já está criada. Com a conta grátis, vê aqui os projetos para onde for convidado.</p></section>
   <div class="ct-grelha">
    <section class="ct-cartao ct-projetos" aria-labelledby="ct-h-proj"><div class="ct-cab"><h2 id="ct-h-proj">Os meus projetos</h2><span class="ct-conta">0</span></div>
-    <div class="ct-vazio">${ctIc('pasta')}<h3>Ainda não foi convidado para nenhum projeto</h3><p>Quando um construtor, um gabinete ou um dono de obra o convidar, o projeto aparece aqui sozinho.</p></div>
+    ${convProj.length?`<p class="ct-conv-txt">${convProj.length===1?'Tem um convite à espera':'Tem '+convProj.length+' convites à espera'}. Só entra no projeto depois de aceitar.</p>${convProjHtml()}`:''}
+    <div class="ct-vazio"${convProj.length?' hidden':''}>${ctIc('pasta')}<h3>Ainda não foi convidado para nenhum projeto</h3><p>Quando um construtor, um gabinete ou um dono de obra o convidar, o projeto aparece aqui sozinho.</p></div>
     <ol class="ct-passos"><li><b>1</b><span>Dê o seu email a quem gere a obra: <strong>${em}</strong></span></li><li><b>2</b><span>Essa pessoa convida-o no Construction Desk.</span></li><li><b>3</b><span>Volte a esta página: o projeto já cá está.</span></li></ol>
     <div class="ct-acoes"><button type="button" class="btn" data-act="ctCopiar">Copiar o meu email</button><button type="button" class="btn" data-act="ctRever">Ver se já há convites</button></div>
     <p class="ac-nota">Recebeu um convite e não aparece? Confirme que entrou com o mesmo email para onde o convite foi enviado.</p>

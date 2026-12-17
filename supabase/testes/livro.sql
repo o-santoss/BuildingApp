@@ -20,7 +20,7 @@ select 'tenta escrever um convite à mão no livro (deve falhar)' t;
 insert into livro_obra(empresa_id,obra_id,tipo,texto) values (:'empresa','ob1','convite_aceite','falso');
 
 -- a arquiteta aceita; o construtor faz-lhe uma pergunta
-select pg_temp.como('c1000000-0000-0000-0000-000000000001','arq@fora.pt'); select public.aceitar_convites();
+select pg_temp.como('c1000000-0000-0000-0000-000000000001','arq@fora.pt'); select public.aceitar_convites() + public.responder_convite_projeto(null, true);
 select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
 select 'convite aceite fica no livro (1)' t,count(*) from livro_obra where tipo='convite_aceite';
 insert into livro_obra(empresa_id,obra_id,tipo,texto,para,quem,nome,criado_em)
@@ -38,7 +38,7 @@ select pg_temp.como('c1000000-0000-0000-0000-000000000001','arq@fora.pt');
 select 'ARQ vê a pergunta que lhe fizeram (1)' t,count(*) from livro_obra where tipo='pergunta';
 insert into livro_obra(empresa_id,obra_id,tipo,ref,texto,para) values (:'empresa','ob1','resposta',:'pergunta','+0,15',array['11111111-1111-1111-1111-111111111111']::uuid[]);
 select 'ARQ tenta apagar a resposta (deve falhar)' t; delete from livro_obra where tipo='resposta';
-select pg_temp.como('c1000000-0000-0000-0000-000000000002','dono@fora.pt'); select public.aceitar_convites();
+select pg_temp.como('c1000000-0000-0000-0000-000000000002','dono@fora.pt'); select public.aceitar_convites() + public.responder_convite_projeto(null, true);
 select 'DONO não vê a conversa dos outros (0)' t,count(*) from livro_obra where tipo in ('pergunta','resposta');
 select 'DONO vê o seu convite (enviado e aceite: 2)' t,count(*) from livro_obra where tipo like 'convite%';
 
