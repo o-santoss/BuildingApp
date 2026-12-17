@@ -97,7 +97,7 @@ const ACT={
   // Limites: percentagens entre 0 e 100; meses e dias inteiros.
   const LIM={iva:[0,100,'O IVA'],encargos:[0,100,'Os encargos de estrutura'],margem:[0,100,'A margem alvo'],retencao:[0,100,'A retenção'],garantia:[0,600,'A garantia',1],alertaDesvio:[0,100,'O alerta de custo'],alertaMargem:[0,100,'A margem mínima'],alertaAuto:[1,365,'O alerta do auto',1]};
   for(const[k,[mn,mx,nm,int]]of Object.entries(LIM)){const t=v(k);if(t===undefined)continue;const n=num(t);
-    if(String(t).trim()===''||n<mn||n>mx||(int&&!Number.isInteger(n))){const e=$('#d-'+k);if(d&&d.sair)closeModal();if(e){e.focus();e.setAttribute('aria-invalid','true')}toast(nm+(int?' tem de ser um número inteiro entre ':' tem de estar entre ')+mn+' e '+mx+'.');return}C[k]=n}
+    if(String(t).trim()===''||n<mn||n>mx||(int&&!Number.isInteger(n))){const e=$('#d-'+k);if(d&&d.sair)closeModal();const sx=e&&e.closest('.adm-sec[hidden]');if(sx)ACT.defsSep({k:sx.dataset.sep});if(e){e.focus();e.setAttribute('aria-invalid','true')}toast(nm+(int?' tem de ser um número inteiro entre ':' tem de estar entre ')+mn+' e '+mx+'.');return}C[k]=n}
   const at=$('#a-atividade');if(at)C.atividade=at.value;
   put('config','empresa',C);ui.defsSujo=false;toast('Alterações guardadas.');if(d&&d.sair&&ui.defsDestino){closeModal();location.hash=ui.defsDestino}else render()},
  defsDescartar(d){ui.defsSujo=false;if(d&&d.sair&&ui.defsDestino){closeModal();location.hash=ui.defsDestino}else{render();toast('Alterações descartadas.')}},
@@ -144,6 +144,8 @@ const ACT={
  docCopy(){const t=$('#doc-txt').value;try{navigator.clipboard.writeText(t).then(()=>toast('Texto copiado.'),()=>{$('#doc-txt').select();toast('Selecionei o texto: copie com Ctrl+C.')})}catch(e){$('#doc-txt').select();toast('Selecionei o texto: copie com Ctrl+C.')}},
  docWord(){const c=mctx&&mctx.doc;if(!c)return;const p=S.projetos[c.p],nm=DOCS.find(x=>x[0]===c.t)[1];let b;try{b=docxBlob($('#doc-txt').value)}catch(e){toast('Não foi possível gerar o Word.');return}saveFile(fnSafe(nm+' - '+p.nome)+'.docx',b)},
  docVer(d){const c=mctx&&mctx.doc;if(!c)return;const doc=list('docs').find(x=>x.projetoId===c.p&&x.tipo===c.t),v=doc&&(doc.versoes||[])[num(d.i)];if(v){$('#doc-txt').value=v.texto||'';toast('Versão anterior carregada no editor. Carregue em Guardar para a repor.')}},
+ // separadores da Administração: só mostra e esconde (sem render), para não perder o que ainda não foi guardado
+ defsSep(d){ui.defsSep=d.k;document.querySelectorAll('.adm-sec').forEach(x=>{x.hidden=x.dataset.sep!==d.k});document.querySelectorAll('.adm-sep').forEach(x=>{const on=x.dataset.k===d.k;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});const v=$('#view');if(v)v.scrollTop=0},
  saveAtiv(){const C=Object.assign({},S.config.empresa||{}),el=k=>$('#a-'+k);['atividade','regime','irsBase'].forEach(k=>{if(el(k))C[k]=el(k).value});if(el('ssAjuste'))C.ssAjuste=num(el('ssAjuste').value)||1;['irsTaxa','irsJovem','irsJovemLim','ircTaxa'].forEach(k=>{if(el(k))C[k]=el(k).value===''?'':num(el(k).value)});put('config','empresa',C);render();toast(el('regime')?'Regime e taxas guardados.':'Atividade guardada.')},irRegime(){const c=$('#regime-taxas');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});const s=$('#a-regime');if(s)s.focus({preventScroll:true})}},
  obMsgs(d){ui.tab[d.id]='cliente';ui.ctab=ui.ctab||{};ui.ctab[d.id]='msgs';ui.mCanal='cliente';location.hash='#obra-'+d.id},
  entrar(d){setPerfil(d.k)},

@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const fs=require('fs');const T='supabase/testes/';
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
- const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
+ const sep=async k=>{const b=p.locator(`[data-act="defsSep"][data-k="${k}"]`);if(await b.count())await b.click();await W(200)};const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1366,height:900}});const mock=fs.readFileSync(T+'mock-supabase.js','utf8');
  await ctx.route('**/supabase.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:mock}));
  await ctx.route('**/config.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:"window.LPJ_CLOUD={url:'https://x.supabase.co',anonKey:'anon'}"}));
@@ -10,13 +10,13 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','ana@atelie.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
  await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Ateliê Ana');await p.fill('#lg-nome','Ana');await p.click('#lgf button[type=submit]');await W(900);
- await p.goto('http://localhost:8768/index.html#definicoes');await W(900);
+ await p.goto('http://localhost:8768/index.html#definicoes');await W(900);await sep('plano');
  const pe=p.locator('.plano-emp');ok(await pe.count()===1,'Definições mostram o plano da empresa');
  let t=await pe.textContent();ok(/Período experimental/.test(t)&&/30 dias/.test(t)&&/0 de 5/.test(t)&&/1 de 3/.test(t),'empresa nova: experimental de 30 dias, 0 de 5 projetos, 1 de 3 internos');
  ok(await p.locator('.planos-app').count()===0,'quem não é administrador da app não vê o catálogo');
  // passa a administrador da app
  await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));d.admins_app=[d.session];localStorage.setItem('mockdb',JSON.stringify(d))});
- await p.reload();await W(1200);await p.goto('http://localhost:8768/index.html#definicoes');await W(900);
+ await p.reload();await W(1200);await p.goto('http://localhost:8768/index.html#definicoes');await W(900);await sep('plano');
  const pa=p.locator('.planos-app');ok(await pa.count()===1,'administrador da app vê "Planos da app"');
  const v=await p.evaluate(()=>[...document.querySelectorAll('.planos-form')].map(f=>[...f.querySelectorAll('input')].map(i=>i.value).join('|')));
  ok(v.join(' ; ')==='Período experimental|0|5|3|30 ; Base|150|5|3 ; Pro|250|15|10','catálogo com os planos provisórios ('+v.join(' ; ')+')');
@@ -26,7 +26,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  const sel=pa.locator('select[aria-label^="Plano de"]').first();await sel.selectOption('pro');await W(700);
  t=await p.locator('.plano-emp').textContent();
  ok(/Ateliê Ana passou para Pro/.test(await pa.textContent()),'mudar o plano de uma empresa avisa');
- await p.reload();await W(1200);await p.goto('http://localhost:8768/index.html#definicoes');await W(900);
+ await p.reload();await W(1200);await p.goto('http://localhost:8768/index.html#definicoes');await W(900);await sep('plano');
  t=await p.locator('.plano-emp').textContent();ok(/Pro/.test(t)&&/250,00/.test(t)&&/0 de 15/.test(t)&&/1 de 10/.test(t),'empresa passa a ver o plano Pro com os limites do catálogo');
  await p.screenshot({path:'testes-app/resultados/planos-admin.png',fullPage:false});
  await p.locator('.planos-app').screenshot({path:'testes-app/resultados/planos-app.png'});

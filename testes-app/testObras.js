@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const W0='testes-app/resultados/';
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
- const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
+ const sep=async k=>{const b=p.locator(`[data-act="defsSep"][data-k="${k}"]`);if(await b.count())await b.click();await W(200)};const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1280,height:900}});
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push('console: '+m.text())});
@@ -18,7 +18,7 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
    const cu=list('custos')[0];put('custos',cu.id,Object.assign({},cu,{obraId:o1,faturaAnexo:a3}));
    const t=list('trabalhadores')[0];put('trabalhadores',t.id,Object.assign({},t,{custoHora:14}));
    return{o1,o2,a1:a1.id,a2:a2.id,a3:a3.id}});await W(1200);
- await p.goto(U+'#definicoes');await W(800);await p.click('[data-act="convidar"]');await W();await p.fill('#f-email','enc@teste.pt');await p.fill('#f-nome','Zé Encarregado');await p.selectOption('#f-perfil','encarregado');await p.click('#mform button[type=submit]');await W(800);
+ await p.goto(U+'#definicoes');await W(800);await sep('pessoas');await p.click('[data-act="convidar"]');await W();await p.fill('#f-email','enc@teste.pt');await p.fill('#f-nome','Zé Encarregado');await p.selectOption('#f-perfil','encarregado');await p.click('#mform button[type=submit]');await W(800);
  ok(/Convite pendente/.test(await txt()),'convite ao encarregado');
  await sair();
  // encarregado entra ainda sem obras
@@ -28,7 +28,7 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
  const tr=await p.evaluate(()=>list('trabalhadores'));ok(tr.length>0&&tr.every(t=>t.custoHora===undefined&&t.custoHoraExtra===undefined&&t.nif===undefined&&t.nome),'vê os nomes da equipa sem custo por hora ('+tr.length+')');
  await sair();
  // o administrador atribui a obra 1
- await entrar('luis@teste.pt','segredo123');await p.goto(U+'#definicoes');await W(1000);
+ await entrar('luis@teste.pt','segredo123');await p.goto(U+'#definicoes');await W(1000);await sep('pessoas');
  const t=await txt();ok(/Nenhuma/.test(t),'Definições mostram encarregado sem obras');
  await p.locator('tr',{hasText:'enc@teste.pt'}).locator('[data-act="userObras"]').click();await W();
  await p.check(`#modal-root input[value="${info.o1}"]`);await p.click('[data-act="userObrasGuardar"]');await W(1000);

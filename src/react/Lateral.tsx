@@ -133,7 +133,7 @@ export default function Lateral() {
         </a>
       ))}
       {noMenu.map((i) => {
-        const on = !!i.href && (r === i.href.slice(1) || (!!secaoDe(X) && secaoDe(X)!.g === i.k));
+        const on = i.k === "admin" ? r === "definicoes" : !!i.href && (r === i.href.slice(1) || (!!secaoDe(X) && secaoDe(X)!.g === i.k));
         const corpo = (
           <>
             <span className="rail-ic"><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: i.icone }} /></span>
@@ -142,7 +142,7 @@ export default function Lateral() {
         );
         return i.href
           ? <a key={i.k} href={i.href} className={cx("rail-i", on && !mais && "on")} aria-current={on ? "page" : undefined}>{corpo}</a>
-          : <button key={i.k} type="button" className="rail-i" onClick={() => i.acao && i.acao(X)}>{corpo}</button>;
+          : <button key={i.k} type="button" className={cx("rail-i", on && !mais && "on")} aria-current={on ? "page" : undefined} onClick={() => i.acao && i.acao(X)}>{corpo}</button>;
       })}
       <span className="rail-espaco" aria-hidden="true" />
       <button ref={maisBt} type="button" className={cx("rail-i", mais && "on")} aria-expanded={mais} aria-haspopup="menu" onClick={() => setMais(!mais)}>
@@ -201,6 +201,10 @@ function colunaDe(X: any) {
       </div>
     );
   }
+  // Administração: os separadores estão no próprio ecrã, sem segunda coluna
+  if (r === "definicoes" && X.perfil === "admin") return null;
+  // Administração: os separadores estão no próprio ecrã, sem segunda coluna
+  if (r === "definicoes" && X.perfil === "admin") return null;
   if (novoMenu(X)) {
     const s = secaoDe(X);
     if (!s || s.q.length < 2 || s.g === "Mais") return null;

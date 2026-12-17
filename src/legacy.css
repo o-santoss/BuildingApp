@@ -1174,3 +1174,13 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
 .perfil-ver{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px}
 .perfil-sessao{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .perfil .grid2{margin-bottom:12px}
+
+/* Administração (17/12/2026): separadores das Definições do administrador */
+.adm-seps{display:flex;gap:6px;flex-wrap:wrap;margin:0;border-bottom:1px solid var(--borda);padding-bottom:10px}
+.adm-sep{border:1px solid var(--borda);background:var(--superficie);color:var(--texto);border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.adm-sep:hover{background:var(--divisoria)}
+.adm-sep.on{background:var(--petroleo);border-color:var(--petroleo);color:#fff;font-weight:600}
+[data-theme="dark"] .adm-sep.on{color:#14232A}
+.adm-sec[hidden]{display:none!important}
+.adm-sec{display:flex;flex-direction:column;gap:18px}
+.adm-sec:empty{display:none}

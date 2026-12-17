@@ -244,7 +244,15 @@ export function saudacao(X: any) {
 }
 // Abre as Definições na parte pedida (utilizadores, plano, permissões).
 const ALVOS: Record<string, string> = { plano: "#rx-planos", utilizadores: "h3:Utilizadores", permissoes: "h3:Perfis e permissões" };
+// O administrador tem as Definições em separadores (Administração): abre o separador certo, no topo.
+const SEP: Record<string, string> = { empresa: "empresa", utilizadores: "pessoas", pessoas: "pessoas", permissoes: "permissoes", registos: "registos", plano: "plano" };
 export function irDefinicoes(X: any, alvo: string) {
+  if (X.perfil === "admin") {
+    X.ui.defsSep = SEP[alvo] || "empresa";
+    if (X.route === "definicoes") X.render(); else location.hash = "#definicoes";
+    setTimeout(() => { const v = document.getElementById("view"); if (v) v.scrollTop = 0; }, 30);
+    return;
+  }
   const ir = () => {
     const a = ALVOS[alvo] || "";
     let el: Element | null = null;
@@ -409,10 +417,7 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
 }
 
 // "Mais": uma coluna de quadrados por cima do botão Mais, como uma extensão da barra.
-const IC_ADM: Record<string, string> = {
-  utilizadores: ICONES.equipas, plano: ICONES.Conta,
-  permissoes: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-};
+const IC_ADM = '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>';
 export function abrirConta() {
   setTimeout(() => { const b = document.querySelector(".topo-ic .ti.ini") as HTMLElement | null; if (b) b.click(); }, 30);
 }
@@ -433,11 +438,10 @@ export function itensMais(X: any): ItemMais[] {
       .concat(["Projeto", ...gs].filter((g) => quadrosDe(X, g).length).map(grupo));
   if (X.perfil === "admin")
     return [
-      { k: "utilizadores", nome: "Utilizadores", icone: IC_ADM.utilizadores, acao: (Y: any) => irDefinicoes(Y, "utilizadores") },
-      { k: "plano", nome: "Plano", icone: IC_ADM.plano, acao: (Y: any) => irDefinicoes(Y, "plano") },
+      // Administração (17/12/2026): empresa, pessoas, permissões, registos de acessos e plano num só sítio
+      { k: "admin", nome: "Admin", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
       grupo("Cadastro"),
       { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },
-      { k: "permissoes", nome: "Permissões", icone: IC_ADM.permissoes, acao: (Y: any) => irDefinicoes(Y, "permissoes") },
       grupo("Conta"),
     ];
   return [{ k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" } as ItemMais].concat(gs.map(grupo));
