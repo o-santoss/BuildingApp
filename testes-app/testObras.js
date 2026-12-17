@@ -34,6 +34,17 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
  await p.check(`#modal-root input[value="${info.o1}"]`);await p.selectOption('#uob-papel','encarregado');await p.click('[data-act="userObrasGuardar"]');await W(1000);
  ok(/1 obra/.test(await p.locator('tr',{hasText:'Zé Encarregado'}).textContent()),'obra atribuída ao encarregado');
  await p.screenshot({path:W0+'o-definicoes.png',fullPage:true});
+ // permissões por papel (17/12/2026): o administrador muda o padrão de cada papel para a empresa
+ await sep('permissoes');await W(600);const pc=p.locator('.perm-papeis');
+ ok(await pc.count()===1,'Admin › Permissões mostra as permissões por papel');
+ await pc.getByRole('button',{name:'Encarregado'}).click();await W(300);
+ ok(await pc.locator('tr[data-area="custos"] input').first().isDisabled(),'encarregado: os custos não se podem marcar');
+ await pc.getByRole('button',{name:'Arquiteto'}).click();await W(300);
+ const vo=pc.locator('tr[data-area="orcamentos"] input').first();ok(!(await vo.isChecked()),'arquiteto: por omissão não vê o orçamento');
+ await vo.check();await pc.getByRole('button',{name:'Guardar arquiteto'}).click();await W(700);
+ const pp=await p.evaluate(()=>(JSON.parse(localStorage.getItem('mockdb')).papeis_permissoes||[]).find(x=>x.papel==='arquiteto'));
+ ok(pp&&pp.ver.includes('orcamentos')&&!pp.ver.includes('custos'),'fica guardado para os arquitetos da empresa');
+ ok(await pc.locator('tr[data-area="orcamentos"] input').first().isChecked()&&/Mudado pelo administrador/.test(await pc.textContent()),'mostra que foi mudado');await pc.screenshot({path:W0+'permissoes.png'});
  await sair();
  // encarregado: só a obra 1, só os anexos dela
  await entrar('enc@teste.pt','segredo456');await W(800);

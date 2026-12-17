@@ -11,7 +11,7 @@ export const PAPEIS: [string, string][] = [
 const nomePapel = (p: string) => (PAPEIS.find((x) => x[0] === p) || [p, p])[1];
 
 // O que se pode dar a ver ou a escrever, por grupos (cada grupo junta coleções da base de dados).
-const AREAS: [string, string, string[], boolean][] = [
+export const AREAS: [string, string, string[], boolean][] = [
   // [chave, nome, coleções, tem valores]
   ["desenhos", "Desenhos", ["desenhos"], false],
   ["tarefas", "Tarefas", ["tarefas"], false],
@@ -41,16 +41,39 @@ const PADRAO_ESC: Record<string, string[]> = {
 };
 export const verDe = (m: any): string[] => m.ver || PADRAO_VER[m.papel] || PADRAO_VER._;
 export const escDe = (m: any): string[] => m.escrever || PADRAO_ESC[m.papel] || PADRAO_ESC._;
+
+// Funcionários da empresa (17/12/2026): cada papel tem um padrão (igual a padrao_interno na base de dados),
+// que o administrador pode mudar para toda a empresa (Admin › Permissões) ou por pessoa em cada projeto.
+export const COLECOES_PROJETO = AREAS.flatMap((a) => a[2]);
+export const VALORES = AREAS.filter((a) => a[3]).flatMap((a) => a[2]);
+export const PAPEIS_EMPRESA: [string, string][] = [["pm", "Gestor de projeto"], ["construtor", "Construtor"], ["arquiteto", "Arquiteto"], ["engenheiro", "Engenheiro"], ["encarregado", "Encarregado"], ["fiscalizacao", "Fiscalização"], ["outro", "Outro"]];
+export function padraoInterno(p: string, escrita: boolean): string[] {
+  if (p === "pm" || p === "construtor" || p === "responsavel") return COLECOES_PROJETO;
+  const base = escrita ? PADRAO_ESC[p] || PADRAO_ESC._ : PADRAO_VER[p] || PADRAO_VER._;
+  if (p === "engenheiro") return escrita ? [...base, "autos"] : [...base, "orcamentos", "propostas", "pedidos", "autos", "aprovacoes"];
+  return base;
+}
+// O que vale para um funcionário: o que se escolheu para ele neste projeto, senão o da empresa para o papel, senão o padrão.
+// Para a app antiga (can() em 01-base.js): a lista que vale para esta pessoa, funcionário ou convidado.
+if (typeof window !== "undefined") (window as any).LPJ_PERMISSOES = (m: any, emp: any, escrita: boolean): string[] => (m.interno ? internoDe(m, emp, escrita) : escrita ? escDe(m) : verDe(m));
+export const internoDe = (m: any, emp: any, escrita: boolean): string[] => {
+  const proprio = escrita ? m.escrever : m.ver;
+  const e = emp && emp[m.papel];
+  const l: string[] = proprio || (e && (escrita ? e.escrever : e.ver)) || padraoInterno(m.papel, escrita);
+  return m.papel === "encarregado" ? l.filter((c) => !VALORES.includes(c)) : l;
+};
 // Conta para o limite de 3: convidado que não é dono de obra e escreve mais do que o "visto".
 export const editaConta = (m: any) => !m.interno && m.papel !== "cliente" && escDe(m).filter((c) => c !== "vistos").length > 0;
 export const LIMITE_EDICAO = 3;
 
 type Membro = { id: string; ref: string; user_id: string | null; email: string | null; nome: string | null; papel: string; interno: boolean; ver: string[] | null; escrever: string[] | null; aceite_em: string | null };
 
-function Permissoes({ m, outros, fechar, guardar }: { m: Membro; outros: Membro[]; fechar: () => void; guardar: (ver: string[], esc: string[]) => void }) {
+function Permissoes({ m, outros, emp, fechar, guardar }: { m: Membro; outros: Membro[]; emp: any; fechar: () => void; guardar: (ver: string[] | null, esc: string[] | null) => void }) {
   const enc = m.papel === "encarregado";
-  const [ver, setVer] = useState<string[]>(verDe(m));
-  const [esc, setEsc] = useState<string[]>(escDe(m));
+  const padraoV = m.interno ? internoDe({ papel: m.papel }, emp, false) : PADRAO_VER[m.papel] || PADRAO_VER._;
+  const padraoE = m.interno ? internoDe({ papel: m.papel }, emp, true) : PADRAO_ESC[m.papel] || PADRAO_ESC._;
+  const [ver, setVer] = useState<string[]>(m.interno ? internoDe(m, emp, false) : verDe(m));
+  const [esc, setEsc] = useState<string[]>(m.interno ? internoDe(m, emp, true) : escDe(m));
   const tem = (a: string[], cs: string[]) => cs.every((c) => a.includes(c));
   const troca = (a: string[], cs: string[], on: boolean) => (on ? Array.from(new Set([...a, ...cs])) : a.filter((c) => !cs.includes(c)));
   const editores = outros.filter((o) => o.id !== m.id && editaConta(o)).length;
@@ -62,7 +85,7 @@ function Permissoes({ m, outros, fechar, guardar }: { m: Membro; outros: Membro[
         <div className="mh"><h2>O que {m.nome || m.email} vê e escreve</h2><button type="button" className="x" aria-label="Fechar" onClick={fechar}>×</button></div>
         <div className="mb">
           <p className="muted" style={{ marginTop: 0, fontSize: 12.5 }}>
-            Parte do padrão de {nomePapel(m.papel).toLowerCase()}. A mudança vale só neste projeto. {enc ? "O encarregado nunca vê valores, mesmo que os marque." : ""}
+            Parte do padrão de {nomePapel(m.papel).toLowerCase()}{m.interno ? " definido pelo administrador em Admin › Permissões" : ""}. A mudança vale só para esta pessoa, neste projeto. {enc ? "O encarregado nunca vê valores, mesmo que os marque." : ""}
           </p>
           <div className="tw">
             <table className="pp-tab">
@@ -84,7 +107,7 @@ function Permissoes({ m, outros, fechar, guardar }: { m: Membro; outros: Membro[
             </table>
           </div>
           <p className="muted" style={{ fontSize: 12.5 }}>
-            Quem vê os desenhos pode sempre dar o "visto". Os convidados não registam presenças nem horas.
+            Quem vê os desenhos pode sempre dar o "visto".{m.interno ? "" : " Os convidados não registam presenças nem horas."}
           </p>
           {cheio ? (
             <div className="note pp-cheio" role="alert">
@@ -93,10 +116,10 @@ function Permissoes({ m, outros, fechar, guardar }: { m: Membro; outros: Membro[
           ) : null}
         </div>
         <div className="mf">
-          <button type="button" className="btn" onClick={() => { setVer(PADRAO_VER[m.papel] || PADRAO_VER._); setEsc(PADRAO_ESC[m.papel] || PADRAO_ESC._); }}>Voltar ao padrão</button>
+          <button type="button" className="btn" onClick={() => { setVer(padraoV); setEsc(padraoE); }}>Voltar ao padrão</button>
           <span className="sp"></span>
           <button type="button" className="btn" onClick={fechar}>Cancelar</button>
-          <button type="button" className="btn primary" disabled={cheio} onClick={() => guardar(ver, esc)}>Guardar</button>
+          <button type="button" className="btn primary" disabled={cheio} onClick={() => { const igual = (a: string[], b: string[]) => a.length === b.length && a.every((c) => b.includes(c)); guardar(m.interno && igual(ver, padraoV) && igual(esc, padraoE) ? null : ver, m.interno && igual(ver, padraoV) && igual(esc, padraoE) ? null : esc); }}>Guardar</button>
         </div>
       </div>
     </div>
@@ -114,6 +137,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
   const [nome, setNome] = useState("");
   const [papel, setPapel] = useState("arquiteto");
   const [aEditar, setAEditar] = useState<Membro | null>(null);
+  const [permEmp, setPermEmp] = useState<any>({});
   const cloud = X.mode === "cloud" && X.sb && X.empId;
 
   const carregar = async () => {
@@ -124,6 +148,10 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     setLista(r.data || []);
     const m = await X.sb.from("membros").select("user_id,email,nome,perfil,papel,ativo").eq("empresa_id", X.empId);
     setMembrosEmp((m.data || []).filter((x: any) => x.ativo !== false && x.perfil !== "cliente"));
+    const pp = await X.sb.from("papeis_permissoes").select("papel,ver,escrever").eq("empresa_id", X.empId);
+    const o: any = {};
+    ((pp && pp.data) || []).forEach((x: any) => { o[x.papel] = x; });
+    setPermEmp(o);
   };
   useEffect(() => { carregar(); }, [refId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -178,7 +206,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     setEmail(""); setNome("");
     carregar();
   };
-  const guardarPerm = async (m: Membro, ver: string[], esc: string[]) => {
+  const guardarPerm = async (m: Membro, ver: string[] | null, esc: string[] | null) => {
     const r = await X.sb.from("projeto_membros").update({ ver, escrever: esc }).eq("id", m.id);
     if (r.error) { X.toast(r.error.message); return; }
     setAEditar(null);
@@ -208,9 +236,9 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
               <tr key={m.id} data-email={m.email || ""}>
                 <td>{m.nome || ""}<div className="muted" style={{ fontSize: 12 }}>{m.email || ""} · {estado(m)}</div></td>
                 <td>{nomePapel(m.papel)}</td>
-                <td>{m.interno ? <span className="muted">Conforme o papel no projeto</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
+                <td>{m.interno ? <span className="muted">{m.papel === "responsavel" ? "Tudo" : m.ver ? "Escolhido para esta pessoa" : "Conforme o papel"}</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
                 <td className="r">
-                  {gere && !m.interno ? <button type="button" className="btn sm" onClick={() => setAEditar(m)}>O que vê</button> : null}{" "}
+                  {gere && m.papel !== "responsavel" && (!m.interno || m.user_id !== euId) ? <button type="button" className="btn sm" onClick={() => setAEditar(m)}>O que vê</button> : null}{" "}
                   {gere && m.user_id !== euId ? <button type="button" className="btn sm" onClick={() => retirar(m)}>Retirar</button> : null}
                 </td>
               </tr>
@@ -239,7 +267,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
       ) : (
         <div className="cb muted" style={{ fontSize: 12.5 }}>Só o responsável do projeto ou o administrador da empresa convida pessoas.</div>
       )}
-      {aEditar ? <Permissoes m={aEditar} outros={lista} fechar={() => setAEditar(null)} guardar={(v, e) => guardarPerm(aEditar, v, e)} /> : null}
+      {aEditar ? <Permissoes m={aEditar} outros={lista} emp={permEmp} fechar={() => setAEditar(null)} guardar={(v, e) => guardarPerm(aEditar, v, e)} /> : null}
     </div>
   );
 }

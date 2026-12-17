@@ -80,7 +80,12 @@ const canBase=(a,l=1)=>((PERM[role]||{})[a]||0)>=l;
 const AREAS_PROJETO=['obras','orc','autos','custos','fat','pres','proj'],AREAS_VALORES=['orc','autos','custos','fat'];
 // Papéis por projeto (17/12/2026): quem não é administrador vê, dentro de cada projeto, o que o seu papel nesse projeto deixa.
 const PAPEL_ROLE={pm:'dir',construtor:'dir',arquiteto:'med',engenheiro:'med',fiscalizacao:'med',outro:'med',encarregado:'enc',cliente:'dono'};
-const canPapel=(a,l)=>{const p=typeof papelNoProjetoAberto==='function'?papelNoProjetoAberto():'';if(!p||p==='responsavel')return null;return((PERM[PAPEL_ROLE[p]]||{})[a]||0)>=l};
+// As áreas com valores seguem as permissões do papel (padrão, da empresa ou desta pessoa neste projeto); as outras, o papel.
+const AREA_COL={orc:'orcamentos',autos:'autos',custos:'custos',fat:'parcelas'};
+const canPapel=(a,l)=>{const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;const p=m&&m.papel;if(!p||p==='responsavel')return null;
+  const c=AREA_COL[a],lista=window.LPJ_PERMISSOES;
+  if(c&&lista){const v=lista(m,typeof permEmp!=='undefined'?permEmp:{},false),e=lista(m,typeof permEmp!=='undefined'?permEmp:{},true);const n=e.includes(c)?(full[a]||2):v.includes(c)?1:0;return n>=l}
+  return((PERM[PAPEL_ROLE[p]]||{})[a]||0)>=l};
 const can=(a,l=1)=>{const cp=canPapel(a,l);return cp!==null?cp:canBase(a,l)||(AREAS_PROJETO.includes(a)&&!(perfil==='encarregado'&&AREAS_VALORES.includes(a))&&(full[a]||0)>=l&&typeof donoDoProjetoAberto==='function'&&donoDoProjetoAberto())};
 const ESTADOS={proposta:'Proposta',adjudicada:'Adjudicada','em-curso':'Em curso',suspensa:'Suspensa',concluida:'Concluída',garantia:'Em garantia',encerrada:'Encerrada',cancelada:'Cancelada'};
 const ECLS={'em-curso':'ok',adjudicada:'acc',suspensa:'warn',cancelada:'bad'};

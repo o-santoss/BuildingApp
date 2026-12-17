@@ -220,7 +220,7 @@ export function saudacao(X: any) {
   return s + (n ? ", " + n : "");
 }
 // Abre as Definições na parte pedida (utilizadores, plano, permissões).
-const ALVOS: Record<string, string> = { plano: "#rx-planos", utilizadores: "h3:Utilizadores", permissoes: "h3:Perfis e permissões" };
+const ALVOS: Record<string, string> = { plano: "#rx-planos", utilizadores: "h3:Utilizadores", permissoes: "h3:Permissões por papel" };
 // O administrador tem as Definições em separadores (Administração): abre o separador certo, no topo.
 const SEP: Record<string, string> = { empresa: "empresa", utilizadores: "pessoas", pessoas: "pessoas", permissoes: "permissoes", registos: "registos", plano: "plano" };
 export function irDefinicoes(X: any, alvo: string) {

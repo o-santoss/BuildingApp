@@ -29,9 +29,12 @@ let meusPapeis=new Map();
 function projetoAbertoId(){const r=route||'';return r.startsWith('obra-')?r.slice(5):r.startsWith('projeto-')?r.slice(8):(window.LPJ_PROJETO_ABERTO?window.LPJ_PROJETO_ABERTO(r):'')}
 function donoDoProjetoAberto(){if(!empId||!meusProjetos.size)return false;const id=projetoAbertoId();return!!id&&meusProjetos.has(empId+'/'+id)}
 // Papel no projeto aberto (só conta para quem não é administrador da empresa).
-function papelNoProjetoAberto(){if(!empId||!ehParticipante())return'';const id=projetoAbertoId();return(id&&meusPapeis.get(empId+'/'+id))||''}
-function papeisLer(rows){meusProjetos=new Set(rows.filter(x=>x.papel==='responsavel'&&x.interno).map(x=>x.empresa_id+'/'+x.ref));meusPapeis=new Map(rows.map(x=>[x.empresa_id+'/'+x.ref,x.papel]))}
-async function meusProjetosLer(){if(!sb||!eu)return;try{const r=await sb.from('projeto_membros').select('empresa_id,ref,papel,interno').eq('user_id',eu.id);
+function membroNoProjetoAberto(){if(!empId||!ehParticipante())return null;const id=projetoAbertoId();return(id&&meusPapeis.get(empId+'/'+id))||null}
+function papelNoProjetoAberto(){const m=membroNoProjetoAberto();return m?m.papel:''}
+// Permissões de cada papel nesta empresa, mudadas pelo administrador (Admin › Permissões)
+let permEmp={};
+function papeisLer(rows){meusProjetos=new Set(rows.filter(x=>x.papel==='responsavel'&&x.interno).map(x=>x.empresa_id+'/'+x.ref));meusPapeis=new Map(rows.map(x=>[x.empresa_id+'/'+x.ref,x]))}
+async function meusProjetosLer(){if(!sb||!eu)return;try{const r=await sb.from('projeto_membros').select('empresa_id,ref,papel,interno,ver,escrever').eq('user_id',eu.id);
   if(!r.error)papeisLer(r.data||[])}catch(e){}}
 const CLOUD=()=>window.LPJ_CLOUD&&window.LPJ_CLOUD.url&&window.LPJ_CLOUD.anonKey&&window.supabase?window.LPJ_CLOUD:null;
 const obraDe=(c,o)=>c==='obras'||c==='projetos'?o.id:(o.obraId||o.projetoId||(c==='propostas'&&S.pedidos[o.pedidoId]?S.pedidos[o.pedidoId].obraId:null)||null);
@@ -56,7 +59,7 @@ async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;e
   membros=r.data||[];
   // nome escolhido pela própria pessoa em «O meu perfil» (fica na conta)
   const nomeMeu=user.user_metadata&&user.user_metadata.nome;if(nomeMeu)membros.forEach(m=>{m.nome=nomeMeu});
-  try{const pm=await sb.from('projeto_membros').select('empresa_id,ref,papel,nome,interno').eq('user_id',user.id);
+  try{const pm=await sb.from('projeto_membros').select('empresa_id,ref,papel,nome,interno,ver,escrever').eq('user_id',user.id);
     papeisLer(pm.data||[]);
     const conv=(pm.data||[]).filter(x=>!x.interno&&!membros.some(m=>m.empresa_id===x.empresa_id));
     if(conv.length){const em=await sb.from('empresas').select('id,nome');const nomeE=e=>((em.data||[]).find(x=>x.id===e)||{}).nome||'';
@@ -68,7 +71,8 @@ async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;e
   // Dois menus (17/12/2026): o administrador (conta subscrita) gere a empresa; os outros só veem os seus projetos.
   // Os papéis (arquiteto, gestor de projeto, engenheiro, encarregado) só existem dentro de cada projeto.
   let k='admin';try{localStorage.removeItem('lpjcd-ver')}catch(e){}
-  if(membro.papel!=='admin'){const ps=[...meusPapeis].filter(([x])=>x.startsWith(membro.empresa_id+'/')).map(([,p])=>({papel:p}));k=membro.convidado?membro.perfil:(ps.length?perfilConvidado(ps):(PERFIS[membro.perfil]&&membro.perfil!=='construtor'&&membro.perfil!=='arquiteto'?membro.perfil:'engenheiro'))}
+  if(membro.papel!=='admin'){const ps=[...meusPapeis].filter(([x])=>x.startsWith(membro.empresa_id+'/')).map(([,p])=>({papel:p.papel}));k=membro.convidado?membro.perfil:(ps.length?perfilConvidado(ps):(PERFIS[membro.perfil]&&membro.perfil!=='construtor'&&membro.perfil!=='arquiteto'?membro.perfil:'engenheiro'))}
+  permEmp={};if(membro.papel!=='admin'&&!membro.convidado)try{const q=await sb.from('papeis_permissoes').select('papel,ver,escrever').eq('empresa_id',empId);((q&&q.data)||[]).forEach(x=>{permEmp[x.papel]=x})}catch(e){}
   perfil=k;role=PERFIS[k].role;const rs=$('#role');if(rs)rs.value=role;
   try{await cloudCarregar()}catch(e){cloudMsg='Não foi possível carregar os dados ('+((e&&e.message)||'erro')+'). Verifique a ligação e recarregue a página.';mode='semempresa';render();return}
   sb.channel('reg-'+empId).on('postgres_changes',{event:'*',schema:'public',table:'registos',filter:'empresa_id=eq.'+empId},p=>{
