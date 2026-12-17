@@ -52,10 +52,8 @@ export default function Perfil() {
     setAGuardar("dados"); setMDados(null);
     const r = await X.sb.auth.updateUser({ data: { nome: n, telefone: tel.trim() } });
     if (r.error) { setAGuardar(""); setMDados({ ok: false, txt: traduzir(r.error.message) }); return; }
-    // o administrador também atualiza o nome que os colegas veem na lista de utilizadores
-    if (membro.papel === "admin" && !membro.convidado && X.empId) {
-      try { await X.sb.from("membros").update({ nome: n }).eq("empresa_id", X.empId).eq("user_id", eu.id); } catch (er) { /* fica só na conta */ }
-    }
+    // o nome que os colegas veem (lista de utilizadores e convidados dos projetos)
+    try { await X.sb.rpc("mudar_meu_nome", { p_nome: n }); } catch (er) { /* fica só na conta */ }
     if (X.membro) X.membro.nome = n;
     setAGuardar(""); setMDados({ ok: true, txt: "Dados guardados." });
     X.render();
