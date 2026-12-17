@@ -1,24 +1,25 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// No Cloudflare, os builds de ramos que não são o main (pré-visualizações dos PRs) nunca recebem
-// a ligação ao Supabase de produção: assim uma alteração em teste nunca mexe nos dados reais.
-// Se o Cloudflare tiver as variáveis do staging (VITE_SUPABASE_URL_STAGING e
-// VITE_SUPABASE_ANON_KEY_STAGING), as pré-visualizações ligam-se ao Supabase de staging,
-// que só tem dados fictícios. Sem elas, funcionam só com ?demo, como antes.
+// Pré-visualizações do Cloudflare (builds de ramos que não são o main).
+// Por agora (17/12/2026, decisão do Afonso) usam a mesma base de dados do main, porque ainda
+// não há dados de clientes: VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY.
+// Quando houver um Supabase de staging separado, basta criar no Cloudflare
+// VITE_SUPABASE_URL_STAGING e VITE_SUPABASE_ANON_KEY_STAGING: passam a ter prioridade.
+// Em qualquer pré-visualização ligada a uma base de dados, a app mostra uma faixa a avisar.
 const preVisualizacao = process.env.WORKERS_CI === "1" && process.env.WORKERS_CI_BRANCH !== "main";
-const stagingUrl = process.env.VITE_SUPABASE_URL_STAGING || "";
-const stagingChave = process.env.VITE_SUPABASE_ANON_KEY_STAGING || "";
-const comStaging = !!(stagingUrl && stagingChave);
+const comStaging = !!(process.env.VITE_SUPABASE_URL_STAGING && process.env.VITE_SUPABASE_ANON_KEY_STAGING);
+const url = comStaging ? process.env.VITE_SUPABASE_URL_STAGING : process.env.VITE_SUPABASE_URL;
+const chave = comStaging ? process.env.VITE_SUPABASE_ANON_KEY_STAGING : process.env.VITE_SUPABASE_ANON_KEY;
 
 export default defineConfig({
   plugins: [react()],
   server: { host: "::", port: 8080 },
   define: preVisualizacao
     ? {
-        "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(comStaging ? stagingUrl : ""),
-        "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(comStaging ? stagingChave : ""),
-        "import.meta.env.VITE_AMBIENTE": JSON.stringify(comStaging ? "staging" : "pre-visualizacao"),
+        "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(url || ""),
+        "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(chave || ""),
+        "import.meta.env.VITE_AMBIENTE": JSON.stringify(url && chave ? (comStaging ? "staging" : "pre-visualizacao-base-principal") : "pre-visualizacao"),
       }
     : {},
 });

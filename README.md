@@ -12,7 +12,7 @@ Aplicação de gestão de obra (nome provisório). React + Vite, com dados no Su
 
 ## Variáveis
 
-`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (chave pública) e `VITE_DATA_REGION`. Nas pré-visualizações do Cloudflare, `VITE_SUPABASE_URL_STAGING` e `VITE_SUPABASE_ANON_KEY_STAGING` ligam ao Supabase de staging. A chave de serviço nunca vai para a app.
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (chave pública) e `VITE_DATA_REGION`. Nas pré-visualizações do Cloudflare usam-se as mesmas; se existirem `VITE_SUPABASE_URL_STAGING` e `VITE_SUPABASE_ANON_KEY_STAGING`, ligam antes ao Supabase de staging. A chave de serviço nunca vai para a app.
 
 ## Novos ecrãs
 

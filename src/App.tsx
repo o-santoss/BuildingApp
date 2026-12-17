@@ -28,8 +28,9 @@ import { Documentos, TesourariaGeral, FaturacaoMovel, limparCompleto, pedirCompl
 import { SubMenu, TopoIcones, TabelasCartoes } from "./react/Construtor";
 import { Ocorrencias, Materiais, Maquinas, Contactos } from "./react/Estaleiro";
 
-// Pré-visualização ligada ao Supabase de staging (ver vite.config.ts).
-const STAGING = import.meta.env.VITE_AMBIENTE === "staging";
+// Pré-visualização de um ramo ligada a uma base de dados (ver vite.config.ts).
+const AMBIENTE = import.meta.env.VITE_AMBIENTE as string | undefined;
+const STAGING = AMBIENTE === "staging" || AMBIENTE === "pre-visualizacao-base-principal";
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();
 
 // Estrutura da página. Os ecrãs são desenhados pelos módulos em public/legacy,
@@ -69,7 +70,7 @@ function Shell() {
           </div>
         ) : STAGING ? (
           <div id="demo-bar" role="note">
-            <strong>Pré-visualização de um ramo em teste.</strong> Está ligada à base de dados da app: o que gravar aqui fica gravado.
+            <strong>Pré-visualização de um ramo em teste.</strong> {AMBIENTE === "staging" ? "Ligada à base de dados de testes (staging)." : "Ligada à mesma base de dados da app principal: o que gravar aqui fica gravado."}
           </div>
         ) : null}
         <div id="rx-avisos"></div>

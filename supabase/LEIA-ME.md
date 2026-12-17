@@ -25,16 +25,16 @@ Regras:
 
 As pré-visualizações do Cloudflare ligam-se ao staging quando o Cloudflare tem as variáveis
 `VITE_SUPABASE_URL_STAGING` e `VITE_SUPABASE_ANON_KEY_STAGING` (ver `vite.config.ts`).
-Sem elas, funcionam só com `?demo`, como antes. O `main` usa sempre `VITE_SUPABASE_URL` e
-`VITE_SUPABASE_ANON_KEY` (produção). Em staging, a app mostra uma faixa "Ambiente de testes".
+Sem elas, usam a mesma base do `main` (`VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`). O `main`
+usa sempre estas. Em qualquer pré-visualização ligada a uma base, a app mostra uma faixa a avisar.
 
 ### Por agora (17/12/2026): uma só base de dados
 
 Enquanto não houver dados de clientes, as pré-visualizações usam o **mesmo Supabase** que o `main`
-(decisão do Afonso): no Cloudflare, `VITE_SUPABASE_URL_STAGING` e `VITE_SUPABASE_ANON_KEY_STAGING`
-têm os valores da base atual. Os segredos `STAGING_*` **não** se põem no GitHub, para as migrações
+(decisão do Afonso): sem `VITE_SUPABASE_URL_STAGING`, usam `VITE_SUPABASE_URL` e
+`VITE_SUPABASE_ANON_KEY`, que o Cloudflare já tem (ver `vite.config.ts`). Os segredos `STAGING_*` **não** se põem no GitHub, para as migrações
 dos PRs não se aplicarem sozinhas a essa base. Antes de entrarem os primeiros clientes, cria-se um
-Supabase de staging separado e trocam-se as duas variáveis no Cloudflare.
+Supabase de staging separado e criam-se as duas variáveis `_STAGING` no Cloudflare.
 
 ## Passar a produção para as migrações (uma vez só)
 
