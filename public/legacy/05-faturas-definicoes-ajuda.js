@@ -57,7 +57,7 @@ async function saveFile(filename,data,fallback){
 /* ---------- marca LPJ, ajuda, proteção de dados e exemplos ---------- */
 const LOGO=(typeof window!=='undefined'&&window.LPJ_LOGO)||'logo.png';let rgpdSeen=false;
 // Sem assinatura de terceiros (17/12/2026): a app é disponibilizada pela própria empresa.
-const credit=()=>'';
+const credit=()=>'<div class="fim-pag" aria-hidden="true"></div>';
 const lpjBan=()=>'';
 function paintRgpd(){const el=$('#rgpd');if(!el)return;let ok=rgpdSeen;try{ok=ok||!!localStorage.getItem('lpjcdb-rgpd')}catch(e){}
   if(ok||!ready()){el.hidden=true;return}el.hidden=false;

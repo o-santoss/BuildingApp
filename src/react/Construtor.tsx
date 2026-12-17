@@ -22,17 +22,17 @@ export function useMovel() {
 }
 
 // Quadrados de cada secção (pela ordem dos esboços) e outros ecrãs que pertencem à secção.
-// Reestruturação de 17/12/2026: «Operações» passa a «Projetos» (a lista de projetos e as aprovações de todos).
+// Reestruturação de 17/12/2026: a secção «Operações» passa a «Projetos» (a lista de projetos e as aprovações de todos).
 // O que é de um projeto (tarefas, presenças, fotos, diário, ocorrências, materiais, desenhos, documentos) saiu do menu:
 // está dentro de cada projeto (botoesObra, mais abaixo). A empresa fica com as equipas, a gestão e os registos.
 export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "presencas", "ocorrencias", "materiais"], filtro: false },
+  "Projetos": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "presencas", "ocorrencias", "materiais"], filtro: false },
   "Equipas": { q: ["planeamento", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Gestão": { q: ["faturacao", "faturas", "tesouraria", "resultados", "estado"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "precos", "despesas"], extra: ["colaboradores"], filtro: false },
   "Conta": { q: ["definicoes", "historico", "ajuda"], extra: ["perfil"], filtro: false },
 };
-export const BARRA_SEC = ["Operações", "Equipas", "Gestão"];
+export const BARRA_SEC = ["Projetos", "Equipas", "Gestão"];
 // Encarregado (PDF de 15/12/2026): Hoje · Operações (tarefas, ocorrências, materiais) · Equipa (presenças,
 // planeamento, máquinas) · Desenhos · Mais (contactos e conta). Sem dinheiro.
 export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
@@ -44,7 +44,7 @@ export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boo
 // Project manager (PDF de 15/12/2026): igual ao construtor, mas a Gestão passa a «Custos» (resultados das obras,
 // faturas recebidas e faturação), sem tesouraria nem contas com o Estado.
 export const SEC_PM: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "presencas", "ocorrencias", "materiais"], filtro: false },
+  "Projetos": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "presencas", "ocorrencias", "materiais"], filtro: false },
   "Equipas": { q: ["planeamento", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Custos": { q: ["resultados", "faturas", "faturacao"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros"], extra: [], filtro: false },
@@ -65,7 +65,7 @@ export const SEC_ARQ = SEC_PROJ(false);
 export const SEC_ENG = SEC_PROJ(true);
 // Um só sítio para escolher as secções e a barra de cada perfil (o PM e o arquiteto/engenheiro vieram de ramos diferentes).
 export const seccoes = (X: any) => (X && X.perfil === "encarregado" ? SEC_ENC : X && X.perfil === "pm" ? SEC_PM : X && X.perfil === "arquiteto" ? SEC_ARQ : X && X.perfil === "engenheiro" ? SEC_ENG : SECCOES);
-export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : X && X.perfil === "pm" ? ["Operações", "Equipas", "Custos"] : X && ["arquiteto", "engenheiro"].includes(X.perfil) ? ["Desenhos", "Pedidos", "Visitas"] : BARRA_SEC);
+export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : X && X.perfil === "pm" ? ["Projetos", "Equipas", "Custos"] : X && ["arquiteto", "engenheiro"].includes(X.perfil) ? ["Desenhos", "Pedidos", "Visitas"] : BARRA_SEC);
 // Nomes para quem ainda não tem conta (demonstração), iguais aos dos esboços.
 const NOMES_DEMO: Record<string, string> = { construtor: "Luís Pereira", admin: "Luís Pereira", encarregado: "Rui Martins", pm: "Ana Costa", arquiteto: "Sofia Lopes", engenheiro: "Vítor Santos", cliente: "Dono de obra" };
 export const nomePessoa = (X: any) => String((X.membro && (X.membro.nome || X.membro.email)) || (X.mode !== "cloud" && NOMES_DEMO[X.perfil]) || (X.PERFIS[X.perfil] || {}).nome || "").replace(/@.*/, "");
@@ -81,7 +81,8 @@ const NOME: Record<string, string> = {
 export const nomeEntrada = (h: string) => NOME[h] || h;
 export const ICONES: Record<string, string> = {
   resumo: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
-  "Operações": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
+  "Operações": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+  "Projetos": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
   "Equipas": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
   "Gestão": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   "Custos": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
