@@ -303,7 +303,7 @@ export default function Inicio() {
 export function mostrarInicio(): boolean {
   try {
     const q = new URLSearchParams(location.search);
-    if (q.has("entrar") || q.has("registar") || q.has("code") || q.has("error")) return false;
+    if (q.has("entrar") || q.has("registar") || q.has("conta-registada") || q.has("code") || q.has("error")) return false;
     const h = location.hash || "";
     const seccoes = ["#funcionalidades", "#para-quem", "#como-funciona", "#planos", "#perguntas"];
     if (h.length > 1 && seccoes.indexOf(h) < 0) return false;

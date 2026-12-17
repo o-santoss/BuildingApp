@@ -54,7 +54,8 @@ Deno.serve(async (req) => {
   const conv = await servidor.auth.admin.inviteUserByEmail(email, { data: { nome, motivo: "projeto", projeto, papel, convidado_por: quem }, redirectTo: volta });
   if (!conv.error) return resposta({ ok: true, id: ins.data.id, email: "conta_nova" });
   if (/already|registered|exists/i.test(conv.error.message)) {
-    const ent = await comoEle.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: volta } });
+    // quem já tem conta volta à app sem a página «Conta registada com sucesso»
+    const ent = await comoEle.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: volta && volta.replace(/\?conta-registada$/, "") } });
     return resposta({ ok: true, id: ins.data.id, email: ent.error ? "nao_enviado" : "entrada" });
   }
   return resposta({ ok: true, id: ins.data.id, email: "nao_enviado", aviso: conv.error.message });

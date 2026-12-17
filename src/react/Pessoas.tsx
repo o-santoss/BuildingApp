@@ -158,7 +158,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     if (!da) {
       const ob = (X.S.obras || {})[refId] || (X.S.projetos || {})[refId];
       let f: any = null;
-      try { f = await X.sb.functions.invoke("convidar-projeto", { body: { empresa_id: X.empId, ref: refId, email: em, nome: row.nome, papel, projeto: ob ? ob.designacao || ob.nome || ob.codigo : "", voltar: location.origin + location.pathname } }); } catch (x) { f = { error: x }; }
+      try { f = await X.sb.functions.invoke("convidar-projeto", { body: { empresa_id: X.empId, ref: refId, email: em, nome: row.nome, papel, projeto: ob ? ob.designacao || ob.nome || ob.codigo : "", voltar: location.origin + location.pathname + "?conta-registada" } }); } catch (x) { f = { error: x }; }
       const st = f && f.error && f.error.context && f.error.context.status;
       if (f && !f.error && f.data && f.data.ok) enviado = f.data.email === "nao_enviado" ? "sem-email" : "email";
       else if (f && f.error && st && st !== 404) {

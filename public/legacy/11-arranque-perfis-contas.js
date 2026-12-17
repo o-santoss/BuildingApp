@@ -32,13 +32,18 @@ async function meusProjetosLer(){if(!sb||!eu)return;try{const r=await sb.from('p
 const CLOUD=()=>window.LPJ_CLOUD&&window.LPJ_CLOUD.url&&window.LPJ_CLOUD.anonKey&&window.supabase?window.LPJ_CLOUD:null;
 const obraDe=(c,o)=>c==='obras'||c==='projetos'?o.id:(o.obraId||o.projetoId||(c==='propostas'&&S.pedidos[o.pedidoId]?S.pedidos[o.pedidoId].obraId:null)||null);
 const PERF_SB={admin:'admin',construtor:'construtor',pm:'pm',arquiteto:'arquiteto',engenheiro:'engenheiro',cliente:'cliente'};
+// Página «Conta registada com sucesso» (17/12/2026): os links dos emails de registo e de convite voltam a
+// <endereço da app>/?conta-registada; a pessoa vê esta página antes de entrar.
+const VOLTA_REGISTO=()=>location.origin+location.pathname+'?conta-registada';
+let contaRegistada=/[?&]conta-registada\b/.test(location.search);
+function contaRegistadaFim(){if(!contaRegistada)return;contaRegistada=false;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
 async function cloudInit(){const C=CLOUD();mode='login';
   // Conta criada pelo administrador (17/12/2026): o link do email traz type=invite; antes de entrar, a pessoa escolhe a palavra-passe.
   if(/type=invite/.test(location.hash)){cloudRec=true;cloudMsg='Bem-vindo! Escolha a sua palavra-passe para entrar.'}
   sb=window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){cloudRec=true;mode='login';render()}else if(ev==='SIGNED_OUT'){location.hash='';location.reload()}else if(ev==='SIGNED_IN'&&ses&&!eu&&!cloudRec)cloudEntrar(ses.user)});
+  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){cloudRec=true;mode='login';render()}else if(ev==='SIGNED_OUT'){location.hash='';location.reload()}else if(ev==='SIGNED_IN'&&ses&&!eu&&!cloudRec&&!contaRegistada)cloudEntrar(ses.user)});
   let ses=null;try{const r=await sb.auth.getSession();ses=r.data&&r.data.session}catch(e){}
-  if(!ses||cloudRec){render();return}await cloudEntrar(ses.user)}
+  if(!ses){contaRegistadaFim();render();return}if(cloudRec||contaRegistada){render();return}await cloudEntrar(ses.user)}
 async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;eu=user;meId=user.email||user.id;mode='loading';render();
   try{await sb.rpc('aceitar_convites')}catch(e){}
   await convProjLer();
@@ -89,7 +94,8 @@ function acesso(lado,corpo){const L={
   <div class="ac-marca-txt"><h2>${L[0]}</h2><p>${L[1]}</p><ul>${L[2].map(t=>`<li>${AC_VISTO}${t}</li>`).join('')}</ul></div>
   <p class="ac-marca-pe"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p></aside>
   <main class="ac-form"><a class="ac-voltar" href="./">← Página inicial</a><div class="ac-caixa">${corpo}</div></main></div>`}
-function vLogin(){const t=ui.loginTab||(/[?&]registar\b/.test(location.search)?'criar':'entrar');
+function vLogin(){
+  if(contaRegistada&&!cloudRec)return acesso('geral',`<div class="ac-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg></div><h1>Conta registada com sucesso</h1><p class="ac-sub">O seu email ficou confirmado e a conta já está pronta a usar.</p><button type="button" class="btn primary big ac-largo" data-act="contaRegistadaOk">Entrar no Construction Desk</button>`);const t=ui.loginTab||(/[?&]registar\b/.test(location.search)?'criar':'entrar');
   const olho=`<button type="button" class="ac-olho" data-act="verPass" aria-label="Mostrar a palavra-passe" aria-pressed="false">Mostrar</button>`;
   if(cloudRec)return acesso('geral',`<h1>Nova palavra-passe</h1><p class="ac-sub">Escolha uma palavra-passe nova, com pelo menos 8 caracteres.</p><form id="lgf" data-f="nova"><div class="fld"><label for="lg-p">Nova palavra-passe</label><div class="ac-pass"><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required>${olho}</div></div><div class="${acMsgCls(cloudMsg)}" id="lg-err" role="alert">${esc(cloudMsg)}</div><button class="btn primary big ac-largo" type="submit">Guardar e entrar</button></form>`);
   const email=`<div class="fld"><label for="lg-e">Email</label><input id="lg-e" type="email" autocomplete="email" placeholder="nome@empresa.pt" required value="${esc(ui.loginEmail||'')}"></div>`;
@@ -143,13 +149,13 @@ async function loginSubmit(f){const t=f.dataset.f,e=($('#lg-e')||{}).value,p=($(
   const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;
   try{if(e)ui.loginEmail=e.trim();
     if(t==='entrar'){const r=await sb.auth.signInWithPassword({email:e.trim(),password:p});if(r.error){if(/not confirmed/i.test(r.error.message)){ui.reenviar=e.trim();cloudMsg='Ainda não confirmou este email. Abra o email de confirmação que lhe enviámos (veja também no spam) ou peça outro.';render();return}return err(r.error.message==='Invalid login credentials'?'Email ou palavra-passe errados.':r.error.message)}await cloudEntrar(r.data.user)}
-    else if(t==='criar'){const r=await sb.auth.signUp({email:e.trim(),password:p,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)return err(r.error.message);
+    else if(t==='criar'){const r=await sb.auth.signUp({email:e.trim(),password:p,options:{emailRedirectTo:VOLTA_REGISTO()}});if(r.error)return err(r.error.message);
       if(r.data.session)await cloudEntrar(r.data.user);
       // o Supabase não diz que o email já existe: devolve uma conta sem identidades e não envia email
       else if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length)err('Já existe uma conta com este email. Entre, ou use «Esqueci-me» para criar uma palavra-passe nova.');
       else{ui.reenviar=e.trim();cloudMsg='Conta criada. Enviámos um email de confirmação para '+e.trim()+'. Abra-o e depois entre. Não chegou? Confirme se o email está bem escrito e veja no spam.';render()}}
     else if(t==='link'){const r=await sb.auth.signInWithOtp({email:e.trim(),options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});if(r.error)return err(r.error.message);err('Enviámos um link de entrada para '+e.trim()+'. Abra-o neste dispositivo.')}
-    else if(t==='nova'){const r=await sb.auth.updateUser({password:p});if(r.error)return err(r.error.message);cloudRec=false;cloudMsg='';const s=await sb.auth.getSession();if(s.data.session)await cloudEntrar(s.data.session.user)}
+    else if(t==='nova'){const r=await sb.auth.updateUser({password:p});if(r.error)return err(r.error.message);cloudRec=false;cloudMsg='';if(contaRegistada){render();return}const s=await sb.auth.getSession();if(s.data.session)await cloudEntrar(s.data.session.user)}
     else if(t==='empresa'){const ind=ui.ctTipo==='individual',r=await sb.rpc('criar_empresa',{p_nome:ind?$('#lg-nome').value:$('#lg-empId').value,p_nome_pessoa:$('#lg-nome').value||null,p_tipo:ind?'individual':'empresa',p_nif:($('#lg-nif')&&$('#lg-nif').value)||null});if(r.error)return err(r.error.message);cloudMsg='';eu=null;const s=await sb.auth.getSession();await cloudEntrar(s.data.session.user)}}
   catch(x){err('Sem ligação. Tente outra vez.')}finally{if(b)b.disabled=false}}
 
