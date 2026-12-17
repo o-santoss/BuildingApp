@@ -279,18 +279,18 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
   }, [fechar]);
   const cloud = X.mode === "cloud";
   // no modo local dos testes todos os perfis estão disponíveis; com contas reais, os papéis da pessoa
-  const perfis: string[] = cloud ? [X.perfil] : Object.keys(X.PERFIS).filter((k) => k !== "cliente");
+  const perfis: string[] = cloud ? [] : Object.keys(X.PERFIS).filter((k) => k !== "cliente");
   return (
     <div className="conta-menu" role="menu" aria-label="A sua conta">
       <div className="cm-cab"><strong>{nomeConta(X)}</strong></div>
       <a role="menuitem" className="cm-op" href="#perfil" onClick={fechar}>O meu perfil</a>
-      <div className="cm-cab cm-sub"><span className="muted">Ver a app como</span></div>
+      {/* «Ver a app como» deixou de existir com contas reais (17/12/2026); fica só no modo local dos testes */}
+      {cloud ? null : <div className="cm-cab cm-sub"><span className="muted">Ver a app como</span></div>}
       {perfis.map((k) => (
         <button key={k} type="button" role="menuitemradio" aria-checked={k === X.perfil} className="cm-op" {...(k === X.perfil ? {} : { "data-act": "entrar", "data-k": k })} onClick={fechar}>
           <span>{(X.PERFIS[k] || {}).nome || k}</span>{k === X.perfil ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg> : null}
         </button>
       ))}
-      {cloud ? <button type="button" role="menuitem" className="cm-op" data-act="trocarPerfil" onClick={fechar}>Empresa e conta…</button> : null}
       {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button> : null}
     </div>
   );

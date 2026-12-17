@@ -61,7 +61,8 @@ async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;e
   let pick=null;try{pick=localStorage.getItem('lpjcd-empresa')}catch(e){}
   membro=membros.find(m=>m.empresa_id===pick)||membros[0];empId=membro.empresa_id;
   if(membro.perfil==='cliente'&&!membro.convidado){mode='cliente';render();return}
-  let k=membro.perfil;if(membro.papel==='admin'){let v=null;try{v=localStorage.getItem('lpjcd-ver')}catch(e){}k=PERFIS[v]?v:(PERFIS[membro.perfil]?membro.perfil:'admin')}
+  // «Pré-visualizar como» saiu (17/12/2026): o administrador vê sempre o ecrã do seu perfil
+  let k=membro.perfil;if(membro.papel==='admin'){try{localStorage.removeItem('lpjcd-ver')}catch(e){}k=PERFIS[membro.perfil]?membro.perfil:'admin'}
   perfil=k;role=PERFIS[k].role;const rs=$('#role');if(rs)rs.value=role;
   try{await cloudCarregar()}catch(e){cloudMsg='Não foi possível carregar os dados ('+((e&&e.message)||'erro')+'). Verifique a ligação e recarregue a página.';mode='semempresa';render();return}
   sb.channel('reg-'+empId).on('postgres_changes',{event:'*',schema:'public',table:'registos',filter:'empresa_id=eq.'+empId},p=>{
@@ -158,16 +159,6 @@ async function loginSubmit(f){const t=f.dataset.f,e=($('#lg-e')||{}).value,p=($(
     else if(t==='nova'){const r=await sb.auth.updateUser({password:p});if(r.error)return err(r.error.message);cloudRec=false;cloudMsg='';if(contaRegistada){render();return}const s=await sb.auth.getSession();if(s.data.session)await cloudEntrar(s.data.session.user)}
     else if(t==='empresa'){const ind=ui.ctTipo==='individual',r=await sb.rpc('criar_empresa',{p_nome:ind?$('#lg-nome').value:$('#lg-empId').value,p_nome_pessoa:$('#lg-nome').value||null,p_tipo:ind?'individual':'empresa',p_nif:($('#lg-nif')&&$('#lg-nif').value)||null});if(r.error)return err(r.error.message);cloudMsg='';eu=null;const s=await sb.auth.getSession();await cloudEntrar(s.data.session.user)}}
   catch(x){err('Sem ligação. Tente outra vez.')}finally{if(b)b.disabled=false}}
-
-/* conta: menu do utilizador */
-function contaMenu(){const P=perfilAtual(),adm=membro&&membro.papel==='admin';
-  showModal(`<div class="mh"><h2>A sua conta</h2><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div><div class="mb">
-  <p style="margin-top:0"><strong>${esc(membro&&membro.nome||eu.email)}</strong><br><span class="muted">${esc(eu.email)} · ${esc(membro.empresas?membro.empresas.nome:'')} · ${esc(PERFIS[membro.perfil]?PERFIS[membro.perfil].nome:membro.perfil)}</span></p>
-  ${role!=='dono'?'<p style="margin:0 0 12px"><button type="button" class="btn sm" data-act="irPerfil">O meu perfil</button></p>':''}
-  ${membros.length>1?`<div class="fld"><label for="cm-empId">Empresa</label><select id="cm-empId" data-ch="trocaEmp">${membros.map(m=>`<option value="${esc(m.empresa_id)}"${m.empresa_id===empId?' selected':''}>${esc(m.empresas?m.empresas.nome:m.empresa_id)}</option>`).join('')}</select></div>`:''}
-  ${adm?`<h4 class="fh" style="margin-top:14px">Pré-visualizar como</h4><p class="muted" style="margin:0 0 8px;font-size:12.5px">Como administrador, pode ver a aplicação com o ecrã de cada perfil. Os dados são os mesmos.</p><div class="chips">${Object.entries(PERFIS).filter(([k])=>k!=='cliente').map(([k,X])=>`<button type="button" class="chip${k===perfil?' on':''}" data-act="verComo" data-k="${k}">${X.nome}</button>`).join('')}</div>`:''}
-  <h4 class="fh" style="margin-top:14px">Os seus dados</h4><p class="muted" style="margin:0 0 8px;font-size:12.5px">Pode descarregar o que a aplicação guarda sobre si ou apagar a sua conta. Os registos das obras pertencem à empresa e ficam nela.</p><div class="toolbar">${btn('Descarregar os meus dados','meusDados',{},'sm')}${btn('Apagar a minha conta','apagarConta',{},'sm danger')}<a class="btn sm" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></div>
-  </div><div class="mf">${btn('Sair','sair',{},'')}<span class="sp"></span>${btn('Fechar','closeModal')}</div>`)}
 
 /* utilizadores e convites (Definições) */
 async function usersLoad(){if(!sb||!empId)return;const [m,c]=await Promise.all([sb.from('membros').select('user_id,email,nome,perfil,papel,ativo').eq('empresa_id',empId).order('email'),sb.from('convites').select('id,email,nome,perfil,papel,criado_em').eq('empresa_id',empId).is('aceite_em',null).order('criado_em')]);

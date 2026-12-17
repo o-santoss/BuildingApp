@@ -164,7 +164,6 @@ const ACT={
  async meusDados(){const r=await sb.rpc('os_meus_dados');if(r.error){toast(r.error.message);return}saveFile('os-meus-dados-'+today()+'.json',new Blob([JSON.stringify(r.data,null,2)],{type:'application/json'}));toast('Ficheiro com os seus dados descarregado.')},
  apagarConta(){openForm({title:'Apagar a minha conta',saveLabel:'Apagar a conta',intro:'A sua conta e o acesso às empresas são apagados e o seu nome sai do histórico. Os registos das obras ficam na empresa. Os vistos que deu em desenhos e as aprovações de autos que registou ficam guardados com o seu nome, a data e a hora, como prova de obra. Não é possível desfazer.',fields:[{k:'email',l:'Escreva o seu email para confirmar',t:'email',req:1}],validate:v=>String(v.email).trim().toLowerCase()===String(eu.email).toLowerCase()?'':'O email não corresponde ao da sua conta.',onSave:async()=>{const r=await sb.rpc('apagar_minha_conta');if(r.error){toast(r.error.message);return}try{localStorage.removeItem('lpjcd-ver');localStorage.removeItem('lpjcd-empresa')}catch(e){}await sb.auth.signOut();location.hash='';location.reload()}})},
  acessosUpd(){acessosD=null;render()},
- verComo(d){try{localStorage.setItem('lpjcd-ver',d.k)}catch(e){}closeModal();setPerfil(d.k)},
  // Admin › Pessoas › Criar conta (17/12/2026), como no Office 365: o administrador cria a conta do colega e o colega
  // recebe um email para escolher a palavra-passe (função criar-conta no Supabase). Os convites para um projeto fazem-se dentro do projeto.
  convidar(){openForm({title:'Criar a conta de um colega',saveLabel:'Criar conta',values:{perfil:'construtor',adm:false},intro:'O colega recebe um email para escolher a palavra-passe. Quando entrar, fica logo nesta empresa com este perfil. Para chamar alguém de fora só para um projeto, abra o projeto e use «Pessoas e convites».',fields:[{k:'nome',l:'Nome',req:1},{k:'email',l:'Email',t:'email',req:1},{k:'perfil',l:'Perfil',t:'select',o:Object.entries(PERFIS).map(([k,X])=>[k,X.nome])},{k:'adm',l:'Administrador (cria contas e muda perfis)',t:'check'}],onSave:async v=>{const email=v.email.trim().toLowerCase();
@@ -177,8 +176,7 @@ const ACT={
  async userAdmin(d){const r=await sb.from('membros').update({papel:d.a}).match({empresa_id:empId,user_id:d.u});if(r.error)toast(r.error.message);usersLoad()},
  userDel(d){askConfirm('Remover esta pessoa da empresa? Deixa de ter acesso aos dados.','Remover',async()=>{const r=await sb.from('membros').delete().match({empresa_id:empId,user_id:d.u});if(r.error)toast(r.error.message);usersLoad()})},
  async convDel(d){const r=await sb.from('convites').delete().eq('id',d.id);if(r.error)toast(r.error.message);usersLoad()},entrarCli(){const c=$('#e-cli');setPerfil('cliente',c&&c.value)},
- irPerfil(){closeModal();location.hash='#perfil'},
- trocarPerfil(){if(mode==='cloud'){contaMenu();return}perfil=null;try{localStorage.removeItem('lpjcdb-perfil')}catch(e){}closeModal();render()},
+ trocarPerfil(){if(mode==='cloud'){location.hash='#perfil';return}perfil=null;try{localStorage.removeItem('lpjcdb-perfil')}catch(e){}closeModal();render()},
  pSec(d){ui.pSec=d.s;ui.pMais=false;ui.pPed='';ui.pArq=false;render();try{window.scrollTo(0,0)}catch(e){}},pMais(){ui.pMais=!ui.pMais;render()},
  pFoto(d){openAnexo((S.fotos[d.id]||{}).anexo)},
  pOpen(d){if(d.t==='pedido'){ui.pSec='orcs';ui.pPed=d.id;ui.pArq=false;render()}else pEscolhaView(d.id)},

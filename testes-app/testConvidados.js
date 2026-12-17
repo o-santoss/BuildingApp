@@ -51,6 +51,11 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await sair();await criar('mary@mail.pt');
  await p.click('[data-act="convResp"][data-v="1"]');await W(2000);
  ok(await p.evaluate(()=>LPJ.role==='dono'&&LPJ.membro.convidado),'a dona de obra convidada entra na área do cliente');
+ // a janela «A sua conta» saiu (17/12/2026): o botão do nome abre «O meu perfil», com os dados e sair
+ await p.click('#perfbtn');await W(800);const pf=await p.locator('#view').textContent();
+ ok(/O meu perfil/.test(pf)&&/Os seus dados/.test(pf)&&await p.locator('#view [data-act="sair"]').count()===1&&await p.locator('#modal-root .modal, #modal-root .mh').count()===0,'a dona de obra abre o perfil, com os seus dados e sair, sem janela');
+ ok(await p.locator('[data-act="verComo"]').count()===0,'sem «Pré-visualizar como»');
+ await p.click('#view a[href="#"]');await W(800);
  await p.click('.pside [data-s="aprov"]');await W(600);
  const ac=p.locator('.card[data-item="auto"]').first();ok(await ac.count()===1,'vê o auto à espera de aprovação');
  await ac.locator('[data-k="aprovar"]').click();await W(400);await p.click('#mform button[type=submit]');await W(900);
