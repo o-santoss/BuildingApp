@@ -74,7 +74,11 @@ const ROLES={prop:'Proprietário da conta',admin:'Administrador',dir:'Diretor de
 const AREAS={cad:'Clientes, fornecedores, subempreiteiros',pess:'Trabalhadores e equipas',plan:'Planeamento de equipas',pres:'Presenças (registo diário e mapa)',precos:'Base de preços',obras:'Obras',orc:'Orçamento',autos:'Autos de medição',custos:'Custos, margens e tesouraria',fat:'Faturação',proj:'Projetos, honorários e licenciamento',defs:'Definições'};
 const full={cad:2,pess:2,plan:2,pres:2,precos:2,obras:2,orc:3,autos:3,custos:2,fat:2,proj:2,defs:2};
 const PERM={prop:full,admin:full,dir:{cad:1,pess:1,plan:2,pres:2,precos:2,obras:2,orc:2,autos:3,custos:1,fat:1,proj:2,defs:0},enc:{cad:0,pess:1,plan:1,pres:2,precos:0,obras:1,orc:0,autos:0,custos:0,fat:0,proj:0,defs:0},med:{cad:0,pess:0,plan:0,pres:0,precos:1,obras:1,orc:1,autos:2,custos:0,fat:0,proj:1,defs:0},dono:{}};
-const can=(a,l=1)=>((PERM[role]||{})[a]||0)>=l;
+const canBase=(a,l=1)=>((PERM[role]||{})[a]||0)>=l;
+// Dono do projeto (17/12/2026): quem criou o projeto (o responsável) tem, dentro dele, todas as funcionalidades de um projeto,
+// seja qual for o seu perfil. O encarregado continua sem valores (preços, custos, faturação), como a base de dados garante.
+const AREAS_PROJETO=['obras','orc','autos','custos','fat','pres','proj'],AREAS_VALORES=['orc','autos','custos','fat'];
+const can=(a,l=1)=>canBase(a,l)||(AREAS_PROJETO.includes(a)&&!(perfil==='encarregado'&&AREAS_VALORES.includes(a))&&(full[a]||0)>=l&&typeof donoDoProjetoAberto==='function'&&donoDoProjetoAberto());
 const ESTADOS={proposta:'Proposta',adjudicada:'Adjudicada','em-curso':'Em curso',suspensa:'Suspensa',concluida:'Concluída',garantia:'Em garantia',encerrada:'Encerrada',cancelada:'Cancelada'};
 const ECLS={'em-curso':'ok',adjudicada:'acc',suspensa:'warn',cancelada:'bad'};
 const ATIVAS=['adjudicada','em-curso','suspensa'];

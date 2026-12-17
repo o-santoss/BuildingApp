@@ -17,6 +17,13 @@ function setPerfil(k,cid){const P=PERFIS[k];perfil=k;role=P.role;try{localStorag
   document.body.classList.remove('entrar');if(location.hash==='#'+P.home)render();else location.hash='#'+P.home}
 /* ---------- contas reais e dados na cloud (Supabase) ---------- */
 let sb=null,eu=null,membro=null,membros=[],empId=null,cloudMsg='',cloudRec=false,usersD=null;
+// Projetos de que esta pessoa é responsável (quem os criou), como "empresa/ref". Ver can() em 01-base.js.
+let meusProjetos=new Set();
+function donoDoProjetoAberto(){if(!empId||!meusProjetos.size)return false;const r=route||'';
+  const id=r.startsWith('obra-')?r.slice(5):r.startsWith('projeto-')?r.slice(8):(window.LPJ_PROJETO_ABERTO?window.LPJ_PROJETO_ABERTO(r):'');
+  return!!id&&meusProjetos.has(empId+'/'+id)}
+async function meusProjetosLer(){if(!sb||!eu)return;try{const r=await sb.from('projeto_membros').select('empresa_id,ref').eq('user_id',eu.id).eq('papel','responsavel').eq('interno',true);
+  if(!r.error)meusProjetos=new Set((r.data||[]).map(x=>x.empresa_id+'/'+x.ref))}catch(e){}}
 const CLOUD=()=>window.LPJ_CLOUD&&window.LPJ_CLOUD.url&&window.LPJ_CLOUD.anonKey&&window.supabase?window.LPJ_CLOUD:null;
 const obraDe=(c,o)=>c==='obras'||c==='projetos'?o.id:(o.obraId||o.projetoId||(c==='propostas'&&S.pedidos[o.pedidoId]?S.pedidos[o.pedidoId].obraId:null)||null);
 const PERF_SB={admin:'admin',construtor:'construtor',pm:'pm',arquiteto:'arquiteto',engenheiro:'engenheiro',cliente:'cliente'};
@@ -35,6 +42,7 @@ async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;e
   // nome escolhido pela própria pessoa em «O meu perfil» (fica na conta)
   const nomeMeu=user.user_metadata&&user.user_metadata.nome;if(nomeMeu)membros.forEach(m=>{m.nome=nomeMeu});
   try{const pm=await sb.from('projeto_membros').select('empresa_id,ref,papel,nome,interno').eq('user_id',user.id);
+    meusProjetos=new Set((pm.data||[]).filter(x=>x.papel==='responsavel'&&x.interno).map(x=>x.empresa_id+'/'+x.ref));
     const conv=(pm.data||[]).filter(x=>!x.interno&&!membros.some(m=>m.empresa_id===x.empresa_id));
     if(conv.length){const em=await sb.from('empresas').select('id,nome');const nomeE=e=>((em.data||[]).find(x=>x.id===e)||{}).nome||'';
       [...new Set(conv.map(x=>x.empresa_id))].forEach(e=>{const ps=conv.filter(x=>x.empresa_id===e);membros.push({empresa_id:e,perfil:perfilConvidado(ps),papel:'convidado',convidado:true,nome:(ps.find(x=>x.nome)||{}).nome||'',email:user.email,empresas:{nome:nomeE(e)},projetos:ps})})}}catch(e){}
@@ -57,7 +65,7 @@ async function cloudCarregar(){const N={};COLS.forEach(c=>N[c]={});let from=0;
   if(membro&&membro.convidado)convidadoPreparar();
   if(membro&&membro.perfil==='encarregado'&&membro.papel!=='admin'&&!membro.convidado){const q=await sb.rpc('equipa_basica',{p_empresa:empId});if(!q.error&&q.data)q.data.forEach(x=>{S.trabalhadores[x.id]=x.dados})}
   await filaAplicar()}
-async function cloudWrite(c,id,o){if(o){const r=await sb.from('registos').upsert({empresa_id:empId,colecao:c,id,obra_id:obraDe(c,o),dados:clone(o)});if(r.error)throw r.error}
+async function cloudWrite(c,id,o){if(o){const r=await sb.from('registos').upsert({empresa_id:empId,colecao:c,id,obra_id:obraDe(c,o),dados:clone(o)});if(r.error)throw r.error;if((c==='obras'||c==='projetos')&&!meusProjetos.has(empId+'/'+id))meusProjetosLer().then(()=>render())}
   else{const r=await sb.from('registos').delete().match({empresa_id:empId,colecao:c,id});if(r.error)throw r.error}}
 async function cloudUpload(f,nome){const ext=(String(nome).match(/\.[a-z0-9]{1,6}$/i)||[''])[0].toLowerCase(),path=empId+'/'+uid()+ext;
   const r=await sb.storage.from('anexos').upload(path,f,{contentType:f.type||undefined,upsert:false});if(r.error)throw{code:'upload',message:r.error.message};return{id:path,sb:1,nome,tipo:f.type,tam:f.size}}

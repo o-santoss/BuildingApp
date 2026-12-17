@@ -75,7 +75,9 @@ export function menuDe(X: any) {
   (X.NAV as [string, [string, string, string][]][]).forEach(([, it]) => it.forEach(([h, l, a]) => (itens[h] = [l, a])));
   const pode = (h: string) => {
     const i = itens[h];
-    return !!i && (i[1] === "*" || i[1].split("|").some((a) => X.can(a)));
+    // o menu segue o perfil da pessoa (o que tem a mais como dona de um projeto fica dentro do projeto)
+    const c = X.canBase || X.can;
+    return !!i && (i[1] === "*" || i[1].split("|").some((a) => c(a)));
   };
   let grupos: Grupo[];
   const menu: Grupo[] | undefined = X.perfil ? MENUS[X.perfil] : undefined;

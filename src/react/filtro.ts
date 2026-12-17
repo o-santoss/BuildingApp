@@ -62,7 +62,7 @@ function seguirRota(inicio = false) {
   try { sessionStorage.setItem(KP, aberto); } catch (e) { /* sem armazenamento */ }
   if (aberto && !inicio) setFiltroObra(aberto, false);
 }
-if (typeof window !== "undefined") { seguirRota(true); window.addEventListener("hashchange", () => seguirRota()); }
+if (typeof window !== "undefined") { (window as any).LPJ_PROJETO_ABERTO = projetoAberto; seguirRota(true); window.addEventListener("hashchange", () => seguirRota()); }
 // O projeto aberto agora (vazio quando se está numa página da empresa).
 export function projetoAberto(route?: string): string {
   const r = String(route || "");

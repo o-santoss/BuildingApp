@@ -355,6 +355,7 @@ window.LPJ={
  get seg(){return seg},
  get cfg(){return cfg},
  get can(){return can},
+ get canBase(){return canBase},
  get navOn(){return navOn},
  get ativ(){return ativ},
  get tl(){return tl},
