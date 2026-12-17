@@ -16,8 +16,11 @@ function naObra(d,e,ob){const u=cur();return ob==null||!restrito(d,e)||(d.obra_m
 function intOk(d,r,esc){return eh_admin(d,r.empresa_id)||!INTERNAS.includes(r.colecao)||(esc?['historico','equiphoras']:['config','equipas','equipamentos','equiphoras']).includes(r.colecao)}
 // encarregado neste projeto (papel no projeto): nunca valores (encarregado_no_projeto)
 function encNoProj(d,r){const u=cur();return r.obra_id!=null&&VALORES.includes(r.colecao)&&(d.obra_membros||[]).some(o=>o.empresa_id===r.empresa_id&&o.obra_id===r.obra_id&&o.user_id===u.id&&o.perfil==='encarregado')}
-function podeLer(d,r){return convPode(d,r,false)||eh_membro(d,r.empresa_id)&&intOk(d,r,false)&&!encNoProj(d,r)&&(!enc(d,r.empresa_id)||LER_ENC.includes(r.colecao))&&naObra(d,r.empresa_id,r.obra_id)}
-function podeEsc(d,r){return convPode(d,r,true)||eh_membro(d,r.empresa_id)&&intOk(d,r,true)&&!encNoProj(d,r)&&(!enc(d,r.empresa_id)||ESC_ENC.includes(r.colecao))&&naObra(d,r.empresa_id,r.obra_id)}
+// áreas da empresa dadas pelo administrador (migração 20261217220000)
+function colArea(a,esc){return({fat:['autos','aprovacoes','parcelas','tma'].concat(esc?[]:['obras','projetos','clientes']),custos:['custos','despesas','taxas','comissoes','fases','partes'].concat(esc?[]:['obras','projetos','fornecedores','subempreiteiros']),cad:['clientes','fornecedores','subempreiteiros'],pess:['trabalhadores','equipas','recursos','colaboradores'],precos:['artigostipo']})[a]||[]}
+function porArea(d,r,esc){const m=meu(d,r.empresa_id);const a=(m&&m.perfil!=='cliente'&&m.areas)||{};return Object.keys(a).some(k=>+a[k]>=(esc?2:1)&&colArea(k,esc).includes(r.colecao))}
+function podeLer(d,r){return convPode(d,r,false)||eh_membro(d,r.empresa_id)&&(!enc(d,r.empresa_id)||LER_ENC.includes(r.colecao))&&!encNoProj(d,r)&&(intOk(d,r,false)&&naObra(d,r.empresa_id,r.obra_id)||porArea(d,r,false))}
+function podeEsc(d,r){return convPode(d,r,true)||eh_membro(d,r.empresa_id)&&(!enc(d,r.empresa_id)||ESC_ENC.includes(r.colecao))&&!encNoProj(d,r)&&(intOk(d,r,true)&&naObra(d,r.empresa_id,r.obra_id)||porArea(d,r,true))}
 function verAnexo(d,path){const e=path.split('/')[0];if(!eh_membro(d,e))return false;if(eh_admin(d,e)||(d.donos||{})[path]===cur().id)return true;return d.registos.some(r=>r.empresa_id===e&&podeLer(d,r)&&JSON.stringify(r.dados).includes('"'+path+'"'))}
 
 const PE={cliente:['aprovacoes','mensagens','escolhas'],fiscalizacao:['desenhos','vistos','tarefas','diario','fotos','atas','documentos','docs','mensagens','aprovacoes'],encarregado:['fotos','diario','tarefas','vistos'],_:['desenhos','vistos','tarefas','diario','fotos','atas','documentos','docs','mensagens']};

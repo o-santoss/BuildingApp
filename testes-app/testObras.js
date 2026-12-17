@@ -63,4 +63,14 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
  await p.locator('textarea[aria-label="O que se fez hoje"]').fill('Diário do encarregado.');await p.getByRole('button',{name:'Guardar diário'}).click();await W(1200);
  const d=await p.evaluate(()=>JSON.parse(localStorage.getItem('mockdb')));ok(d.registos.some(r=>r.colecao==='diario'&&r.obra_id===info.o1&&/encarregado/.test(r.dados.texto)),'grava o diário da sua obra');
  ok((await p.evaluate(()=>LPJ.filaN))===0,'nada ficou na fila (gravações aceites)');
+ // áreas da empresa (17/12/2026): o administrador dá os registos (clientes) a este funcionário
+ await p.setViewportSize({width:1366,height:900});await sair();
+ await entrar('luis@teste.pt','segredo123');await p.goto(U+'#definicoes');await W(1000);await sep('pessoas');
+ await p.locator('tr',{hasText:'enc@teste.pt'}).locator('[data-act="userAreas"]').click();await W();
+ await p.selectOption('#ua-cad','1');await p.click('[data-act="userAreasGuardar"]');await W(1000);
+ ok(/Clientes, fornecedores e subempreiteiros/.test(await p.locator('tr',{hasText:'Zé Encarregado'}).textContent()),'a tabela mostra a área dada');
+ await sair();await entrar('enc@teste.pt','segredo456');await W(800);
+ ok(await p.evaluate(()=>list('clientes').length)>0,'com a área dada, já recebe os clientes');
+ await p.goto(U+'#clientes');await W(700);ok(p.url().endsWith('#clientes'),'e abre a página de clientes');
+ await p.goto(U+'#faturacao');await W(600);ok(!p.url().endsWith('#faturacao'),'a faturação continua fechada (não foi dada)');
  console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(fails?fails+' FALHA(S)':'TUDO OK');await b.close()})();

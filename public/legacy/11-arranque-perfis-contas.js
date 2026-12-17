@@ -54,7 +54,7 @@ async function cloudInit(){const C=CLOUD();mode='login';
 async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;eu=user;meId=user.email||user.id;mode='loading';render();
   try{await sb.rpc('aceitar_convites')}catch(e){}
   await convProjLer();
-  const r=await sb.from('membros').select('empresa_id,perfil,papel,nome,email,empresas(nome)').eq('user_id',user.id).eq('ativo',true);
+  const r=await sb.from('membros').select('*,empresas(nome)').eq('user_id',user.id).eq('ativo',true);
   if(r.error){cloudMsg='Não foi possível ler a sua conta ('+(r.error.message||'erro')+').';mode='semempresa';render();return}
   membros=r.data||[];
   // nome escolhido pela própria pessoa em «O meu perfil» (fica na conta)
@@ -172,13 +172,13 @@ async function loginSubmit(f){const t=f.dataset.f,e=($('#lg-e')||{}).value,p=($(
   catch(x){err('Sem ligação. Tente outra vez.')}finally{if(b)b.disabled=false}}
 
 /* utilizadores e convites (Definições) */
-async function usersLoad(){if(!sb||!empId)return;const [m,c]=await Promise.all([sb.from('membros').select('user_id,email,nome,perfil,papel,ativo').eq('empresa_id',empId).order('email'),sb.from('convites').select('id,email,nome,perfil,papel,criado_em').eq('empresa_id',empId).is('aceite_em',null).order('criado_em')]);
+async function usersLoad(){if(!sb||!empId)return;const [m,c]=await Promise.all([sb.from('membros').select('*').eq('empresa_id',empId).order('email'),sb.from('convites').select('id,email,nome,perfil,papel,criado_em').eq('empresa_id',empId).is('aceite_em',null).order('criado_em')]);
   const om=await sb.from('obra_membros').select('obra_id,user_id,perfil').eq('empresa_id',empId);
   usersD={m:m.data||[],c:c.data||[],om:om.data||[],err:(m.error||c.error)?((m.error||c.error).message):''};render()}
 function vUtilizadores(){if(mode!=='cloud'||!membro||membro.papel!=='admin')return'';if(!usersD){usersLoad();return`<div class="card"><div class="ch"><h3>Utilizadores</h3></div><div class="cb muted">A carregar…</div></div>`}
   const po=v=>Object.entries(PERFIS).map(([k,X])=>`<option value="${k}"${k===v?' selected':''}>${X.nome}</option>`).join('');
   return`<div class="card"><div class="ch"><h3>Utilizadores</h3>${btn('+ Criar conta','convidar',{},'primary sm')}</div><div class="cb muted" style="font-size:12.5px">Crie a conta de cada colega com o nome e o email. O colega recebe um email para escolher a palavra-passe. Só os administradores gerem a empresa e criam projetos; os outros veem apenas os projetos onde estão, com o papel que lhes der em cada projeto («Pessoas e convites», dentro do projeto). Para chamar alguém de fora só para um projeto, use também «Pessoas e convites».</div>${usersD.err?`<div class="cb neg">${esc(usersD.err)}</div>`:''}
-  <div class="tw"><table><thead><tr><th>Pessoa</th><th>Obras</th><th>Administrador</th><th></th></tr></thead><tbody>${usersD.m.map(u=>`<tr><td>${esc(u.nome||'')}<div class="muted" style="font-size:12px">${esc(u.email||'')}</div></td><td>${obrasDe(u)}</td><td>${u.papel==='admin'?pill('Sim','ok'):'—'}</td><td class="r">${u.user_id!==eu.id?btn(u.papel==='admin'?'Tirar administrador':'Tornar administrador','userAdmin',{u:u.user_id,a:u.papel==='admin'?'membro':'admin'},'sm')+btn('Remover','userDel',{u:u.user_id},'sm danger'):'<span class="muted">é você</span>'}</td></tr>`).join('')}
+  <div class="tw"><table><thead><tr><th>Pessoa</th><th>Obras</th><th>Áreas da empresa</th><th>Administrador</th><th></th></tr></thead><tbody>${usersD.m.map(u=>`<tr><td>${esc(u.nome||'')}<div class="muted" style="font-size:12px">${esc(u.email||'')}</div></td><td>${obrasDe(u)}</td><td>${u.papel==='admin'?'<span class="muted">Todas</span>':areasTxt(u)+' '+btn('Escolher','userAreas',{u:u.user_id},'sm')}</td><td>${u.papel==='admin'?pill('Sim','ok'):'—'}</td><td class="r">${u.user_id!==eu.id?btn(u.papel==='admin'?'Tirar administrador':'Tornar administrador','userAdmin',{u:u.user_id,a:u.papel==='admin'?'membro':'admin'},'sm')+btn('Remover','userDel',{u:u.user_id},'sm danger'):'<span class="muted">é você</span>'}</td></tr>`).join('')}
   ${usersD.c.map(c=>`<tr><td>${esc(c.nome||'')}<div class="muted" style="font-size:12px">${esc(c.email)}</div></td><td>${pill('Convite pendente','warn')}</td><td></td><td class="r">${btn('Cancelar convite','convDel',{id:c.id},'sm')}</td></tr>`).join('')}</tbody></table></div></div>`}
 
 /* RGPD */
@@ -236,6 +236,16 @@ if(typeof window!=='undefined'){window.addEventListener('online',()=>filaEnviar(
 function obrasDe(u){if(u.papel==='admin')return'<span class="muted">Todas</span>';const n=(usersD.om||[]).filter(o=>o.user_id===u.user_id).length;
   const t=n?n+(n>1?' obras':' obra'):'Nenhuma';
   return`${!n?pill(t,'warn'):esc(t)} ${btn('Escolher','userObras',{u:u.user_id},'sm')}`}
+const AREAS_EMP_NOMES=[['fat','Faturação a clientes (todas as obras)'],['custos','Custos e faturas recebidas (todas as obras)'],['cad','Clientes, fornecedores e subempreiteiros'],['pess','Trabalhadores e equipas (com salários)'],['precos','Base de preços']];
+function areasTxt(u){const a=u.areas||{},l=AREAS_EMP_NOMES.filter(([k])=>+a[k]>0);return l.length?esc(l.map(([k,n])=>n.split(' (')[0]+(+a[k]>1?' (edita)':'')).join(', ')):'<span class="muted">Nenhuma</span>'}
+ACT.userAreas=d=>{const u=(usersD.m||[]).find(x=>x.user_id===d.u);if(!u)return;const a=u.areas||{};
+  showModal(`<div class="mh"><h2>Áreas da empresa de ${esc(u.nome||u.email||'')}</h2><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div>
+  <div class="mb"><p class="muted" style="margin:0 0 10px;font-size:12.5px">Por omissão, quem não é administrador só vê os projetos onde está. Aqui pode dar-lhe áreas da empresa, por exemplo a faturação à contabilidade. Não gere pessoas, permissões nem o plano: isso é só do administrador.</p>
+  ${AREAS_EMP_NOMES.map(([k,n])=>`<div class="fld"><label for="ua-${k}">${n}</label><select id="ua-${k}" data-area="${k}">${[['0','Não vê'],['1','Vê'],['2','Vê e edita']].map(([v,l])=>`<option value="${v}"${String(+a[k]||0)===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')}</div>
+  <div class="mf"><span class="sp"></span>${btn('Cancelar','closeModal')}${btn('Guardar','userAreasGuardar',{u:u.user_id},'primary')}</div>`)};
+ACT.userAreasGuardar=async d=>{const areas={};document.querySelectorAll('#modal-root select[data-area]').forEach(s=>{const v=+s.value;if(v>0)areas[s.dataset.area]=v});
+  const r=await sb.from('membros').update({areas}).match({empresa_id:empId,user_id:d.u});if(r.error){toast(/areas/.test(r.error.message)?'Falta correr a migração das áreas da empresa no Supabase.':r.error.message);return}
+  closeModal();toast('Áreas da empresa guardadas.');usersLoad()};
 ACT.userObras=d=>{const u=(usersD.m||[]).find(x=>x.user_id===d.u);if(!u)return;const tem=new Set((usersD.om||[]).filter(o=>o.user_id===u.user_id).map(o=>o.obra_id));
   const obs=list('obras').filter(o=>!o.arquivada&&o.estado!=='cancelada').sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo)));
   showModal(`<div class="mh"><h2>Obras de ${esc(u.nome||u.email||'')}</h2><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div>
@@ -259,7 +269,9 @@ const ehParticipante=()=>role!=='dono'&&(mode==='cloud'?!!membro&&membro.papel!=
 function homeDe(){if(!ehParticipante())return PERFIS[perfil].home;return perfil==='encarregado'?'hoje':perfil==='cliente'?'painel':'resumo'}
 // O que abre quem só vê os seus projetos: os projetos, o que está dentro deles, a agenda, as mensagens e a conta.
 const CONV_ROTAS=['perfil','resumo','obras','projetos','licenciamento','aprovacoes','mensagens','ajuda','agenda','contactos','notificacoes','avisos','tarefas','presencas','fotos','diario','ocorrencias','materiais','desenhos','fichas','perguntas','documentos','hoje'];
-const convRotaOk=r=>!ehParticipante()||r.startsWith('obra-')||r.startsWith('projeto-')||(r.startsWith('equip-')&&!ehConvidado())||CONV_ROTAS.includes(r);
+// páginas da empresa que o administrador deu a esta pessoa (Admin › Utilizadores › Áreas da empresa)
+const rotaPorArea=r=>NAV.some(([,it])=>it.some(i=>i[0]===r&&i[2].split('|').some(a=>(areaEmp(a)||0)>=1)))||(r==='tesouraria'&&(areaEmp('custos')||0)>=1);
+const convRotaOk=r=>!ehParticipante()||rotaPorArea(r)||r.startsWith('obra-')||r.startsWith('projeto-')||(r.startsWith('equip-')&&!ehConvidado())||CONV_ROTAS.includes(r);
 // O dono de obra convidado não lê os clientes da empresa: a área do cliente usa um cliente só deste aparelho, com o seu nome (nunca é gravado).
 function convidadoPreparar(){if(perfil!=='cliente')return;let first='';
   list('obras').forEach(o=>{const k=o.clienteId||('cv-'+o.id);if(!o.clienteId)o.clienteId=k;if(!S.clientes[k])S.clientes[k]={id:k,nome:membro.nome||eu.email,idioma:'pt',ativo:true};if(!first)first=k});
