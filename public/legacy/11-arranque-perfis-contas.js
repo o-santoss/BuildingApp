@@ -30,6 +30,8 @@ async function cloudEntrar(user){if(eu&&eu.id===user.id&&mode!=='login')return;e
   const r=await sb.from('membros').select('empresa_id,perfil,papel,nome,email,empresas(nome)').eq('user_id',user.id).eq('ativo',true);
   if(r.error){cloudMsg='Não foi possível ler a sua conta ('+(r.error.message||'erro')+').';mode='semempresa';render();return}
   membros=r.data||[];
+  // nome escolhido pela própria pessoa em «O meu perfil» (fica na conta)
+  const nomeMeu=user.user_metadata&&user.user_metadata.nome;if(nomeMeu)membros.forEach(m=>{m.nome=nomeMeu});
   try{const pm=await sb.from('projeto_membros').select('empresa_id,ref,papel,nome,interno').eq('user_id',user.id);
     const conv=(pm.data||[]).filter(x=>!x.interno&&!membros.some(m=>m.empresa_id===x.empresa_id));
     if(conv.length){const em=await sb.from('empresas').select('id,nome');const nomeE=e=>((em.data||[]).find(x=>x.id===e)||{}).nome||'';
@@ -218,7 +220,7 @@ const PAPEL_PERFIL={responsavel:'pm',pm:'pm',construtor:'pm',arquiteto:'arquitet
 function perfilConvidado(ps){const t=ps.map(x=>PAPEL_PERFIL[x.papel]||'engenheiro');return['pm','arquiteto','engenheiro','encarregado','cliente'].find(k=>t.includes(k))||'engenheiro'}
 const ehConvidado=()=>!!(membro&&membro.convidado);
 function homeDe(){if(!ehConvidado())return PERFIS[perfil].home;return perfil==='encarregado'?'hoje':perfil==='cliente'?'painel':'resumo'}
-const CONV_ROTAS=['resumo','fotos','diario','obras','projetos','licenciamento','tarefas','desenhos','aprovacoes','mensagens','ajuda','hoje'];
+const CONV_ROTAS=['perfil','resumo','fotos','diario','obras','projetos','licenciamento','tarefas','desenhos','aprovacoes','mensagens','ajuda','hoje'];
 const convRotaOk=r=>!ehConvidado()||role==='dono'||r.startsWith('obra-')||r.startsWith('projeto-')||CONV_ROTAS.includes(r)&&(!['hoje','fotos','diario'].includes(r)||perfil==='encarregado');
 // O dono de obra convidado não lê os clientes da empresa: a área do cliente usa um cliente só deste aparelho, com o seu nome (nunca é gravado).
 function convidadoPreparar(){if(perfil!=='cliente')return;let first='';

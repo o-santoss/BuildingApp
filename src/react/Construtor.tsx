@@ -27,7 +27,7 @@ export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boo
   "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Gestão": { q: ["faturacao", "faturas", "tesouraria", "resultados", "estado"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "precos", "despesas"], extra: ["colaboradores"], filtro: false },
-  "Conta": { q: ["definicoes", "historico", "ajuda"], extra: [], filtro: false },
+  "Conta": { q: ["definicoes", "historico", "ajuda"], extra: ["perfil"], filtro: false },
 };
 export const BARRA_SEC = ["Operações", "Equipas", "Gestão"];
 // Encarregado (PDF de 15/12/2026): Hoje · Operações (tarefas, ocorrências, materiais) · Equipa (presenças,
@@ -36,7 +36,7 @@ export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boo
   "Operações": { q: ["tarefas", "ocorrencias", "materiais"], extra: ["fotos", "diario", "hoje", "mensagens", "perguntas"], filtro: true },
   "Equipa": { q: ["presencas", "planeamento", "maquinas"], extra: [], filtro: true },
   "Desenhos": { q: ["desenhos"], extra: ["fichas"], filtro: true },
-  "Mais": { q: ["contactos"], extra: ["ajuda"], filtro: false },
+  "Mais": { q: ["contactos"], extra: ["ajuda", "perfil"], filtro: false },
 };
 // Project manager (PDF de 15/12/2026): igual ao construtor, mas a Gestão passa a «Custos» (resultados das obras,
 // faturas recebidas e faturação), sem tesouraria nem contas com o Estado.
@@ -45,7 +45,7 @@ export const SEC_PM: Record<string, { q: string[]; extra: string[]; filtro: bool
   "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Custos": { q: ["resultados", "faturas", "faturacao"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros"], extra: [], filtro: false },
-  "Conta": { q: ["ajuda"], extra: [], filtro: false },
+  "Conta": { q: ["ajuda"], extra: ["perfil"], filtro: false },
 };
 // Arquiteto e engenheiro (PDF de 15/12/2026): Hoje · Desenhos · Pedidos · Visitas · Mais. Sem custos da construtora.
 // Desenhos: peças desenhadas e fichas técnicas.
@@ -56,7 +56,7 @@ const SEC_PROJ = (eng: boolean): Record<string, { q: string[]; extra: string[]; 
   "Projeto": { q: ["projetos", "licenciamento"], extra: [], filtro: false },
   "Visitas": { q: ["agenda", "fotos", "diario"], extra: ["obras", "painel", "hoje"], filtro: true },
   "Cadastro": { q: eng ? [] : ["clientes", "colaboradores"], extra: [], filtro: false },
-  "Conta": { q: eng ? ["ajuda"] : ["definicoes", "ajuda"], extra: ["contactos"], filtro: false },
+  "Conta": { q: eng ? ["ajuda"] : ["definicoes", "ajuda"], extra: ["contactos", "perfil"], filtro: false },
 });
 export const SEC_ARQ = SEC_PROJ(false);
 export const SEC_ENG = SEC_PROJ(true);
@@ -71,7 +71,7 @@ const NOME: Record<string, string> = {
   planeamento: "Planeamento", presencas: "Presenças", equipas: "Pessoas e equipas", equipamentos: "Equipamentos",
   faturacao: "Faturação", faturas: "Faturas recebidas", tesouraria: "Tesouraria", resultados: "Resultados", estado: "Estado",
   clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreit.", precos: "Preços", despesas: "Despesas",
-  definicoes: "Definições", historico: "Histórico", ajuda: "Ajuda",
+  perfil: "O meu perfil", definicoes: "Definições", historico: "Histórico", ajuda: "Ajuda",
   ocorrencias: "Ocorrências", materiais: "Materiais", maquinas: "Máquinas", contactos: "Contactos", desenhos: "Desenhos", agenda: "Agenda",
   projetos: "Projetos", licenciamento: "Licenciam.", mensagens: "Mensagens", fichas: "Fichas", perguntas: "Perguntas", fotos: "Fotos", diario: "Diário", colaboradores: "Colaborad.",
 };
@@ -270,7 +270,9 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
   const perfis: string[] = cloud ? [X.perfil] : Object.keys(X.PERFIS).filter((k) => k !== "cliente");
   return (
     <div className="conta-menu" role="menu" aria-label="A sua conta">
-      <div className="cm-cab"><strong>{nomeConta(X)}</strong><span className="muted">Ver a app como</span></div>
+      <div className="cm-cab"><strong>{nomeConta(X)}</strong></div>
+      <a role="menuitem" className="cm-op" href="#perfil" onClick={fechar}>O meu perfil</a>
+      <div className="cm-cab cm-sub"><span className="muted">Ver a app como</span></div>
       {perfis.map((k) => (
         <button key={k} type="button" role="menuitemradio" aria-checked={k === X.perfil} className="cm-op" {...(k === X.perfil ? {} : { "data-act": "entrar", "data-k": k })} onClick={fechar}>
           <span>{(X.PERFIS[k] || {}).nome || k}</span>{k === X.perfil ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg> : null}
