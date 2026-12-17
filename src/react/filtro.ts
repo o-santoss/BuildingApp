@@ -45,3 +45,27 @@ export function contarUsoObra(id: string) {
 export function usoObras(): Record<string, number> {
   try { return JSON.parse(localStorage.getItem(KU) || "{}"); } catch (e) { return {}; }
 }
+
+// Projeto aberto (17/12/2026): tudo o que é de um projeto vive dentro dele. Ao abrir uma obra (#obra-<id>)
+// o projeto fica aberto; os ecrãs de projeto (tarefas, fotos, desenhos…) mostram-se dentro dele, filtrados.
+// Ao ir para uma página da empresa (Hoje, Projetos, Agenda, Admin…) o projeto fecha.
+export const ROTAS_PROJETO = ["tarefas", "presencas", "fotos", "diario", "ocorrencias", "materiais", "desenhos", "fichas", "perguntas", "documentos", "hoje"];
+const KP = "lpjcdb-projeto-aberto";
+let aberto = "";
+try { aberto = sessionStorage.getItem(KP) || ""; } catch (e) { /* sem armazenamento */ }
+function seguirRota(inicio = false) {
+  const r = (typeof location !== "undefined" ? location.hash : "").replace(/^#/, "").split(/[?&]/)[0];
+  const antes = aberto;
+  if (r.startsWith("obra-")) aberto = r.slice(5);
+  else if (!ROTAS_PROJETO.includes(r)) aberto = "";
+  if (aberto === antes) return;
+  try { sessionStorage.setItem(KP, aberto); } catch (e) { /* sem armazenamento */ }
+  if (aberto && !inicio) setFiltroObra(aberto, false);
+}
+if (typeof window !== "undefined") { seguirRota(true); window.addEventListener("hashchange", () => seguirRota()); }
+// O projeto aberto agora (vazio quando se está numa página da empresa).
+export function projetoAberto(route?: string): string {
+  const r = String(route || "");
+  if (r.startsWith("obra-")) return r.slice(5);
+  return ROTAS_PROJETO.includes(r) ? aberto : "";
+}

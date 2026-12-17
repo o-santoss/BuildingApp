@@ -113,9 +113,9 @@ export function menuDe(X: any) {
 }
 
 // Nome que se vê de cada grupo (a chave interna não muda). «Equipas» era também o nome de uma página.
-const ROTULOS: Record<string, string> = { Equipas: "Pessoas e equipas", Cadastro: "Registos" };
+const ROTULOS: Record<string, string> = { "Operações": "Projetos", Equipas: "Pessoas e equipas", Cadastro: "Registos" };
 export const rotuloGrupo = (g: string) => ROTULOS[g] || g;
-const CURTOS: Record<string, string> = { Equipas: "Pessoas", Cadastro: "Registos" };
+const CURTOS: Record<string, string> = { "Operações": "Projetos", Equipas: "Pessoas", Cadastro: "Registos" };
 export const rotuloCurto = (g: string) => CURTOS[g] || g;
 // O que quer dizer o número ao lado de cada página.
 const DICAS: Record<string, [string, string]> = {

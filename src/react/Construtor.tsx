@@ -22,9 +22,12 @@ export function useMovel() {
 }
 
 // Quadrados de cada secção (pela ordem dos esboços) e outros ecrãs que pertencem à secção.
+// Reestruturação de 17/12/2026: «Operações» passa a «Projetos» (a lista de projetos e as aprovações de todos).
+// O que é de um projeto (tarefas, presenças, fotos, diário, ocorrências, materiais, desenhos, documentos) saiu do menu:
+// está dentro de cada projeto (botoesObra, mais abaixo). A empresa fica com as equipas, a gestão e os registos.
 export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas"], filtro: true },
-  "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
+  "Operações": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "presencas", "ocorrencias", "materiais"], filtro: false },
+  "Equipas": { q: ["planeamento", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Gestão": { q: ["faturacao", "faturas", "tesouraria", "resultados", "estado"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "precos", "despesas"], extra: ["colaboradores"], filtro: false },
   "Conta": { q: ["definicoes", "historico", "ajuda"], extra: ["perfil"], filtro: false },
@@ -41,8 +44,8 @@ export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boo
 // Project manager (PDF de 15/12/2026): igual ao construtor, mas a Gestão passa a «Custos» (resultados das obras,
 // faturas recebidas e faturação), sem tesouraria nem contas com o Estado.
 export const SEC_PM: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento"], filtro: true },
-  "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
+  "Operações": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "presencas", "ocorrencias", "materiais"], filtro: false },
+  "Equipas": { q: ["planeamento", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Custos": { q: ["resultados", "faturas", "faturacao"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros"], extra: [], filtro: false },
   "Conta": { q: ["ajuda"], extra: ["perfil"], filtro: false },
@@ -67,7 +70,7 @@ export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operaç
 const NOMES_DEMO: Record<string, string> = { construtor: "Luís Pereira", admin: "Luís Pereira", encarregado: "Rui Martins", pm: "Ana Costa", arquiteto: "Sofia Lopes", engenheiro: "Vítor Santos", cliente: "Dono de obra" };
 export const nomePessoa = (X: any) => String((X.membro && (X.membro.nome || X.membro.email)) || (X.mode !== "cloud" && NOMES_DEMO[X.perfil]) || (X.PERFIS[X.perfil] || {}).nome || "").replace(/@.*/, "");
 const NOME: Record<string, string> = {
-  obras: "Obras", tarefas: "Tarefas", aprovacoes: "Aprovações", documentos: "Documentos",
+  obras: "Todos os projetos", tarefas: "Tarefas", aprovacoes: "Aprovações", documentos: "Documentos",
   planeamento: "Planeamento", presencas: "Presenças", equipas: "Pessoas e equipas", equipamentos: "Equipamentos",
   faturacao: "Faturação", faturas: "Faturas recebidas", tesouraria: "Tesouraria", resultados: "Resultados", estado: "Estado",
   clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreit.", precos: "Preços", despesas: "Despesas",
@@ -78,7 +81,7 @@ const NOME: Record<string, string> = {
 export const nomeEntrada = (h: string) => NOME[h] || h;
 export const ICONES: Record<string, string> = {
   resumo: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
-  "Operações": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+  "Operações": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
   "Equipas": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
   "Gestão": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   "Custos": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
@@ -465,21 +468,21 @@ export function MaisColuna({ X, fechar, so }: { X: any; fechar: () => void; so?:
   );
 }
 
-// Dentro de uma obra: seis botões, três por linha. Abrem os ecrãs de sempre, filtrados por esta obra.
-// Ocorrências e materiais têm ecrã próprio desde 15/12/2026 (sem valores, para o encarregado).
-export const BOTOES_OBRA: [string, string, string, string][] = [
-  ["presencas", "Presenças", "#presencas", ICONES.presencas],
-  ["fotos", "Fotos", "#fotos", '<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>'],
-  ["diario", "Diário", "#diario", '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
-  ["ocorrencias", "Ocorrências", "#ocorrencias", '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'],
-  ["materiais", "Materiais", "#materiais", '<path d="M3 8l9-5 9 5-9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'],
-  ["desenhos", "Desenhos", "#desenhos", ICONES.documentos],
+// Tudo o que é de um projeto, pela ordem em que aparece dentro dele (17/12/2026). Cada pessoa vê só o que pode abrir.
+const PROJ_ITENS: [string, string, string][] = [
+  ["tarefas", "Tarefas", "*"], ["presencas", "Presenças", "pres"], ["fotos", "Fotos", "pres"], ["diario", "Diário", "pres"],
+  ["ocorrencias", "Ocorrências", "pres|obras"], ["materiais", "Materiais", "pres|obras"], ["desenhos", "Desenhos", "obras|proj"],
+  ["fichas", "Fichas técnicas", "obras|proj"], ["perguntas", "Perguntas", "*"], ["documentos", "Documentos", "obras"],
 ];
+export function botoesObra(X: any): [string, string, string, string][] {
+  const pode = (a: string) => a === "*" || a.split("|").some((x) => X.can(x));
+  return PROJ_ITENS.filter(([, , a]) => pode(a)).map(([k, nome]) => [k, nome, "#" + k, ICONES[k] || iconDe(X, k)]);
+}
 export function ObraBotoes({ X, ob }: { X: any; ob: any; irSeparador?: (t: string) => void }) {
   if (!novoMenu(X)) return null;
   return (
     <div className="ob-botoes">
-      {BOTOES_OBRA.map(([k, nome, href, icone]) => (
+      {botoesObra(X).map(([k, nome, href, icone]) => (
         <button key={k} type="button" className="sm-q" onClick={() => {
           setFiltroObra(ob.id, false);
           location.hash = href;

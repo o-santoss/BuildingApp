@@ -4,8 +4,8 @@ import { iconDe, menuDe, dicaBadge, rotuloCurto, rotuloGrupo } from "./NavMenu";
 import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
-import { setFiltroObra, usoObras } from "./filtro";
-import { barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, BOTOES_OBRA, useMovel } from "./Construtor";
+import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
+import { barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, botoesObra, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
 
@@ -49,7 +49,7 @@ function itens(X: any): Item[] {
     const s = secaoDe(X);
     barraSec(X).forEach((g) => {
       const q = quadrosDe(X, g);
-      if (q.length) out.push({ k: g, nome: rotuloCurto(g), href: "#" + entradaSecao(g, q), icone: ICONES[g] || ic(X, q[0]), on: !!s && s.g === g && !r.startsWith("obra-") });
+      if (q.length) out.push({ k: g, nome: rotuloCurto(g), href: "#" + entradaSecao(g, q), icone: ICONES[g] || ic(X, q[0]), on: !!s && s.g === g });
     });
   } else {
     grupos.filter(([g]) => !["Conta", "Cadastro"].includes(g)).forEach(([g, hs]) => {
@@ -186,8 +186,11 @@ export function Coluna2() {
 }
 function colunaDe(X: any) {
   const r: string = X.route || "";
-  if (r.startsWith("obra-")) {
-    const ob = X.S.obras[r.slice(5)];
+  // Dentro de um projeto (17/12/2026): a ficha e os ecrãs do projeto (tarefas, fotos, desenhos…) mostram
+  // ao lado tudo o que é deste projeto. O encarregado, o arquiteto e o engenheiro mantêm por agora o seu menu.
+  const pa = r.startsWith("obra-") ? r.slice(5) : ["admin", "construtor", "pm"].includes(X.perfil) ? projetoAberto(r) : "";
+  if (pa) {
+    const ob = X.S.obras[pa];
     if (!ob) return null;
     let pct = 0;
     try { pct = Math.max(0, Math.min(100, Math.round(X.obraCalc(ob).avanco || 0))); } catch (e) { pct = 0; }
@@ -195,9 +198,13 @@ function colunaDe(X: any) {
     return (
       <div className="col2-in">
         <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao).slice(0, 5) : ""}</span></div>
-        <a className="col2-i on" href={"#obra-" + ob.id} aria-current="page">Resumo</a>
-        {BOTOES_OBRA.map(([k, nome, href]) => <button key={k} type="button" className="col2-i" onClick={ir(href)}>{nome}</button>)}
-        <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Trocar de obra</a>
+        <a className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] !== "pessoas" && "on")} href={"#obra-" + ob.id} aria-current={r.startsWith("obra-") ? "page" : undefined}
+          onClick={() => { if (X.ui.tab[ob.id] === "pessoas") X.ui.tab[ob.id] = ""; }}>Resumo</a>
+        {botoesObra(X).map(([k, nome, href]) => <button key={k} type="button" className={cx("col2-i", r === k && "on")} aria-current={r === k ? "page" : undefined} onClick={ir(href)}>{nome}</button>)}
+        {X.can("obras") ? (
+          <button type="button" className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] === "pessoas" && "on")} onClick={() => { X.ui.tab[ob.id] = "pessoas"; if (r === "obra-" + ob.id) X.render(); else location.hash = "#obra-" + ob.id; }}>Pessoas e convites</button>
+        ) : null}
+        <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Todos os projetos</a>
       </div>
     );
   }
