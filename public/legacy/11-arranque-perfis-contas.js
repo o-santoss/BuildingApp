@@ -91,11 +91,30 @@ function vLogin(){const t=ui.loginTab||(/[?&]registar\b/.test(location.search)?'
   ${msg}<button class="btn primary big ac-largo" type="submit">Entrar</button></form>
   <div class="ac-ou"><span>ou</span></div><button type="button" class="btn big ac-largo" data-act="loginTab" data-t="link">Receber um link de entrada por email</button>
   <p class="ac-troca">Ainda não tem conta? <button type="button" class="ac-ligacao" data-act="loginTab" data-t="criar">Criar conta grátis</button></p>`)}
-function vSemEmpresa(){if(!eu)return acesso('geral',`<h1>Construction Desk</h1><div class="note">${esc(cloudMsg)}</div>`);return acesso('geral',`<h1>Bem-vindo</h1>
-  ${cloudMsg?`<div class="note">${esc(cloudMsg)}</div>`:''}<p class="ac-sub">A conta <strong>${esc(eu?eu.email:'')}</strong> ainda não tem acesso a nenhuma empresa nem a nenhum projeto.</p>
-  <p class="ac-nota" style="margin:0 0 18px">Se foi convidado, confirme que entrou com o mesmo email do convite, ou peça a quem o convidou que o volte a convidar.</p>
-  <h3 class="ac-h3">Criar a minha empresa</h3><form id="lgf" data-f="empresa"><div class="fld"><label for="lg-empId">Nome da empresa</label><input id="lg-empId" required></div><div class="fld"><label for="lg-nome">O seu nome</label><input id="lg-nome" autocomplete="name"></div><div class="ac-msg" id="lg-err" role="alert"></div><button class="btn primary big ac-largo" type="submit">Criar empresa</button></form>
-  <p class="ac-troca"><button type="button" class="ac-ligacao" data-act="sair">Sair</button></p>`)}
+// Página da conta grátis: quem tem conta mas ainda não está em nenhuma empresa nem projeto, e não subscreveu.
+const CT_IC={pasta:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',visto:'<path d="M20 6L9 17l-5-5"/>',estrela:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
+const ctIc=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${CT_IC[k]}</svg>`;
+function vSemEmpresa(){if(!eu)return acesso('geral',`<h1>Construction Desk</h1><div class="note">${esc(cloudMsg)}</div>`);
+  const em=esc(eu.email||''),nome=(eu.user_metadata&&eu.user_metadata.nome)||'';
+  const subs=ui.ctSubs?`<form id="lgf" data-f="empresa" class="ct-form"><div class="fld"><label for="lg-empId">Nome da empresa</label><input id="lg-empId" autocomplete="organization" placeholder="Ex.: Construções Silva, Lda" required></div><div class="fld"><label for="lg-nome">O seu nome</label><input id="lg-nome" autocomplete="name" value="${esc(nome)}"></div><div class="ac-msg" id="lg-err" role="alert"></div><div class="ct-form-acoes"><button class="btn primary big" type="submit">Criar a minha empresa</button><button type="button" class="ac-ligacao" data-act="ctSubs" data-v="">Cancelar</button></div><p class="ac-nota">Fica administrador da empresa: convida a equipa e decide o que cada pessoa vê.</p></form>`
+    :`<button type="button" class="btn primary big ct-cta" data-act="ctSubs" data-v="1">Subscrever o Construction Desk</button>`;
+  return`<div class="conta"><header class="ct-topo"><a class="ct-marca" href="./" aria-label="Página inicial"><img src="logo.png" alt=""><span>Construction Desk</span></a><span class="ct-sp"></span><span class="ct-plano">Conta grátis</span><span class="ct-email">${em}</span><button type="button" class="btn" data-act="sair">Sair</button></header>
+  <main class="ct-corpo">
+  ${cloudMsg?`<div class="note">${esc(cloudMsg)}</div>`:''}
+  <section class="ct-ola"><h1>Olá${nome?', '+esc(nome):''}!</h1><p>A sua conta já está criada. Com a conta grátis, vê aqui os projetos para onde for convidado.</p></section>
+  <div class="ct-grelha">
+   <section class="ct-cartao ct-projetos" aria-labelledby="ct-h-proj"><div class="ct-cab"><h2 id="ct-h-proj">Os meus projetos</h2><span class="ct-conta">0</span></div>
+    <div class="ct-vazio">${ctIc('pasta')}<h3>Ainda não foi convidado para nenhum projeto</h3><p>Quando um construtor, um gabinete ou um dono de obra o convidar, o projeto aparece aqui sozinho.</p></div>
+    <ol class="ct-passos"><li><b>1</b><span>Dê o seu email a quem gere a obra: <strong>${em}</strong></span></li><li><b>2</b><span>Essa pessoa convida-o no Construction Desk.</span></li><li><b>3</b><span>Volte a esta página: o projeto já cá está.</span></li></ol>
+    <div class="ct-acoes"><button type="button" class="btn" data-act="ctCopiar">Copiar o meu email</button><button type="button" class="btn" data-act="ctRever">Ver se já há convites</button></div>
+    <p class="ac-nota">Recebeu um convite e não aparece? Confirme que entrou com o mesmo email para onde o convite foi enviado.</p>
+   </section>
+   <aside class="ct-cartao ct-subs" aria-labelledby="ct-h-subs"><span class="ct-selo">${ctIc('estrela')}Para empresas</span><h2 id="ct-h-subs">Gere as suas próprias obras</h2><p>Subscreva e desbloqueie tudo como administrador da sua empresa.</p>
+    <ul>${['Crie obras, orçamentos e autos de medição','Acompanhe custos e margem de cada obra','Desenhos com revisões e vistos','Convide a equipa e decida o que cada um vê'].map(t=>`<li>${ctIc('visto')}${t}</li>`).join('')}</ul>${subs}</aside>
+  </div>
+  <section class="ct-cartao ct-minha" aria-labelledby="ct-h-conta"><div class="ct-cab"><h2 id="ct-h-conta">${ctIc('conta')}A sua conta</h2></div><p class="ct-linha"><span>Email</span><strong>${em}</strong></p><p class="ct-linha"><span>Plano</span><strong>Conta grátis · acesso aos projetos para onde é convidado</strong></p>
+   <div class="ct-acoes">${btn('Descarregar os meus dados','meusDados',{},'sm')}<a class="btn sm" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>${btn('Apagar a minha conta','apagarConta',{},'sm danger')}</div></section>
+  </main></div>`}
 function vCliBreve(){return acesso('geral',`<h1>Área do dono de obra</h1><p class="ac-sub">Olá${membro&&membro.nome?' '+esc(membro.nome):''}. A sua área de cliente, com o avanço da obra, fotografias, aprovações e mensagens, abre nesta morada numa das próximas fases. Avisamos por email.</p><button type="button" class="btn big ac-largo" data-act="sair">Sair</button>`)}
 async function loginSubmit(f){const t=f.dataset.f,e=($('#lg-e')||{}).value,p=($('#lg-p')||{}).value,err=m=>{cloudMsg=m;const x=$('#lg-err');if(x){x.textContent=m;x.className=acMsgCls(m)}};err('');
   const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;

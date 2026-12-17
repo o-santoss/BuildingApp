@@ -9,7 +9,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','ana@atelie.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
- await p.fill('#lg-empId','Ateliê Ana');await p.fill('#lg-nome','Ana');await p.click('#lgf button[type=submit]');await W(900);
+ await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Ateliê Ana');await p.fill('#lg-nome','Ana');await p.click('#lgf button[type=submit]');await W(900);
  await p.goto('http://localhost:8768/index.html#definicoes');await W(900);
  const pe=p.locator('.plano-emp');ok(await pe.count()===1,'Definições mostram o plano da empresa');
  let t=await pe.textContent();ok(/Período experimental/.test(t)&&/30 dias/.test(t)&&/0 de 5/.test(t)&&/1 de 3/.test(t),'empresa nova: experimental de 30 dias, 0 de 5 projetos, 1 de 3 internos');

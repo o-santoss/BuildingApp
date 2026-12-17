@@ -14,8 +14,8 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await p.click('[data-act="loginTab"][data-t="entrar"]');await p.fill('#lg-e','luis@teste.pt');await p.fill('#lg-p','errada123');await p.click('#lgf button[type=submit]');await W();
  ok(/errados/.test(await txt()),'palavra-passe errada avisa');
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','luis@teste.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
- ok(/ainda não tem acesso/.test(await txt()),'conta nova sem empresa');
- await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);
+ ok(/Ainda não foi convidado/.test(await txt()),'conta nova sem empresa');
+ await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);
  ok(await p.locator('#side').isVisible(),'entra na app depois de criar a empresa');ok(/Construções Teste/.test(await p.locator('#emp').textContent()),'nome da empresa no menu');ok(/Luís/.test(await p.locator('#perfbtn').textContent())&&/Administrador/.test(await p.locator('#perfbtn').textContent()),'botão da conta com nome e perfil');
  ok(/Guardado na cloud|Sincronizado/.test(await p.locator('#sync').textContent()),'indicador de cloud');
  await p.goto('http://localhost:8768/index.html#definicoes');await W(600);
@@ -58,7 +58,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await p.fill('#f-email','pm@teste.pt');await p.click('#mform button[type=submit]');await W(1500);ok(/Entre com a sua conta/.test(await txt())&&await p.evaluate(()=>!JSON.parse(localStorage.getItem('mockdb')).users.some(u=>u.email==='pm@teste.pt')),'PM apaga a conta');
  // pessoa sem convite
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','estranho@x.pt');await p.fill('#lg-p','segredo789');await p.click('#lgf button[type=submit]');await W(900);
- ok(/ainda não tem acesso/.test(await txt()),'pessoa sem convite não vê nada');ok(await p.evaluate(()=>list('obras').length)===0,'sem dados carregados');
+ ok(/Ainda não foi convidado/.test(await txt()),'pessoa sem convite não vê nada');ok(await p.evaluate(()=>list('obras').length)===0,'sem dados carregados');
  await p.click('[data-act="sair"]');await W(1200);
  // cliente convidado
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','cli@teste.pt');await p.fill('#lg-p','segredo000');await p.click('#lgf button[type=submit]');await W(900);

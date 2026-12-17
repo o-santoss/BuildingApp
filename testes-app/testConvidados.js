@@ -11,7 +11,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  const criar=async(em)=>{await p.goto(U+'?entrar');await W(900);await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e',em);await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(1000)};
  const sair=async()=>{await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));d.session=null;localStorage.setItem('mockdb',JSON.stringify(d));localStorage.removeItem('lpjcd-empresa')});await p.goto(U+'?entrar');await W(300)};
  // 1. a construtora cria a empresa, a obra e convida
- await criar('rui@construtora.pt');await p.fill('#lg-empId','Construtora Rui');await p.fill('#lg-nome','Rui');await p.click('#lgf button[type=submit]');await W(900);
+ await criar('rui@construtora.pt');await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Construtora Rui');await p.fill('#lg-nome','Rui');await p.click('#lgf button[type=submit]');await W(900);
  await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));const e=d.empresas[0].id;const R=(c,o,ob)=>d.registos.push({empresa_id:e,colecao:c,id:o.id,obra_id:ob,dados:o});
    R('clientes',{id:'c1',nome:'Mary Smith',ativo:true},null);
    R('obras',{id:'ob1',codigo:'O-01',designacao:'Moradia em Loulé',estado:'em-curso',clienteId:'c1'},'ob1');
@@ -27,7 +27,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  ok(await card.locator('tr[data-email]').count()===2,'a construtora convidou a arquiteta e a dona de obra');
  // 2. a arquiteta entra sem ter empresa
  await sair();await criar('ana@atelie.pt');
- ok(!/ainda não tem acesso a nenhuma empresa/.test(await p.locator('#view').textContent()),'a arquiteta convidada entra sem ter empresa');
+ ok(!/Ainda não foi convidado/.test(await p.locator('#view').textContent()),'a arquiteta convidada entra sem ter empresa');
  ok(await p.evaluate(()=>LPJ.mode==='cloud'&&LPJ.membro.convidado&&LPJ.perfil==='arquiteto'),'entra como convidada, com o ecrã de arquiteto');
  const nav=await p.locator('#nav').textContent();
  ok(!/Painel|Definições|Resultados|Faturas|Clientes|Presenças/.test(nav),'menu sem painel, contas, cadastro nem presenças ('+nav.replace(/\s+/g,' ').trim()+')');

@@ -8,7 +8,7 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
  const entrar=async(e,pw,criar)=>{await p.goto(U+'?entrar');await W(800);if(criar)await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e',e);await p.fill('#lg-p',pw);await p.click('#lgf button[type=submit]');await W(1200)};
  const sair=async()=>{await p.evaluate(()=>ACT.sair({forca:1}));await W(1200)};
  await entrar('luis@teste.pt','segredo123',1);
- await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);
+ await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);
  await p.goto(U+'#definicoes');await W(600);await p.evaluate(()=>{const E=exemplos();COLS.forEach(c=>{if(c!=='config')Object.values(E[c]||{}).forEach(r=>{const o=Object.assign({},r);delete o.exemplo;put(c,o.id,o)})})});await W(1500);
  // duas obras, cada uma com uma fotografia carregada, e uma fatura com anexo
  const info=await p.evaluate(async()=>{const obs=list('obras').filter(o=>!o.arquivada&&o.estado!=='cancelada');const o1=obs[0].id,o2=obs[1].id;

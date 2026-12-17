@@ -9,7 +9,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
  await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','rui@construtora.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
- await p.fill('#lg-empId','Construtora Rui');await p.fill('#lg-nome','Rui');await p.click('#lgf button[type=submit]');await W(900);
+ await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Construtora Rui');await p.fill('#lg-nome','Rui');await p.click('#lgf button[type=submit]');await W(900);
  await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));const e=d.empresas[0].id;
    d.registos.push({empresa_id:e,colecao:'obras',id:'ob1',obra_id:'ob1',dados:{id:'ob1',codigo:'O-01',designacao:'Moradia em Loulé',estado:'em-curso'}});
    d.registos.push({empresa_id:e,colecao:'projetos',id:'pj1',obra_id:'pj1',dados:{id:'pj1',codigo:'P-01',designacao:'Casa na Serra',estado:'em-curso',honorarios:[]}});
