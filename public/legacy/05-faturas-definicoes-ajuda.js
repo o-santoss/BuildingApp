@@ -56,8 +56,9 @@ async function saveFile(filename,data,fallback){
 
 /* ---------- marca LPJ, ajuda, proteção de dados e exemplos ---------- */
 const LOGO=(typeof window!=='undefined'&&window.LPJ_LOGO)||'logo.png';let rgpdSeen=false;
-const credit=()=>`<a class="credit" href="https://www.lpjsports.pt" target="_blank" rel="noopener" aria-label="Desenvolvido por LPJ Sports.pt"><span>Desenvolvido por LPJ Sports.pt</span></a>`;
-const lpjBan=()=>`<a class="lpjban" href="https://www.lpjsports.pt" target="_blank" rel="noopener"><span>A LPJ Construction Desk é uma plataforma <strong>LPJ Sports.pt</strong></span></a>`;
+// Sem assinatura de terceiros (17/12/2026): a app é disponibilizada pela própria empresa.
+const credit=()=>'';
+const lpjBan=()=>'';
 function paintRgpd(){const el=$('#rgpd');if(!el)return;let ok=rgpdSeen;try{ok=ok||!!localStorage.getItem('lpjcdb-rgpd')}catch(e){}
   if(ok||!ready()){el.hidden=true;return}el.hidden=false;
   el.innerHTML=`<span>${mode==='cloud'?'Os dados que introduzir ficam guardados na cloud da aplicação e são vistos pelas pessoas da sua empresa com acesso.':mode==='db'?'Os dados que introduzir ficam guardados nesta aplicação e são vistos por quem tiver acesso a ela.':'Os dados que introduzir ficam guardados apenas neste browser.'} Registe dados pessoais de trabalhadores e clientes só quando forem necessários para a obra. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span>${btn('Compreendi','rgpdOk',{},'sm primary')}`}
@@ -66,8 +67,7 @@ function vAjuda(){const st=[['1','Orçamentar','Crie a obra e faça o orçamento
   return`<div class="wrap">${head('Conta','Ajuda')}
   ${tutCard()}
   <div class="card"><div class="ch"><h3>Como funciona, em cinco passos</h3></div><div class="cb"><div class="steps">${st.map(x=>`<div class="step"><b>${x[0]}</b><strong>${x[1]}</strong><p>${x[2]}</p><a href="#${x[3]}">Abrir</a></div>`).join('')}</div></div></div>
-  <div class="card"><div class="ch"><h3>Perguntas frequentes</h3></div><div class="cb">${fq.map(x=>`<details><summary>${esc(x[0])}</summary><p>${esc(x[1])}</p></details>`).join('')}</div></div>
-  <div class="card"><div class="ch"><h3>Apoio LPJ Sports.pt</h3></div><div class="cb"><p style="margin-top:0">A instalação, a configuração inicial e a formação da sua equipa são feitas pela LPJ Sports.pt.</p><a class="btn" href="https://www.lpjsports.pt" target="_blank" rel="noopener">Abrir lpjsports.pt</a></div></div></div>`}
+  <div class="card"><div class="ch"><h3>Perguntas frequentes</h3></div><div class="cb">${fq.map(x=>`<details><summary>${esc(x[0])}</summary><p>${esc(x[1])}</p></details>`).join('')}</div></div></div>`}
 function exemplos(){const E={},p=(c,o)=>{o.exemplo=true;(E[c]=E[c]||{})[o.id]=o},k=(r,d,n,u,q,c,b)=>({recursoId:r,desig:d,nat:n,un:u,qtd:q,custo:c,quebra:b||0}),a=(id,codigo,desig,un,qtd,custo,comp)=>({id,codigo,desig,un,qtd,custo:custo||'',comp:comp||[]}),M='Material',O='Mão de obra',F='Funchal';
   E.config={empresa:Object.assign({},DEF,{nome:'Construções Exemplo, Lda',denominacao:'Construções Exemplo, Lda',localidade:F,regime:'sociedade'})};
   p('clientes',{id:'c1',nome:'Hotel Baía Azul (exemplo)',tipo:'Empresa',localidade:F,contacto:'Direção do hotel',prazoPag:30,retencao:5,ativo:true});

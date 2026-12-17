@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { L, useLegacy } from "./bridge";
 
-// Plano da empresa (todas as pessoas da empresa) e, para os administradores da app (LPJ Sports),
+// Plano da empresa (todas as pessoas da empresa) e, para os administradores da app,
 // o catálogo de planos editável e a atribuição de planos às empresas. Só na versão online.
 const eur = (v: any) => (v == null || v === "" ? "—" : Number(v).toLocaleString("pt-PT", { style: "currency", currency: "EUR" }));
 const lim = (v: any) => (v == null ? "sem limite" : String(v));
@@ -68,7 +68,7 @@ function PlanosApp({ X }: { X: any }) {
   };
   return (
     <div className="card planos-app">
-      <div className="ch"><h3>Planos da app</h3><span className="pill acc">Administração LPJ Sports</span></div>
+      <div className="ch"><h3>Planos da app</h3><span className="pill acc">Administração da app</span></div>
       <div className="cb">
         <p className="muted">Preços e limites provisórios. Vazio = sem limite. Os convidados dos projetos nunca contam. O período experimental começa sozinho quando a empresa se regista.</p>
         {msg ? <p role="status" className="plano-msg">{msg}</p> : null}

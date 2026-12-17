@@ -441,11 +441,12 @@ export function itensMais(X: any): ItemMais[] {
       .concat(["Projeto", ...gs].filter((g) => quadrosDe(X, g).length).map(grupo));
   if (X.perfil === "admin")
     return [
-      // Administração (17/12/2026): empresa, pessoas, permissões, registos de acessos e plano num só sítio
-      { k: "admin", nome: "Admin", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
-      grupo("Cadastro"),
       { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },
+      grupo("Cadastro"),
       grupo("Conta"),
+      // Administração (17/12/2026): empresa, pessoas, permissões, registos de acessos e plano num só sítio.
+      // Fica sempre no fim do menu.
+      { k: "admin", nome: "Admin", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
     ];
   return [{ k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" } as ItemMais].concat(gs.map(grupo));
 }

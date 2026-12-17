@@ -114,11 +114,14 @@ export default function Lateral() {
   // Computador (15/12/2026): as obras ficam encostadas ao fundo (2 e o «…»), com o Mais logo por cima.
   // O espaço que sobra entre as secções e o Mais recebe as entradas do Mais que couberem nesta altura de ecrã;
   // as outras ficam dentro do Mais (que nunca fica vazio).
-  const extras = novoMenu(X) ? itensMais(X) : [];
+  // O Admin fica sempre à vista, no fim do menu (17/12/2026); as outras entradas entram se couberem.
+  const todosExtras = novoMenu(X) ? itensMais(X) : [];
+  const adm = todosExtras.filter((i) => i.k === "admin");
+  const extras = todosExtras.filter((i) => i.k !== "admin");
   const ITEM = 60, BLOCO_OBRAS = obras.length ? 180 : 0;
-  const livre = alt - 30 - (its.length + 1) * ITEM - BLOCO_OBRAS;
+  const livre = alt - 30 - (its.length + 1 + adm.length) * ITEM - BLOCO_OBRAS;
   const nMenu = Math.max(0, Math.min(extras.length - 1, Math.floor(livre / ITEM)));
-  const noMenu = extras.slice(0, nMenu), noMais = extras.slice(nMenu);
+  const noMenu = extras.slice(0, nMenu).concat(adm), noMais = extras.slice(nMenu);
   const r: string = X.route || "";
   const obAtual = r.startsWith("obra-") ? r.slice(5) : "";
   return (
