@@ -69,7 +69,7 @@ function Shell() {
           </div>
         ) : STAGING ? (
           <div id="demo-bar" role="note">
-            <strong>Ambiente de testes (staging).</strong> Base de dados de testes, só com dados fictícios. Nada daqui chega às contas reais.
+            <strong>Pré-visualização de um ramo em teste.</strong> Está ligada à base de dados da app: o que gravar aqui fica gravado.
           </div>
         ) : null}
         <div id="rx-avisos"></div>
