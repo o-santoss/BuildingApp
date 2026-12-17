@@ -78,19 +78,21 @@ function vLogin(){const t=ui.loginTab||(/[?&]registar\b/.test(location.search)?'
   if(cloudRec)return acesso('geral',`<h1>Nova palavra-passe</h1><p class="ac-sub">Escolha uma palavra-passe nova, com pelo menos 8 caracteres.</p><form id="lgf" data-f="nova"><div class="fld"><label for="lg-p">Nova palavra-passe</label><div class="ac-pass"><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required>${olho}</div></div><div class="${acMsgCls(cloudMsg)}" id="lg-err" role="alert">${esc(cloudMsg)}</div><button class="btn primary big ac-largo" type="submit">Guardar e entrar</button></form>`);
   const email=`<div class="fld"><label for="lg-e">Email</label><input id="lg-e" type="email" autocomplete="email" placeholder="nome@empresa.pt" required value="${esc(ui.loginEmail||'')}"></div>`;
   const msg=`<div class="${acMsgCls(cloudMsg)}" id="lg-err" role="alert">${esc(cloudMsg)}</div>`;
+  // depois de criar a conta (ou ao entrar sem ter confirmado): pedir outro email de confirmação
+  const reenv=ui.reenviar&&(ui.loginEmail||'').trim()===ui.reenviar?`<p class="ac-troca" style="margin:0 0 12px"><button type="button" class="ac-ligacao" data-act="reenviarConf">Reenviar o email de confirmação</button></p>`:'';
   if(t==='link')return acesso('entrar',`<h1>Entrar com um link</h1><p class="ac-sub">Enviamos um link de entrada para o seu email. Abra-o neste dispositivo e entra sem palavra-passe.</p>
   <form id="lgf" data-f="link">${email}${msg}<button class="btn primary big ac-largo" type="submit">Enviar link</button></form>
   <p class="ac-troca"><button type="button" class="ac-ligacao" data-act="loginTab" data-t="entrar">Voltar a entrar com palavra-passe</button></p>`);
   if(t==='criar')return acesso('criar',`<h1>Criar conta grátis</h1><p class="ac-sub">Só precisa de um email e de uma palavra-passe.</p>
   <form id="lgf" data-f="criar">${email}
   <div class="fld"><label for="lg-p">Palavra-passe</label><div class="ac-pass"><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required aria-describedby="lg-p-ajuda">${olho}</div><small id="lg-p-ajuda">Pelo menos 8 caracteres.</small></div>
-  ${msg}<button class="btn primary big ac-largo" type="submit">Criar conta grátis</button>
+  ${msg}${reenv}<button class="btn primary big ac-largo" type="submit">Criar conta grátis</button>
   <p class="ac-nota">Foi convidado para uma obra? Use o email do convite: entra logo no projeto. Ao criar conta, confirma que leu a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p></form>
   <p class="ac-troca">Já tem conta? <button type="button" class="ac-ligacao" data-act="loginTab" data-t="entrar">Entrar</button></p>`);
   return acesso('entrar',`<h1>Entrar</h1><p class="ac-sub">Entre com o email e a palavra-passe da sua conta.</p>
   <form id="lgf" data-f="entrar">${email}
   <div class="fld"><div class="ac-rotulo"><label for="lg-p">Palavra-passe</label><button type="button" class="ac-ligacao" data-act="loginReset">Esqueci-me</button></div><div class="ac-pass"><input id="lg-p" type="password" autocomplete="current-password" required>${olho}</div></div>
-  ${msg}<button class="btn primary big ac-largo" type="submit">Entrar</button></form>
+  ${msg}${reenv}<button class="btn primary big ac-largo" type="submit">Entrar</button></form>
   <div class="ac-ou"><span>ou</span></div><button type="button" class="btn big ac-largo" data-act="loginTab" data-t="link">Receber um link de entrada por email</button>
   <p class="ac-troca">Ainda não tem conta? <button type="button" class="ac-ligacao" data-act="loginTab" data-t="criar">Criar conta grátis</button></p>`)}
 // Página da conta grátis: quem tem conta mas ainda não está em nenhuma empresa nem projeto, e não subscreveu.
@@ -121,9 +123,12 @@ function vCliBreve(){return acesso('geral',`<h1>Área do dono de obra</h1><p cla
 async function loginSubmit(f){const t=f.dataset.f,e=($('#lg-e')||{}).value,p=($('#lg-p')||{}).value,err=m=>{cloudMsg=m;const x=$('#lg-err');if(x){x.textContent=m;x.className=acMsgCls(m)}};err('');
   const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;
   try{if(e)ui.loginEmail=e.trim();
-    if(t==='entrar'){const r=await sb.auth.signInWithPassword({email:e.trim(),password:p});if(r.error)return err(r.error.message==='Invalid login credentials'?'Email ou palavra-passe errados.':r.error.message);await cloudEntrar(r.data.user)}
+    if(t==='entrar'){const r=await sb.auth.signInWithPassword({email:e.trim(),password:p});if(r.error){if(/not confirmed/i.test(r.error.message)){ui.reenviar=e.trim();cloudMsg='Ainda não confirmou este email. Abra o email de confirmação que lhe enviámos (veja também no spam) ou peça outro.';render();return}return err(r.error.message==='Invalid login credentials'?'Email ou palavra-passe errados.':r.error.message)}await cloudEntrar(r.data.user)}
     else if(t==='criar'){const r=await sb.auth.signUp({email:e.trim(),password:p,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)return err(r.error.message);
-      if(r.data.session)await cloudEntrar(r.data.user);else err('Conta criada. Abra o email que lhe enviámos para confirmar e depois entre.')}
+      if(r.data.session)await cloudEntrar(r.data.user);
+      // o Supabase não diz que o email já existe: devolve uma conta sem identidades e não envia email
+      else if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length)err('Já existe uma conta com este email. Entre, ou use «Esqueci-me» para criar uma palavra-passe nova.');
+      else{ui.reenviar=e.trim();cloudMsg='Conta criada. Enviámos um email de confirmação para '+e.trim()+'. Abra-o e depois entre. Não chegou? Confirme se o email está bem escrito e veja no spam.';render()}}
     else if(t==='link'){const r=await sb.auth.signInWithOtp({email:e.trim(),options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});if(r.error)return err(r.error.message);err('Enviámos um link de entrada para '+e.trim()+'. Abra-o neste dispositivo.')}
     else if(t==='nova'){const r=await sb.auth.updateUser({password:p});if(r.error)return err(r.error.message);cloudRec=false;cloudMsg='';const s=await sb.auth.getSession();if(s.data.session)await cloudEntrar(s.data.session.user)}
     else if(t==='empresa'){const r=await sb.rpc('criar_empresa',{p_nome:$('#lg-empId').value,p_nome_pessoa:$('#lg-nome').value||null});if(r.error)return err(r.error.message);cloudMsg='';eu=null;const s=await sb.auth.getSession();await cloudEntrar(s.data.session.user)}}
