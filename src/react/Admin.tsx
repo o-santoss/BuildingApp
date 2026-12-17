@@ -23,11 +23,10 @@ export function useEmpresa(X: any): Empresa | null {
     }
     let ok = true;
     (async () => {
-      const [u, c, pm, lv] = await Promise.all([
+      const [u, c, pm] = await Promise.all([
         X.sb.rpc("uso_do_plano", { p_empresa: X.empId }),
         X.sb.from("convites").select("id,email,nome,perfil,criado_em").eq("empresa_id", X.empId).is("aceite_em", null),
         X.sb.from("projeto_membros").select("id,ref,email,nome,papel,interno,escrever,aprovacao").eq("empresa_id", X.empId).or("user_id.is.null,aprovacao.eq.pendente"),
-        X.sb.from("livro_obra").select("id", { count: "exact", head: true }).eq("empresa_id", X.empId).eq("tipo", "convite_enviado").gte("criado_em", new Date(Date.now() - 7 * 864e5).toISOString()),
       ]);
 
       if (!ok) return;
@@ -35,7 +34,7 @@ export function useEmpresa(X: any): Empresa | null {
         ...((c.data || []) as any[]).map((x) => ({ id: "e" + x.id, tabela: "convites", rid: x.id, nome: x.nome || x.email, email: x.email, papel: x.perfil, obra: null, edita: false, pendente: false })),
         ...((pm.data || []) as any[]).map((x) => ({ id: "p" + x.id, tabela: "projeto_membros", rid: x.id, nome: x.nome || x.email, email: x.email, papel: x.papel, obra: (X.S.obras || {})[x.ref] || (X.S.projetos || {})[x.ref] || null, edita: !x.interno && (x.escrever ? x.escrever.length > 0 : x.papel !== "cliente"), pendente: x.aprovacao === "pendente" })),
       ];
-      setE({ utilizadores: u.data ? u.data.internos : null, plano: u.data ? u.data.nome : "", convites: conv.sort((a, b) => Number(!!b.pendente) - Number(!!a.pendente)), exemplo: false, novos: lv && lv.count ? lv.count : 0 });
+      setE({ utilizadores: u.data ? u.data.internos : null, plano: u.data ? u.data.nome : "", convites: conv.sort((a, b) => Number(!!b.pendente) - Number(!!a.pendente)), exemplo: false, novos: conv.length });
     })();
     return () => { ok = false; };
   }, [cloud, X && X.empId, cloud ? 0 : t]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -48,7 +47,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
   const emp = useEmpresa(X);
   const [retirados, setRetirados] = useState<string[]>([]);
   const avisos = avisosHoje(X);
-  if (emp && emp.novos) avisos.push({ k: "conv", quando: "", txt: emp.novos + (emp.novos === 1 ? " convite novo" : " convites novos") + " esta semana. Pode retirar o acesso a qualquer momento.", href: "#", botao: "Ver convites" });
+  if (emp && emp.novos) avisos.push({ k: "conv", quando: "", txt: emp.novos + (emp.novos === 1 ? " convite à espera de resposta." : " convites à espera de resposta.") + " Estão na lista «Convites», mais abaixo.", href: "#", botao: "Ver convites" });
   const uso = usoObras();
   const todas = X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida"].includes(o.estado));
   const top = [...(todas.length ? todas : obras)].sort((a: any, b: any) => (uso[b.id] || 0) - (uso[a.id] || 0) || String(a.codigo).localeCompare(String(b.codigo))).slice(0, 3);
