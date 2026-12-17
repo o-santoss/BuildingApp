@@ -177,6 +177,7 @@ const ACT={
  async userAdmin(d){const r=await sb.from('membros').update({papel:d.a}).match({empresa_id:empId,user_id:d.u});if(r.error)toast(r.error.message);usersLoad()},
  userDel(d){askConfirm('Remover esta pessoa da empresa? Deixa de ter acesso aos dados.','Remover',async()=>{const r=await sb.from('membros').delete().match({empresa_id:empId,user_id:d.u});if(r.error)toast(r.error.message);usersLoad()})},
  async convDel(d){const r=await sb.from('convites').delete().eq('id',d.id);if(r.error)toast(r.error.message);usersLoad()},entrarCli(){const c=$('#e-cli');setPerfil('cliente',c&&c.value)},
+ irPerfil(){closeModal();location.hash='#perfil'},
  trocarPerfil(){if(mode==='cloud'){contaMenu();return}perfil=null;try{localStorage.removeItem('lpjcdb-perfil')}catch(e){}closeModal();render()},
  pSec(d){ui.pSec=d.s;ui.pMais=false;ui.pPed='';ui.pArq=false;render();try{window.scrollTo(0,0)}catch(e){}},pMais(){ui.pMais=!ui.pMais;render()},
  pFoto(d){openAnexo((S.fotos[d.id]||{}).anexo)},

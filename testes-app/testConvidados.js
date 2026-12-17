@@ -32,6 +32,9 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await p.click('[data-act="convResp"][data-v="1"]');await W(2000);
  ok(!/Ainda não foi convidado/.test(await p.locator('#view').textContent()),'a arquiteta convidada entra sem ter empresa');
  ok(await p.evaluate(()=>LPJ.mode==='cloud'&&LPJ.membro.convidado&&LPJ.perfil==='arquiteto'),'entra como convidada, com o ecrã de arquiteto');
+ // conta grátis (17/12/2026): o convidado também tem «O meu perfil» e «Sair da conta»
+ await p.click('.ti.ini');await W(300);ok(await p.locator('.conta-menu [data-act="sair"]').count()===1&&await p.locator('.conta-menu a[href="#perfil"]').count()===1,'o convidado tem o menu da conta, com o perfil e sair');
+ await p.click('.conta-menu a[href="#perfil"]');await W(800);ok(/O meu perfil/.test(await p.locator('#view').textContent()),'o convidado abre «O meu perfil»');
  const nav=await p.locator('#nav').textContent();
  ok(!/Painel|Definições|Resultados|Faturas|Clientes|Presenças/.test(nav),'menu sem painel, contas, cadastro nem presenças ('+nav.replace(/\s+/g,' ').trim()+')');
  await p.goto(U+'#painel');await W(700);ok(!/#painel$/.test(p.url()),'o painel da empresa não abre (vai para '+p.url().split('#')[1]+')');
