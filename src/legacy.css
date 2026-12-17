@@ -1152,6 +1152,8 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
 .ct-form{display:grid;gap:12px;background:var(--surface);color:var(--text);border-radius:12px;padding:16px}
 .ct-form .fld input{width:100%;font-size:15px;padding:10px 12px;border-radius:9px}
 .ct-form-acoes{display:flex;align-items:center;gap:14px}
+.ct-tipo{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.ct-form .lbl{font-size:13px;font-weight:600}
 .ct-linha{display:flex;gap:12px;margin:0 0 10px;font-size:15px}
 .ct-linha span{min-width:70px;color:var(--muted)}
 .ct-minha .ct-acoes{margin-top:16px}
