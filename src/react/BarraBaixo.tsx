@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { L, useLegacy, cx } from "./bridge";
 import { menuDe, iconDe, Ligacao, rotuloGrupo, rotuloCurto, dicaBadge } from "./NavMenu";
-import { useIaEstado } from "./IaUso";
 import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import { ModoNoturno } from "./Tema";
@@ -77,9 +76,8 @@ export default function BarraBaixo() {
 function BarraNova({ X, mais, setMais }: { X: any; mais: boolean; setMais: (v: boolean) => void }) {
   const { cur } = menuDe(X);
   const sec = secaoDe(X);
-  const ia = useIaEstado();
   const emp = useEmpresa(X.perfil === "admin" ? X : null);
-  const nHoje = todosOsAvisos(X, ia, X.perfil === "admin" ? emp : null).length;
+  const nHoje = todosOsAvisos(X, X.perfil === "admin" ? emp : null).length;
   const BS = barraSec(X);
   const emMais = !!sec && !BS.includes(sec.g);
   return (

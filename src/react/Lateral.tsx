@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, useLegacy } from "./bridge";
 import { iconDe, menuDe, dicaBadge, rotuloCurto, rotuloGrupo } from "./NavMenu";
-import { useIaEstado } from "./IaUso";
 import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
@@ -105,13 +104,12 @@ export default function Lateral() {
   });
   const rota = X && X.route;
   useEffect(() => { setMais(false); }, [rota]);
-  // O número do «Hoje» é o mesmo da página de avisos (inclui o uso da IA e, no administrador, os convites).
-  const ia = useIaEstado();
+  // O número do «Hoje» é o mesmo da página de avisos (inclui, no administrador, os convites).
   const emp = useEmpresa(X && X.perfil === "admin" ? X : null);
   if (!X || !X.S) return null;
   if (!ativo) return <NavMenu />;
   const its = itens(X);
-  if (novoMenu(X) && its[0] && its[0].k === "hoje") its[0].badge = todosOsAvisos(X, ia, X.perfil === "admin" ? emp : null).length;
+  if (novoMenu(X) && its[0] && its[0].k === "hoje") its[0].badge = todosOsAvisos(X, X.perfil === "admin" ? emp : null).length;
   const obras = obrasRail(X);
   // Computador (15/12/2026): as obras ficam encostadas ao fundo (2 e o «…»), com o Mais logo por cima.
   // O espaço que sobra entre as secções e o Mais recebe as entradas do Mais que couberem nesta altura de ecrã;
@@ -135,7 +133,7 @@ export default function Lateral() {
         </a>
       ))}
       {noMenu.map((i) => {
-        const on = !!i.href && (r === i.href.slice(1) || (!!secaoDe(X) && secaoDe(X)!.g === i.k));
+        const on = i.k === "admin" ? r === "definicoes" : !!i.href && (r === i.href.slice(1) || (!!secaoDe(X) && secaoDe(X)!.g === i.k));
         const corpo = (
           <>
             <span className="rail-ic"><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: i.icone }} /></span>
@@ -144,7 +142,7 @@ export default function Lateral() {
         );
         return i.href
           ? <a key={i.k} href={i.href} className={cx("rail-i", on && !mais && "on")} aria-current={on ? "page" : undefined}>{corpo}</a>
-          : <button key={i.k} type="button" className="rail-i" onClick={() => i.acao && i.acao(X)}>{corpo}</button>;
+          : <button key={i.k} type="button" className={cx("rail-i", on && !mais && "on")} aria-current={on ? "page" : undefined} onClick={() => i.acao && i.acao(X)}>{corpo}</button>;
       })}
       <span className="rail-espaco" aria-hidden="true" />
       <button ref={maisBt} type="button" className={cx("rail-i", mais && "on")} aria-expanded={mais} aria-haspopup="menu" onClick={() => setMais(!mais)}>
@@ -203,6 +201,10 @@ function colunaDe(X: any) {
       </div>
     );
   }
+  // Administração: os separadores estão no próprio ecrã, sem segunda coluna
+  if (r === "definicoes" && X.perfil === "admin") return null;
+  // Administração: os separadores estão no próprio ecrã, sem segunda coluna
+  if (r === "definicoes" && X.perfil === "admin") return null;
   if (novoMenu(X)) {
     const s = secaoDe(X);
     if (!s || s.q.length < 2 || s.g === "Mais") return null;

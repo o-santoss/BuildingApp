@@ -1,0 +1,19 @@
+36: ERROR:  O responsável do projeto tem de ser uma pessoa da empresa.
+52: ERROR:  new row violates row-level security policy for table "registos"
+53: ERROR:  new row violates row-level security policy for table "registos"
+54: ERROR:  new row violates row-level security policy for table "registos"
+58: ERROR:  Só o dono de obra ou a fiscalização aprovam ou devolvem autos.
+80: ERROR:  Um convidado só pode aprovar ou devolver um auto.
+101: ERROR:  new row violates row-level security policy for table "projeto_membros"
+107: ERROR:  new row violates row-level security policy for table "registos"
+110: ERROR:  new row violates row-level security policy for table "registos"
+121: ERROR:  O plano e os limites da empresa só são alterados pela LPJ Sports.
+122: ERROR:  O plano e os limites da empresa só são alterados pela LPJ Sports.
+126: ERROR:  Só os administradores da app mudam planos.
+130: ERROR:  O período experimental terminou. Para criar ou ativar projetos, escolha um plano. Os projetos que já tem continuam disponíveis, e pode continuar a trabalhar nos projetos para que foi convidado.
+147: ERROR:  O plano da empresa permite 1 projeto(s) ativo(s) ao mesmo tempo. Conclua ou arquive um projeto, ou mude de plano.
+151: ERROR:  O plano da empresa permite 1 projeto(s) ativo(s) ao mesmo tempo. Conclua ou arquive um projeto, ou mude de plano.
+155: ERROR:  O plano da empresa permite 1 utilizador(es) interno(s). Os convidados de projetos não contam. Mude de plano para juntar mais pessoas à empresa.
+177: ERROR:  new row violates row-level security policy for table "registos"
+180: ERROR:  new row violates row-level security policy for table "registos"
+181: ERROR:  Os convidados não registam horas.

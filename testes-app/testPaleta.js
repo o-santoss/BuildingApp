@@ -1,10 +1,10 @@
 const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const abrir=async(k,vw,vh)=>{const ctx=await b.newContext({viewport:{width:vw,height:vh}});
    await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(k+': '+e.message));
-   await p.goto('http://localhost:8769/index.html?demo=1');await W(1200);
+   await p.goto('http://localhost:8769/index.html');await W(1200);
    if(k==='cliente')await p.locator('.ecard button, .ecard [data-act="entrar"]').last().click();else await p.locator(`[data-act="entrar"][data-k="${k}"]`).first().click();await W(1000);
    if(await p.getByRole('button',{name:'Saltar por agora'}).count())await p.getByRole('button',{name:'Saltar por agora'}).click();
    const rg=p.locator('#rgpd [data-act="rgpdOk"]');if(await rg.count()&&await rg.isVisible())await rg.click({force:true});await W(300);return {ctx,p}};
@@ -25,7 +25,7 @@ const {chromium}=require('playwright');
  ok(await p.locator('#nav .rail-alt').count()===0,'só há um menu no computador (sem o menu completo antigo)');
  ok(await p.evaluate(()=>getComputedStyle(document.querySelector('#view')).scrollbarWidth)==='none','sem barra de deslocar visível');
  ok(await p.locator('#top [data-act="theme"]').count()===0,'o botão "Tema" saiu da barra de cima');
- await p.goto('http://localhost:8769/index.html?demo=1#definicoes');await W(800);
+ await p.goto('http://localhost:8769/index.html#definicoes');await W(800);
  const sw=p.locator('.tema-card [role="switch"]');ok(await sw.count()===1,'Definições têm o modo noturno');
  await sw.click();await W(300);
  ok(await p.evaluate(()=>document.documentElement.dataset.theme)==='dark'&&await cor(p,'--fundo')==='#161A1B'&&await cor(p,'--petroleo')==='#E9A07E'&&await cor(p,'--progresso')==='#1F5664','à noite: carvão, ligações em laranja claro, barras em petróleo');
@@ -48,9 +48,9 @@ const {chromium}=require('playwright');
        ok(await p.locator('.topo-ic button[aria-label*="modo noturno"]').count()===1,'encarregado: a lua do modo noturno está no canto superior')}
      else{ok(/Modo noturno/.test(m)&&/A sua conta/.test(m),k+': "Mais" tem o modo noturno e a conta')}
    }else{await p.locator('.pwrap .pbar .pnav',{hasText:'Mais'}).click();await W(300);ok(/Modo noturno/.test(await p.locator('.pmais').textContent()),'dono de obra: "Mais" tem o modo noturno')}
-   if(k==='encarregado'){await p.locator('#barra-baixo .pnav',{hasText:'Mais'}).click();await W(200);await p.goto('http://localhost:8769/index.html?demo=1#fotos');await W(700);
+   if(k==='encarregado'){await p.locator('#barra-baixo .pnav',{hasText:'Mais'}).click();await W(200);await p.goto('http://localhost:8769/index.html#fotos');await W(700);
      const v=await p.locator('#view').textContent();ok(/Fotografias de/.test(v)&&!/Diário de/.test(v)&&!/Equipa em obra/.test(v),'encarregado: "Fotos" mostra só as fotografias');
-     await p.goto('http://localhost:8769/index.html?demo=1#diario');await W(700);const v2=await p.locator('#view').textContent();ok(/Diário de/.test(v2)&&!/Fotografias de/.test(v2),'encarregado: "Diário" mostra só o diário');
+     await p.goto('http://localhost:8769/index.html#diario');await W(700);const v2=await p.locator('#view').textContent();ok(/Diário de/.test(v2)&&!/Fotografias de/.test(v2),'encarregado: "Diário" mostra só o diário');
      const btn=await p.locator('#view .btn').evaluateAll(es=>Math.min(...es.filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().height)));ok(btn>=44,'botões com pelo menos 44 px ('+Math.round(btn)+')')}
    ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),k+': sem deslocamento para o lado');
    await ctx.close()}

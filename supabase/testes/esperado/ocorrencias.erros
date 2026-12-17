@@ -1,0 +1,3 @@
+19: ERROR:  Os materiais não guardam valores: o preço fica na encomenda ou no custo da obra.
+29: ERROR:  Os materiais não guardam valores: o preço fica na encomenda ou no custo da obra.
+33: ERROR:  new row violates row-level security policy for table "registos"

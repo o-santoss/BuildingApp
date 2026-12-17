@@ -23,11 +23,11 @@ export function useMovel() {
 
 // Quadrados de cada secção (pela ordem dos esboços) e outros ecrãs que pertencem à secção.
 export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "mapas", "fichas", "media3d", "ifc", "perguntas"], filtro: true },
+  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas"], filtro: true },
   "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Gestão": { q: ["faturacao", "faturas", "tesouraria", "resultados", "estado"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "precos", "despesas"], extra: ["colaboradores"], filtro: false },
-  "Conta": { q: ["definicoes", "historico", "ajuda"], extra: [], filtro: false },
+  "Conta": { q: ["definicoes", "historico", "ajuda"], extra: ["perfil"], filtro: false },
 };
 export const BARRA_SEC = ["Operações", "Equipas", "Gestão"];
 // Encarregado (PDF de 15/12/2026): Hoje · Operações (tarefas, ocorrências, materiais) · Equipa (presenças,
@@ -35,8 +35,8 @@ export const BARRA_SEC = ["Operações", "Equipas", "Gestão"];
 export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
   "Operações": { q: ["tarefas", "ocorrencias", "materiais"], extra: ["fotos", "diario", "hoje", "mensagens", "perguntas"], filtro: true },
   "Equipa": { q: ["presencas", "planeamento", "maquinas"], extra: [], filtro: true },
-  "Desenhos": { q: ["desenhos"], extra: ["mapas", "fichas", "media3d", "ifc"], filtro: true },
-  "Mais": { q: ["contactos"], extra: ["ajuda"], filtro: false },
+  "Desenhos": { q: ["desenhos"], extra: ["fichas"], filtro: true },
+  "Mais": { q: ["contactos"], extra: ["ajuda", "perfil"], filtro: false },
 };
 // Project manager (PDF de 15/12/2026): igual ao construtor, mas a Gestão passa a «Custos» (resultados das obras,
 // faturas recebidas e faturação), sem tesouraria nem contas com o Estado.
@@ -45,18 +45,18 @@ export const SEC_PM: Record<string, { q: string[]; extra: string[]; filtro: bool
   "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Custos": { q: ["resultados", "faturas", "faturacao"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros"], extra: [], filtro: false },
-  "Conta": { q: ["ajuda"], extra: [], filtro: false },
+  "Conta": { q: ["ajuda"], extra: ["perfil"], filtro: false },
 };
 // Arquiteto e engenheiro (PDF de 15/12/2026): Hoje · Desenhos · Pedidos · Visitas · Mais. Sem custos da construtora.
-// Desenhos: peças desenhadas, mapas, fichas técnicas, 3D e vídeos (o engenheiro não tem) e IFC.
+// Desenhos: peças desenhadas e fichas técnicas.
 // Pedidos: perguntas, mensagens e tarefas. Visitas: agenda, fotos e diário (só leitura). Projetos e licenciamento no Mais.
 const SEC_PROJ = (eng: boolean): Record<string, { q: string[]; extra: string[]; filtro: boolean }> => ({
-  "Desenhos": { q: eng ? ["desenhos", "mapas", "fichas", "ifc"] : ["desenhos", "mapas", "fichas", "media3d", "ifc"], extra: ["documentos", ...(eng ? ["media3d"] : [])], filtro: true },
+  "Desenhos": { q: ["desenhos", "fichas"], extra: ["documentos"], filtro: true },
   "Pedidos": { q: ["perguntas", "mensagens", "tarefas"], extra: ["avisos"], filtro: true },
   "Projeto": { q: ["projetos", "licenciamento"], extra: [], filtro: false },
   "Visitas": { q: ["agenda", "fotos", "diario"], extra: ["obras", "painel", "hoje"], filtro: true },
   "Cadastro": { q: eng ? [] : ["clientes", "colaboradores"], extra: [], filtro: false },
-  "Conta": { q: eng ? ["ajuda"] : ["definicoes", "ajuda"], extra: ["contactos"], filtro: false },
+  "Conta": { q: eng ? ["ajuda"] : ["definicoes", "ajuda"], extra: ["contactos", "perfil"], filtro: false },
 });
 export const SEC_ARQ = SEC_PROJ(false);
 export const SEC_ENG = SEC_PROJ(true);
@@ -71,9 +71,9 @@ const NOME: Record<string, string> = {
   planeamento: "Planeamento", presencas: "Presenças", equipas: "Pessoas e equipas", equipamentos: "Equipamentos",
   faturacao: "Faturação", faturas: "Faturas recebidas", tesouraria: "Tesouraria", resultados: "Resultados", estado: "Estado",
   clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreit.", precos: "Preços", despesas: "Despesas",
-  definicoes: "Definições", historico: "Histórico", ajuda: "Ajuda",
+  perfil: "O meu perfil", definicoes: "Definições", historico: "Histórico", ajuda: "Ajuda",
   ocorrencias: "Ocorrências", materiais: "Materiais", maquinas: "Máquinas", contactos: "Contactos", desenhos: "Desenhos", agenda: "Agenda",
-  projetos: "Projetos", licenciamento: "Licenciam.", mensagens: "Mensagens", mapas: "Mapas", fichas: "Fichas", media3d: "3D e vídeos", ifc: "IFC", perguntas: "Perguntas", fotos: "Fotos", diario: "Diário", colaboradores: "Colaborad.",
+  projetos: "Projetos", licenciamento: "Licenciam.", mensagens: "Mensagens", fichas: "Fichas", perguntas: "Perguntas", fotos: "Fotos", diario: "Diário", colaboradores: "Colaborad.",
 };
 export const nomeEntrada = (h: string) => NOME[h] || h;
 export const ICONES: Record<string, string> = {
@@ -107,10 +107,7 @@ export const ICONES: Record<string, string> = {
   "Equipa": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
   "Desenhos": '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   "Projeto": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
-  mapas: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/>',
   fichas: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h4"/>',
-  media3d: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
-  ifc: '<path d="M4 7l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4"/><path d="M4 17l8 4 8-4"/>',
   perguntas: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.7-.8 1.2v.9M12 17h.01"/>',
   "Pedidos": '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8.5a1.6 1.6 0 1 1 1.6 1.6c-.9.3-1.6.8-1.6 1.7M12 14v.01"/>',
   "Visitas": '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15.5l2 2 4-4"/>',
@@ -245,9 +242,17 @@ export function saudacao(X: any) {
   const n = X.membro && X.membro.nome ? String(X.membro.nome).split(" ")[0] : X.mode !== "cloud" ? nomePessoa(X).split(" ")[0] : "";
   return s + (n ? ", " + n : "");
 }
-// Abre as Definições na parte pedida (utilizadores, plano, uso da IA, permissões).
-const ALVOS: Record<string, string> = { plano: "#rx-planos", ia: "#rx-ia", utilizadores: "h3:Utilizadores", permissoes: "h3:Perfis e permissões" };
+// Abre as Definições na parte pedida (utilizadores, plano, permissões).
+const ALVOS: Record<string, string> = { plano: "#rx-planos", utilizadores: "h3:Utilizadores", permissoes: "h3:Perfis e permissões" };
+// O administrador tem as Definições em separadores (Administração): abre o separador certo, no topo.
+const SEP: Record<string, string> = { empresa: "empresa", utilizadores: "pessoas", pessoas: "pessoas", permissoes: "permissoes", registos: "registos", plano: "plano" };
 export function irDefinicoes(X: any, alvo: string) {
+  if (X.perfil === "admin") {
+    X.ui.defsSep = SEP[alvo] || "empresa";
+    if (X.route === "definicoes") X.render(); else location.hash = "#definicoes";
+    setTimeout(() => { const v = document.getElementById("view"); if (v) v.scrollTop = 0; }, 30);
+    return;
+  }
   const ir = () => {
     const a = ALVOS[alvo] || "";
     let el: Element | null = null;
@@ -269,19 +274,20 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
     return () => { document.removeEventListener("keydown", k); document.removeEventListener("click", c); };
   }, [fechar]);
   const cloud = X.mode === "cloud";
-  // na demonstração todos os perfis estão disponíveis; com contas reais, os papéis da pessoa
+  // no modo local dos testes todos os perfis estão disponíveis; com contas reais, os papéis da pessoa
   const perfis: string[] = cloud ? [X.perfil] : Object.keys(X.PERFIS).filter((k) => k !== "cliente");
   return (
     <div className="conta-menu" role="menu" aria-label="A sua conta">
-      <div className="cm-cab"><strong>{nomeConta(X)}</strong><span className="muted">Ver a app como</span></div>
+      <div className="cm-cab"><strong>{nomeConta(X)}</strong></div>
+      <a role="menuitem" className="cm-op" href="#perfil" onClick={fechar}>O meu perfil</a>
+      <div className="cm-cab cm-sub"><span className="muted">Ver a app como</span></div>
       {perfis.map((k) => (
         <button key={k} type="button" role="menuitemradio" aria-checked={k === X.perfil} className="cm-op" {...(k === X.perfil ? {} : { "data-act": "entrar", "data-k": k })} onClick={fechar}>
           <span>{(X.PERFIS[k] || {}).nome || k}</span>{k === X.perfil ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg> : null}
         </button>
       ))}
       {cloud ? <button type="button" role="menuitem" className="cm-op" data-act="trocarPerfil" onClick={fechar}>Empresa e conta…</button> : null}
-      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button>
-        : <a role="menuitem" className="cm-op cm-sair" href={location.pathname}>Sair da demonstração</a>}
+      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button> : null}
     </div>
   );
 }
@@ -411,10 +417,7 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
 }
 
 // "Mais": uma coluna de quadrados por cima do botão Mais, como uma extensão da barra.
-const IC_ADM: Record<string, string> = {
-  utilizadores: ICONES.equipas, plano: ICONES.Conta, ia: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
-  permissoes: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-};
+const IC_ADM = '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>';
 export function abrirConta() {
   setTimeout(() => { const b = document.querySelector(".topo-ic .ti.ini") as HTMLElement | null; if (b) b.click(); }, 30);
 }
@@ -435,12 +438,10 @@ export function itensMais(X: any): ItemMais[] {
       .concat(["Projeto", ...gs].filter((g) => quadrosDe(X, g).length).map(grupo));
   if (X.perfil === "admin")
     return [
-      { k: "utilizadores", nome: "Utilizadores", icone: IC_ADM.utilizadores, acao: (Y: any) => irDefinicoes(Y, "utilizadores") },
-      { k: "plano", nome: "Plano", icone: IC_ADM.plano, acao: (Y: any) => irDefinicoes(Y, "plano") },
-      { k: "ia", nome: "Uso da IA", icone: IC_ADM.ia, acao: (Y: any) => irDefinicoes(Y, "ia") },
+      // Administração (17/12/2026): empresa, pessoas, permissões, registos de acessos e plano num só sítio
+      { k: "admin", nome: "Admin", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
       grupo("Cadastro"),
       { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },
-      { k: "permissoes", nome: "Permissões", icone: IC_ADM.permissoes, acao: (Y: any) => irDefinicoes(Y, "permissoes") },
       grupo("Conta"),
     ];
   return [{ k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" } as ItemMais].concat(gs.map(grupo));

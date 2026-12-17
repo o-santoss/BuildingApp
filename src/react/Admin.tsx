@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { useLegacy } from "./bridge";
-import { useIaEstado } from "./IaUso";
 import { avisosHoje } from "./hoje";
 import { dataCurta, irDefinicoes, nomeCurtoObra, saudacao } from "./Construtor";
 import { setFiltroObra, usoObras } from "./filtro";
 import { ProximasReunioes } from "./Agenda";
 
-// Administrador (PDF de 14/12/2026, secção 4): o Hoje abre com a empresa (utilizadores, plano, uso da IA e convites),
+// Administrador (PDF de 14/12/2026, secção 4): o Hoje abre com a empresa (utilizadores, plano e convites),
 // depois os avisos, os convites por aceitar e, no fim, as obras.
 type Empresa = { utilizadores: number | null; plano: string; convites: any[]; exemplo: boolean; novos: number };
 
@@ -17,7 +16,7 @@ export function useEmpresa(X: any): Empresa | null {
   useEffect(() => {
     if (!X) return;
     if (!cloud) {
-      // demonstração: números de exemplo, só para se ver o ecrã
+      // dados de exemplo (modo local dos testes): números de exemplo, só para se ver o ecrã
       const ob = X.list("obras").find((o: any) => o.id === "ob2") || X.list("obras")[0];
       setE({ utilizadores: 4, plano: "Experimental", exemplo: true, novos: 2, convites: ob ? [{ id: "cx1", nome: "Eng. Vítor (exemplo)", email: "", papel: "engenheiro", obra: ob, edita: true, pendente: true }, { id: "cx2", nome: "Arq. Sofia (exemplo)", email: "", papel: "arquiteto", obra: ob, edita: true }] : [] });
       return;
@@ -47,23 +46,21 @@ const PAPEL: Record<string, string> = { engenheiro: "editar desenhos", arquiteto
 
 export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
   const emp = useEmpresa(X);
-  const ia = useIaEstado();
   const [retirados, setRetirados] = useState<string[]>([]);
   const avisos = avisosHoje(X);
-  if (ia && ia.aviso) avisos.unshift({ k: "ia", quando: "", txt: ia.aviso === "100" ? "Quota do mês esgotada: a empresa já usou todos os pedidos de IA" : "Já foram usados " + Math.round(ia.pct) + " % da quota de utilização (" + ia.usados + " de " + ia.quota + " pedidos)", href: "#definicoes", botao: "Ver o uso" });
   if (emp && emp.novos) avisos.push({ k: "conv", quando: "", txt: emp.novos + (emp.novos === 1 ? " convite novo" : " convites novos") + " esta semana. Pode retirar o acesso a qualquer momento.", href: "#", botao: "Ver convites" });
   const uso = usoObras();
   const todas = X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida"].includes(o.estado));
   const top = [...(todas.length ? todas : obras)].sort((a: any, b: any) => (uso[b.id] || 0) - (uso[a.id] || 0) || String(a.codigo).localeCompare(String(b.codigo))).slice(0, 3);
   const conv = emp ? emp.convites.filter((c) => !retirados.includes(c.id)) : [];
   const decidir = async (c: any, sim: boolean) => {
-    if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Na demonstração os convites não se gravam."); return; }
+    if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Com dados de exemplo os convites não se gravam."); return; }
     const r = await X.sb.rpc("aprovar_convite", { p_id: c.rid, p_aprovar: sim });
     if (r.error) { X.toast(r.error.message || "Não foi possível guardar."); return; }
     setRetirados([...retirados, c.id]); X.toast(sim ? "Edição aprovada." : "Edição recusada: a pessoa continua só a ler.");
   };
   const retirar = async (c: any) => {
-    if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Na demonstração os convites não se gravam."); return; }
+    if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Com dados de exemplo os convites não se gravam."); return; }
     const r = await X.sb.from(c.tabela).delete().eq("id", c.rid);
     if (r.error) { X.toast("Não foi possível retirar o convite."); return; }
     setRetirados([...retirados, c.id]); X.toast("Convite retirado.");
@@ -83,10 +80,6 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg>
           <strong className="ad-v ad-txt">{emp ? String(emp.plano || "—").replace(/^(Período )?experimental$/i, "Teste") : "…"}</strong><span className="hc-nome">Plano</span>
         </button>
-        <button type="button" className={"hc-ob" + (ia && ia.aviso ? " ad-alerta" : "")} onClick={() => irDefinicoes(X, "ia")}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg>
-          <strong className="ad-v">{ia && ia.pct != null ? Math.round(ia.pct) + "%" : ia ? ia.usados : "…"}</strong><span className="hc-nome">Uso da IA</span>
-        </button>
         <button type="button" className="hc-ob" onClick={() => irDefinicoes(X, "utilizadores")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           <strong className="ad-v">{emp ? conv.length : "…"}</strong><span className="hc-nome">Convites</span>
@@ -97,9 +90,9 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
       <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">Ver os {avisos.length}</a> : null}</div>
       {avisos.length ? avisos.slice(0, 1).map((a) => (
         <section key={a.k} className="atencao-card hc-aviso" aria-label="Aviso">
-          <span className="mv-eyebrow">{a.k === "ia" ? "Uso da IA este mês" : a.k === "conv" ? "Convites" : a.quando ? dataCurta(X, a.quando) : ""}</span>
+          <span className="mv-eyebrow">{a.k === "conv" ? "Convites" : a.quando ? dataCurta(X, a.quando) : ""}</span>
           <strong>{a.txt}</strong>
-          {a.k === "ia" ? <button type="button" className="btn" onClick={() => irDefinicoes(X, "ia")}>{a.botao}</button> : a.k === "conv" ? <button type="button" className="btn" onClick={() => { const el = document.getElementById("ad-convites"); if (el) el.scrollIntoView({ block: "start" }); }}>{a.botao}</button> : <a className="btn" href={a.href}>{a.botao}</a>}
+          {a.k === "conv" ? <button type="button" className="btn" onClick={() => { const el = document.getElementById("ad-convites"); if (el) el.scrollIntoView({ block: "start" }); }}>{a.botao}</button> : <a className="btn" href={a.href}>{a.botao}</a>}
         </section>
       )) : <div className="card"><div className="cb muted">Sem avisos.</div></div>}
 

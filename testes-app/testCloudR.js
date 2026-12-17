@@ -1,5 +1,5 @@
-const {chromium}=require('playwright');const fs=require('fs');const T='/home/claude/lpj-cd-cloud/test/';
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+const {chromium}=require('playwright');const fs=require('fs');const T='supabase/testes/';
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||350));
  const ctx=await b.newContext({viewport:{width:1366,height:860}});
  const mock=fs.readFileSync(T+'mock-supabase.js','utf8');
@@ -9,13 +9,13 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1');localStorage.setItem('lpjcdb-menu-aberto','1')}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push('console: '+m.text())});
  const txt=async()=>await p.locator('#view').textContent();const sub=async()=>{await p.click('#mform button[type=submit]');await W(500)};
- await p.goto('http://localhost:8768/index.html');await W(800);
+ await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  ok(/Entre com a sua conta/.test(await txt()),'ecrã de login');ok(!(await p.locator('#side').isVisible()),'sem menu antes de entrar');
  await p.click('[data-act="loginTab"][data-t="entrar"]');await p.fill('#lg-e','luis@teste.pt');await p.fill('#lg-p','errada123');await p.click('#lgf button[type=submit]');await W();
  ok(/errados/.test(await txt()),'palavra-passe errada avisa');
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','luis@teste.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
- ok(/ainda não tem acesso/.test(await txt()),'conta nova sem empresa');
- await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);
+ ok(/Ainda não foi convidado/.test(await txt()),'conta nova sem empresa');
+ await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Construções Teste, Lda');await p.fill('#lg-nome','Luís');await p.click('#lgf button[type=submit]');await W(900);
  ok(await p.locator('#side').isVisible(),'entra na app depois de criar a empresa');ok(/Construções Teste/.test(await p.locator('#emp').textContent()),'nome da empresa no menu');ok(/Luís/.test(await p.locator('#perfbtn').textContent())&&/Administrador/.test(await p.locator('#perfbtn').textContent()),'botão da conta com nome e perfil');
  ok(/Guardado na cloud|Sincronizado/.test(await p.locator('#sync').textContent()),'indicador de cloud');
  await p.goto('http://localhost:8768/index.html#definicoes');await W(600);
@@ -33,7 +33,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  // fotografia na cloud
  const ob=await p.evaluate(()=>list('obras').find(o=>o.estado==='em-curso').id);
  await p.goto('http://localhost:8768/index.html#obra-'+ob);await W(500);await p.click('[data-act="tab"][data-t="cliente"]');await W();await p.click('[data-act="cTab"][data-t="fotos"]');await W();
- await p.setInputFiles('#fu-'+ob,['/home/claude/lpj-cd-beta-work/f1.png']);await W(1500);
+ await p.setInputFiles('#fu-'+ob,['testes-app/resultados/f1.png']);await W(1500);
  ok(await p.evaluate(()=>list('fotos').some(f=>f.anexo&&f.anexo.sb&&/\//.test(f.anexo.id))),'fotografia guardada no Storage');
  ok(await p.locator('.pfotos img').count()===1,'miniatura com endereço assinado');
  // pré-visualizar como construtor
@@ -58,7 +58,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  await p.fill('#f-email','pm@teste.pt');await p.click('#mform button[type=submit]');await W(1500);ok(/Entre com a sua conta/.test(await txt())&&await p.evaluate(()=>!JSON.parse(localStorage.getItem('mockdb')).users.some(u=>u.email==='pm@teste.pt')),'PM apaga a conta');
  // pessoa sem convite
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','estranho@x.pt');await p.fill('#lg-p','segredo789');await p.click('#lgf button[type=submit]');await W(900);
- ok(/ainda não tem acesso/.test(await txt()),'pessoa sem convite não vê nada');ok(await p.evaluate(()=>list('obras').length)===0,'sem dados carregados');
+ ok(/Ainda não foi convidado/.test(await txt()),'pessoa sem convite não vê nada');ok(await p.evaluate(()=>list('obras').length)===0,'sem dados carregados');
  await p.click('[data-act="sair"]');await W(1200);
  // cliente convidado
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','cli@teste.pt');await p.fill('#lg-p','segredo000');await p.click('#lgf button[type=submit]');await W(900);

@@ -3,7 +3,7 @@ import { L, useLegacy, cx } from "./bridge";
 
 // Pessoas de um projeto (obra ou projeto de arquitetura): quem está, com que papel,
 // e o que cada convidado vê e escreve. As regras finais estão na base de dados
-// (supabase/schema.sql): aqui só se mostra e se pede.
+// (supabase/migrations): aqui só se mostra e se pede.
 export const PAPEIS: [string, string][] = [
   ["responsavel", "Responsável"], ["cliente", "Dono de obra"], ["arquiteto", "Arquiteto"], ["engenheiro", "Engenheiro"],
   ["construtor", "Construtor"], ["fiscalizacao", "Fiscalização"], ["pm", "Gestor de projeto"], ["encarregado", "Encarregado"], ["outro", "Outro"],
@@ -131,7 +131,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     return (
       <div className="card pessoas">
         <div className="ch"><h3>Pessoas do projeto</h3></div>
-        <div className="cb muted">Os convites e as permissões por projeto funcionam com contas reais. Nesta versão de demonstração, cada pessoa entra pelo seu perfil.</div>
+        <div className="cb muted">Os convites e as permissões por projeto funcionam com contas reais. Neste modo local (só para testes), cada pessoa entra pelo seu perfil.</div>
       </div>
     );
   if (!lista) return <div className="card pessoas"><div className="ch"><h3>Pessoas do projeto</h3></div><div className="cb muted">A carregar…</div></div>;

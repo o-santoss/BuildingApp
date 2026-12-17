@@ -63,10 +63,6 @@ const ACT={
  newCusto(d){custoForm(d.ob)},editCusto(d){custoForm(d.ob,d.id)},newFatura(d){custoForm(d.ob||'',null,1)},
  fatF(d){ui.fatF=d.k;render()},fatPagar(d){const c=S.custos[d.id];openForm({title:'Pagamento de '+(c.tipoDoc||'documento')+' '+(c.numDoc||''),values:{pago:today()},fields:[{k:'pago',l:'Pago em',t:'date',req:1}],intro:'Total com IVA: '+eur(cTotal(c))+'.',onSave:v=>put('custos',c.id,Object.assign({},c,v))})},
  fatRecCsv(){const t=fatRecCsv();saveFile('faturas-recebidas-'+today()+'.csv','\uFEFF'+t,t)},fatEmit(d){fatEmitForm(d.id)},
-  tocEmitir(d){const a=S.autos[d.id];if(!a)return;const f=tocFatura(a),fr=fatRow(a);
-    askConfirm(`Emitir no TOConline a fatura do auto n.º ${a.numero} da obra ${f.obraCodigo}, a ${f.clienteNome||'?'} (NIF ${f.clienteNif||'em falta'}): ${eur(fr.v)} + IVA ${fr.iva} % = ${eur(fr.total)}? Depois de emitida, a fatura não se apaga; corrige-se com nota de crédito.`,'Emitir fatura',async()=>{
-      toast('A emitir a fatura no TOConline…');
-      try{const r=await tocChamar('/emitir',{auto_id:a.id,fatura:f});toast(r.aviso||('Fatura '+r.numero+' emitida no TOConline.'));await cloudRecarregarAutos(a.id)}catch(e){toast(e.message)}})},
  anexo(d){openAnexo((S[d.c][d.id]||{})[d.k])},anexoForm(d){openAnexo((mctx&&mctx.values||{})[d.k])},
  semana(d){ui.semana=d.n==0?seg(today()):addDays(ui.semana||seg(today()),+d.n);render()},
  newPlano(d){planoForm(null,{data:d.d||today(),obraId:d.ob||''})},editPlano(d){planoForm(d.id)},
@@ -101,13 +97,13 @@ const ACT={
   // Limites: percentagens entre 0 e 100; meses e dias inteiros.
   const LIM={iva:[0,100,'O IVA'],encargos:[0,100,'Os encargos de estrutura'],margem:[0,100,'A margem alvo'],retencao:[0,100,'A retenção'],garantia:[0,600,'A garantia',1],alertaDesvio:[0,100,'O alerta de custo'],alertaMargem:[0,100,'A margem mínima'],alertaAuto:[1,365,'O alerta do auto',1]};
   for(const[k,[mn,mx,nm,int]]of Object.entries(LIM)){const t=v(k);if(t===undefined)continue;const n=num(t);
-    if(String(t).trim()===''||n<mn||n>mx||(int&&!Number.isInteger(n))){const e=$('#d-'+k);if(d&&d.sair)closeModal();if(e){e.focus();e.setAttribute('aria-invalid','true')}toast(nm+(int?' tem de ser um número inteiro entre ':' tem de estar entre ')+mn+' e '+mx+'.');return}C[k]=n}
+    if(String(t).trim()===''||n<mn||n>mx||(int&&!Number.isInteger(n))){const e=$('#d-'+k);if(d&&d.sair)closeModal();const sx=e&&e.closest('.adm-sec[hidden]');if(sx)ACT.defsSep({k:sx.dataset.sep});if(e){e.focus();e.setAttribute('aria-invalid','true')}toast(nm+(int?' tem de ser um número inteiro entre ':' tem de estar entre ')+mn+' e '+mx+'.');return}C[k]=n}
   const at=$('#a-atividade');if(at)C.atividade=at.value;
   put('config','empresa',C);ui.defsSujo=false;toast('Alterações guardadas.');if(d&&d.sair&&ui.defsDestino){closeModal();location.hash=ui.defsDestino}else render()},
  defsDescartar(d){ui.defsSujo=false;if(d&&d.sair&&ui.defsDestino){closeModal();location.hash=ui.defsDestino}else{render();toast('Alterações descartadas.')}},
  resCol(d){ui.resOff=ui.resOff||{};ui.resOff[d.g]=!ui.resOff[d.g];render()},
  logoDel(){const C=Object.assign({},S.config.empresa||{});delete C.logo;put('config','empresa',C);render()},
- loadEx(){if(mode==='cloud'){toast('Os dados de exemplo só existem no modo de demonstração.');return}askConfirm('Carregar os dados de exemplo? São acrescentados aos seus registos, marcados com "(exemplo)", e pode apagá-los depois em Definições.','Carregar exemplos',()=>{const E=exemplos();COLS.forEach(c=>{if(c!=='config')Object.values(E[c]||{}).forEach(r=>put(c,r.id,r))});if(!(S.config.empresa||{}).nome)put('config','empresa',Object.assign({},S.config.empresa||{},{nome:E.config.empresa.nome,denominacao:E.config.empresa.denominacao,localidade:E.config.empresa.localidade}));location.hash='#painel';toast('Dados de exemplo carregados.')})},
+ loadEx(){if(mode==='cloud'){toast('As contas reais não aceitam dados de exemplo.');return}askConfirm('Carregar os dados de exemplo? São acrescentados aos seus registos, marcados com "(exemplo)", e pode apagá-los depois em Definições.','Carregar exemplos',()=>{const E=exemplos();COLS.forEach(c=>{if(c!=='config')Object.values(E[c]||{}).forEach(r=>put(c,r.id,r))});if(!(S.config.empresa||{}).nome)put('config','empresa',Object.assign({},S.config.empresa||{},{nome:E.config.empresa.nome,denominacao:E.config.empresa.denominacao,localidade:E.config.empresa.localidade}));location.hash='#painel';toast('Dados de exemplo carregados.')})},
  clearEx(){if(mode==='cloud')return;askConfirm('Apagar todos os registos de exemplo? Os seus próprios registos mantêm-se.','Apagar exemplos',()=>{COLS.forEach(c=>{if(c!=='config')list(c).filter(r=>r.exemplo).forEach(r=>del(c,r.id))});const e=S.config.empresa;if(e&&e.nome==='Construções Exemplo, Lda'){const n=Object.assign({},e);['nome','denominacao','localidade'].forEach(k=>delete n[k]);put('config','empresa',n)}location.hash='#painel';toast('Dados de exemplo apagados.')})},
  tutStart(){tutStart()},tutResume(){tutResume()},tutGo(d){location.hash='#'+d.h},
  tutSkip(){askConfirm('Saltar o tutorial? Pode retomá-lo quando quiser em Conta › Ajuda.','Saltar tutorial',()=>{tut.st='saltado';tutSave();tutPaint();toast('Tutorial saltado. Pode retomá-lo em Conta › Ajuda.')})},
@@ -123,8 +119,7 @@ const ACT={
  pedCopy(){const t=pedTexto(),fb=()=>{mctx={copy:t};showModal(`<div class="mh"><h2>Texto do pedido</h2><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div><div class="mb"><p style="margin-top:0">Selecione o texto e copie-o para o email.</p><textarea rows="12" readonly>${esc(t)}</textarea></div><div class="mf"><span class="sp"></span>${btn('Fechar','closeModal')}</div>`,1)};
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Texto copiado. Cole-o no email para o cliente.')).catch(fb);else fb()},
  pedPdf(){let b;try{b=pedPdfBlob()}catch(e){toast('Não foi possível gerar o PDF.');return}const ob=S.obras[pedD.ob];saveFile(fnSafe((pedD.lang==='en'?'Payment-request-':'Pedido-de-pagamento-')+ob.codigo+'-'+today())+'.pdf',b)},
- lerStop(){closeModal();toast('Leitura cancelada.')},
- cotAdd(){cotGuardar()},artCot(){if(artD)openAnexo(artD.a.cotacao)},propTrad(){propTraduzir()},
+ artCot(){if(artD)openAnexo(artD.a.cotacao)},
  exportObra(d){exportModal(d.id)},
  xlsObra(d){const ob=S.obras[d.id];let b;try{b=xlsxBytes(obraSheets(ob))}catch(e){toast('Não foi possível gerar o Excel.');return}saveFile(fnSafe('Obra-'+ob.codigo+'-'+today())+'.xlsx',new Blob([b],{type:XMIME}))},
  pdfObra(d){const ob=S.obras[d.id];let b;try{b=obraPdfBlob(ob)}catch(e){toast('Não foi possível gerar o PDF.');return}saveFile(fnSafe('Situacao-'+ob.codigo+'-'+today())+'.pdf',b)},
@@ -143,18 +138,23 @@ const ACT={
  despXlsx(){let b;try{b=xlsxBytes(despSheets())}catch(e){toast('Não foi possível gerar o Excel.');return}saveFile('Despesas-'+(ui.dAno||today().slice(0,4))+'.xlsx',new Blob([b],{type:XMIME}))},
  estadoXlsx(){let b;try{b=xlsxBytes(estadoSheets())}catch(e){toast('Não foi possível gerar o Excel.');return}saveFile('Contas-com-o-Estado-'+(ui.eAno||today().slice(0,4))+'.xlsx',new Blob([b],{type:XMIME}))},
  licOpen(d){ui.ptab=ui.ptab||{};ui.ptab[d.id]='lic';location.hash='#projeto-'+d.id},licEdit(d){licForm(d.id)},
- licBaseDel(d){const p=S.projetos[d.id],L=licOf(p),b=(L.bases||[]).slice();b.splice(num(d.i),1);setLic(p,{bases:b});render()},
  docOpen(d){docEditor(S.projetos[d.p],d.t)},docGen(d){docGen(d.p,d.t)},
- docStop(){if(docCtl)try{docCtl.abort()}catch(e){}},
- docClose(){if(docCtl)try{docCtl.abort()}catch(e){}docCtl=null;closeModal();render()},
+ docClose(){closeModal();render()},
  docSaveBtn(){const c=mctx&&mctx.doc;if(!c)return;const p=S.projetos[c.p];docSave(c.p,c.t,$('#doc-txt').value,DOCS.find(x=>x[0]===c.t)[1]);toast('Documento guardado.');closeModal();render()},
  docCopy(){const t=$('#doc-txt').value;try{navigator.clipboard.writeText(t).then(()=>toast('Texto copiado.'),()=>{$('#doc-txt').select();toast('Selecionei o texto: copie com Ctrl+C.')})}catch(e){$('#doc-txt').select();toast('Selecionei o texto: copie com Ctrl+C.')}},
  docWord(){const c=mctx&&mctx.doc;if(!c)return;const p=S.projetos[c.p],nm=DOCS.find(x=>x[0]===c.t)[1];let b;try{b=docxBlob($('#doc-txt').value)}catch(e){toast('Não foi possível gerar o Word.');return}saveFile(fnSafe(nm+' - '+p.nome)+'.docx',b)},
  docVer(d){const c=mctx&&mctx.doc;if(!c)return;const doc=list('docs').find(x=>x.projetoId===c.p&&x.tipo===c.t),v=doc&&(doc.versoes||[])[num(d.i)];if(v){$('#doc-txt').value=v.texto||'';toast('Versão anterior carregada no editor. Carregue em Guardar para a repor.')}},
+ // separadores da Administração: só mostra e esconde (sem render), para não perder o que ainda não foi guardado
+ defsSep(d){ui.defsSep=d.k;document.querySelectorAll('.adm-sec').forEach(x=>{x.hidden=x.dataset.sep!==d.k});document.querySelectorAll('.adm-sep').forEach(x=>{const on=x.dataset.k===d.k;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});const v=$('#view');if(v)v.scrollTop=0},
  saveAtiv(){const C=Object.assign({},S.config.empresa||{}),el=k=>$('#a-'+k);['atividade','regime','irsBase'].forEach(k=>{if(el(k))C[k]=el(k).value});if(el('ssAjuste'))C.ssAjuste=num(el('ssAjuste').value)||1;['irsTaxa','irsJovem','irsJovemLim','ircTaxa'].forEach(k=>{if(el(k))C[k]=el(k).value===''?'':num(el(k).value)});put('config','empresa',C);render();toast(el('regime')?'Regime e taxas guardados.':'Atividade guardada.')},irRegime(){const c=$('#regime-taxas');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});const s=$('#a-regime');if(s)s.focus({preventScroll:true})}},
  obMsgs(d){ui.tab[d.id]='cliente';ui.ctab=ui.ctab||{};ui.ctab[d.id]='msgs';ui.mCanal='cliente';location.hash='#obra-'+d.id},
  entrar(d){setPerfil(d.k)},
  loginTab(d){ui.loginTab=d.t;cloudMsg='';render()},
+ ctSubs(d){ui.ctSubs=!!d.v;cloudMsg='';render();if(d.v)setTimeout(()=>{const i=$('#lg-empId');if(i)i.focus()},0)},
+ ctCopiar(){const e=eu&&eu.email;if(e&&navigator.clipboard)navigator.clipboard.writeText(e).then(()=>toast('Email copiado.')).catch(()=>toast('Não foi possível copiar. Selecione o email e copie à mão.'))},
+ ctRever(){location.reload()},
+ verPass(d,el){const i=$('#lg-p'),b=el||document.querySelector('.ac-olho');if(!i)return;const v=i.type==='password';i.type=v?'text':'password';if(b){b.textContent=v?'Esconder':'Mostrar';b.setAttribute('aria-pressed',String(v));b.setAttribute('aria-label',v?'Esconder a palavra-passe':'Mostrar a palavra-passe')}},
+ async reenviarConf(){const e=ui.reenviar;if(!e||!sb)return;const r=await sb.auth.resend({type:'signup',email:e,options:{emailRedirectTo:location.origin+location.pathname}});cloudMsg=r.error?(/rate|seconds|too many/i.test(r.error.message)?'Já pedimos um email há pouco. Espere um minuto e tente de novo.':r.error.message):'Enviámos de novo o email de confirmação para '+e+'. Veja também no spam.';render()},
  async loginReset(){const e=($('#lg-e')||{}).value;if(!e){cloudMsg='Escreva primeiro o seu email.';render();return}ui.loginEmail=e;const r=await sb.auth.resetPasswordForEmail(e.trim(),{redirectTo:location.origin+location.pathname});cloudMsg=r.error?r.error.message:'Enviámos um email para criar uma nova palavra-passe.';render()},
  async sair(x){if(filaN&&!(x&&x.forca)){await filaEnviar();if(filaN){askConfirm('Há '+filaN+' registo(s) deste aparelho ainda por enviar (sem rede). Se sair agora, perdem-se. Sair mesmo assim?','Sair e perder',()=>ACT.sair({forca:1}));return}}await filaLimpar();closeModal();try{await sb.rpc('registar_acesso',{p_empresa:empId,p_evento:'saida'})}catch(e){}try{localStorage.removeItem('lpjcd-ver')}catch(e){}await sb.auth.signOut();location.hash='';location.reload()},
  async meusDados(){const r=await sb.rpc('os_meus_dados');if(r.error){toast(r.error.message);return}saveFile('os-meus-dados-'+today()+'.json',new Blob([JSON.stringify(r.data,null,2)],{type:'application/json'}));toast('Ficheiro com os seus dados descarregado.')},
@@ -179,7 +179,7 @@ const ACT={
   const autor=d.lado==='cliente'?cliNome(ob):(($('#msg-autor')||{}).value||cfg().nome||'Equipa');ui.msgAutor=autor;const lig=ui.msgLig&&ui.msgLig.ob===ob.id?{c:ui.msgLig.c,id:ui.msgLig.id,label:ui.msgLig.label}:null;
   const id=msgAdd(ob,{canal:d.canal,lado:d.lado,autor,texto:t,lig});ui.msgFile=null;ui.msgLig=null;render();
   if(f){try{toast('A carregar o anexo…');const a=await storeFile(f);put('mensagens',id,Object.assign({},S.mensagens[id],{anexo:a}));render()}catch(e){toast(anexoErr(e))}}},
- msgLigX(){ui.msgLig=null;render()},msgTrad(d){msgTraduzir(d.id)},msgResumo(d){msgResumo(d.ob,d.c)},
+ msgLigX(){ui.msgLig=null;render()},
  msgResp(d){const m=S.mensagens[d.id];ui.msgLig=Object.assign({ob:m.obraId},m.lig);render();const t=$('#msg-txt');if(t)t.focus()},
  msgGo(d){const m=S.mensagens[d.id];if(!m||!m.lig)return;const c=m.lig.c,id=m.lig.id;
   if(role==='dono'){if(c==='pedidos'){ui.pSec='orcs';ui.pPed=id}else if(c==='escolhas'){pEscolhaView(id);return}else ui.pSec={desenhos:'des',fotos:'fotos',autos:'contas',atas:'atas',tma:'aprov',prazos:'atas'}[c]||'inicio';render();return}
@@ -187,10 +187,9 @@ const ACT={
  mCanal(d){ui.mCanal=d.c;render()},cTab(d){ui.ctab=ui.ctab||{};ui.ctab[d.id]=d.t;render()},
  verCli(d){const ob=S.obras[d.id];perfil='cliente';try{localStorage.setItem('lpjcdb-perfil','cliente')}catch(e){}role='dono';ui.portalCliente=ob.clienteId;ui.portalLang='';ui.pObra=ob.id;ui.pSec='inicio';ui.pPed='';const r=$('#role');if(r)r.value='dono';location.hash='#painel';render();toast('Está a ver como o cliente. Para voltar, carregue no utilizador, em cima à direita.')},
  cliCfg(d){const ob=S.obras[d.id];openForm({title:'Área do cliente: equipa e avanço',values:{portalEquipa:ob.portalEquipa||'',avancoFisico:blank(ob.avancoFisico)?'':ob.avancoFisico},fields:[{k:'portalEquipa',l:'Quem fala com o cliente (separado por vírgulas)',full:1,ph:'ex.: Arq.ª Tânia, Eng. Rui, Pedro (encarregado)'},{k:'avancoFisico',l:'Avanço da obra que o cliente vê (%)',t:'number',hint:'Vazio: usa o avanço financeiro (certificado).'}],onSave:v=>put('obras',ob.id,Object.assign({},S.obras[ob.id],{portalEquipa:v.portalEquipa,avancoFisico:v.avancoFisico===''?'':num(v.avancoFisico)}))})},
- editFoto(d){fotoForm(d.id)},fotoLeg(d){fotoLegenda(d.id)},
+ editFoto(d){fotoForm(d.id)},
  newDes(d){desForm(d.ob)},editDes(d){desForm(null,d.id)},newAta(d){ataForm(d.ob)},editAta(d){ataForm(null,d.id)},newEtp(d){etpForm(d.ob)},editEtp(d){etpForm(null,d.id)},newPrazo(d){prazoForm(d.ob)},
  newDoc(d){docCForm(d.ob)},editDocC(d){docCForm(null,d.id)},newPed(d){pedForm(d.ob)},editPed(d){pedForm(null,d.id)},newPrp(d){prpForm(d.p)},editPrp(d){prpForm(null,d.id)},
- pedComp(d){pedComparar(d.id)},
  pedEnviar(d){const p=S.pedidos[d.id],ob=S.obras[p.obraId],ps=propsPed(p);askConfirm('Enviar "'+p.nome+'" ao cliente, com '+ps.length+' orçamento(s)? A comparação fica guardada tal como ele a vai ver.','Enviar',()=>{ps.forEach(x=>put('propostas',x.id,Object.assign({},x,{estado:'decidir'})));put('pedidos',p.id,Object.assign({},p,{estado:'decidir',enviadoEm:nowIso(),enviadoPor:cfg().nome||'Equipa',snap:{em:nowIso(),resumo:p.comparacao||'',recom:p.recomendacao||'',props:ps.map(x=>Object.assign(propSnap(x,ob),{estado:'decidir'}))}}))})},
  pedVolta(d){const p=S.pedidos[d.id];propsPed(p).forEach(x=>{if(x.estado==='decidir')put('propostas',x.id,Object.assign({},x,{estado:'preparacao'}))});put('pedidos',p.id,Object.assign({},p,{estado:'preparacao',snap:null}));render()},
  pedTxt(d){const p=S.pedidos[d.id];openForm({title:'Resumo da comparação',wide:1,values:{t:p[d.k]||''},fields:[{k:'t',l:'Texto que o cliente vai ler',t:'textarea'}],onSave:v=>put('pedidos',p.id,Object.assign({},p,{[d.k]:v.t}))})},
@@ -226,8 +225,6 @@ const CH={
  pedAte(el){if(el.value){pedD.ate=el.value;paintPedido()}},pedLang(el){pedD.lang=el.value;paintPedido()},
  pedChk(el){if(el.checked)pedD.off.delete(el.dataset.k);else pedD.off.add(el.dataset.k);paintPedido()},
  propLang(el){if(mctx){mctx.lang=el.value;paintProp()}},portalLang(el){ui.portalLang=el.value;render()},
- lerFat(el){const f=el.files&&el.files[0];el.value='';if(f)lerFatura(f,el.dataset.ob||'')},
- lerOrc(el){const f=el.files&&el.files[0];el.value='';if(f)lerOrcForn(f,el.dataset.o,el.dataset.cap)},
  custoArt(){updCompInfo()},
  trocaEmp(el){try{localStorage.setItem('lpjcd-empresa',el.value)}catch(e){}location.reload()},
  async userPerfil(el){const r=await sb.from('membros').update({perfil:el.value}).match({empresa_id:empId,user_id:el.dataset.u});if(r.error)toast(r.error.message);else toast('Perfil alterado. A pessoa vê a mudança quando voltar a entrar.');usersLoad()},
@@ -236,16 +233,10 @@ const CH={
  async fotosUp(el){const fs=[...(el.files||[])],ob=el.dataset.ob;el.value='';for(const f of fs){try{toast('A carregar '+f.name+'…');const a=await storeFile(f),id=uid();put('fotos',id,{id,obraId:ob,data:today(),zona:'',legenda:'',visivel:false,anexo:a})}catch(e){toast(anexoErr(e))}}render();if(fs.length)toast(fs.length+' fotografia(s) carregadas. Marque as que o cliente pode ver.')},
  fotoVis(el){const f=S.fotos[el.dataset.id];put('fotos',f.id,Object.assign({},f,{visivel:el.checked}));render()},
  obOrcOrig(el){const o=S.obras[el.dataset.id];put('obras',o.id,Object.assign({},o,{portalOrcOriginal:el.checked}));render()},
- lerPrp(el){const f=el.files&&el.files[0];el.value='';if(f)lerPrp(el.dataset.p,f)},
  projF(el){ui.projF=el.value;render()},
  projEstado(el){const p=S.projetos[el.dataset.id];put('projetos',p.id,Object.assign({},p,{estado:el.value}));render()},
- lerProp(el){const f=el.files&&el.files[0];el.value='';if(f)lerPropHon(f)},
- lerDesp(el){const f=el.files&&el.files[0];el.value='';if(f)lerDesp(f)},
  dAno(el){ui.dAno=el.value;render()},dTri(el){ui.dTri=el.value;render()},dCat(el){ui.dCat=el.value;render()},eAno(el){ui.eAno=el.value;render()},
  licPar(el){const p=S.projetos[el.dataset.id],L=licOf(p),par=Object.assign({},L.par||{}),v=Object.assign({},par[el.dataset.k]||{});v[el.dataset.c]=el.value===''?'':num(el.value);par[el.dataset.k]=v;setLic(p,{par});render()},
- licTxt(el){const p=S.projetos[el.dataset.id];setLic(p,{[el.dataset.k]:el.value})},
- lerDes(el){const f=el.files&&el.files[0];el.value='';if(f)lerDesenhos(el.dataset.id,f)},
- lerReg(el){const f=el.files&&el.files[0];el.value='';if(f)lerRegulamento(el.dataset.id,f)},
 };
 
 /* decisões sobre autos (prova): cada uma fica num registo que não se altera; na versão online,
@@ -256,5 +247,5 @@ function autoDecisao(a,o){const id=uid(),ob=S.obras[a.obraId]||{},orc=obraOrc(ob
 function autoDecisoes(a){return list('aprovacoes').filter(x=>x.autoId===a.id).sort((x,y)=>String(x.em).localeCompare(String(y.em)))}
 function autoTemAprovacao(a){if(a.exemplo)return true;const d=autoDecisoes(a);return !!d.length&&d[d.length-1].decisao==='aprovado'}
 
-/* modo de demonstração: carrega os exemplos sozinho na primeira visita */
+/* modo local dos testes: carrega os exemplos sozinho na primeira visita */
 function demoCarregar(){const E=exemplos();COLS.forEach(c=>{if(c!=='config')Object.values(E[c]||{}).forEach(r=>{S[c][r.id]=r})});S.config.empresa=Object.assign({},S.config.empresa||{},{nome:E.config.empresa.nome,denominacao:E.config.empresa.denominacao,localidade:E.config.empresa.localidade});saveLocal()}

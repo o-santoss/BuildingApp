@@ -1,0 +1,3 @@
+# Configuração mínima para o Supabase CLI (supabase link / supabase db push).
+# As migrações estão em supabase/migrations. Nada aqui tem chaves nem palavras-passe.
+project_id = "buildingapp"

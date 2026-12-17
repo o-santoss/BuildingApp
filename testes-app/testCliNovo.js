@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let f=0;const errs=[];const ok=(c,m)=>{if(!c){f++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let f=0;const errs=[];const ok=(c,m)=>{if(!c){f++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
 const ctx=await b.newContext({viewport:{width:1280,height:900}});await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1');localStorage.setItem('lpjcdb-perfil','arquiteto');}}catch(e){}});
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
 await p.goto('http://localhost:8769/index.html#projetos');await W(800);
@@ -10,7 +10,7 @@ await p.fill('#f-nome','Moradia Silva');await p.selectOption('#f-clienteId','__n
 ok(await p.locator('#f-novoCliNome').isVisible(),'escolher "Criar cliente novo" mostra nome, NIF, email e telefone');
 await p.click('#mform button[type=submit]');await W();ok(/nome do cliente novo/.test(await p.locator('#merr').textContent()),'pede o nome do cliente se ficar vazio');
 await p.fill('#f-novoCliNome','João Silva');await p.fill('#f-novoCliNif','123456789');await p.fill('#f-novoCliEmail','joao@exemplo.pt');await p.fill('#f-novoCliTel','910000000');
-await p.screenshot({path:'/home/claude/cliente-novo.png'});
+await p.screenshot({path:'testes-app/resultados/cliente-novo.png'});
 await p.click('#mform button[type=submit]');await W(600);
 const r=await p.evaluate(()=>{const c=list('clientes')[0],pr=list('projetos').find(x=>x.nome==='Moradia Silva');return{c,pr:pr&&{clienteId:pr.clienteId,extra:Object.keys(pr).filter(k=>/^novoCli/.test(k))}}});
 ok(r.c&&r.c.nome==='João Silva'&&r.c.nif==='123456789'&&r.c.email==='joao@exemplo.pt'&&r.c.telefone==='910000000','cliente criado com nome, NIF, email e telefone');

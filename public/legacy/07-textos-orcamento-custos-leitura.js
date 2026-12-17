@@ -16,7 +16,7 @@ function tabOrc(ob){const{orcs,sel}=selOrc(ob),ed=can('orc',2),showC=can('custos
   if(!orcs.length)return`<div class="card">${empty('Sem orçamento','Crie a primeira versão do orçamento: capítulos, artigos e composições de custo. Ao aprovar uma versão, o valor adjudicado da obra fica fixado.',ed?btn('Criar orçamento','newOrc',{ob:ob.id},'primary'):'')}</div>`;
   const lock=sel.estado!=='rascunho',T=orcTotais(sel),canEd=ed&&!lock,ncol=showC?7:6;
   const rows=(sel.capitulos||[]).map(cp=>{const tc=sum(cp.artigos||[],a=>num(a.qtd)*artPreco(a,sel));
-    return`<tr class="cap"><td colspan="${ncol-1}">${esc(cp.nome)} ${canEd?btn('+ Artigo','addArt',{o:sel.id,cap:cp.id},'sm')+' '+btn('+ Artigo-tipo','addTipo',{o:sel.id,cap:cp.id},'sm')+' '+(sampleCap?`<label class="btn sm" for="lq-${esc(cp.id)}">+ De orçamento de fornecedor</label><input type="file" id="lq-${esc(cp.id)}" data-ch="lerOrc" data-o="${esc(sel.id)}" data-cap="${esc(cp.id)}" accept="application/pdf,image/*" ${hidFile}> `:'')+btn('Renomear','renCap',{o:sel.id,cap:cp.id},'sm')+' '+btn('Apagar','delCap',{o:sel.id,cap:cp.id},'sm danger'):''}</td><td class="r">${eur(tc)}</td></tr>`+
+    return`<tr class="cap"><td colspan="${ncol-1}">${esc(cp.nome)} ${canEd?btn('+ Artigo','addArt',{o:sel.id,cap:cp.id},'sm')+' '+btn('+ Artigo-tipo','addTipo',{o:sel.id,cap:cp.id},'sm')+' '+btn('Renomear','renCap',{o:sel.id,cap:cp.id},'sm')+' '+btn('Apagar','delCap',{o:sel.id,cap:cp.id},'sm danger'):''}</td><td class="r">${eur(tc)}</td></tr>`+
     ((cp.artigos||[]).length?(cp.artigos||[]).map(a=>`<tr class="click" data-act="editArt" data-o="${esc(sel.id)}" data-cap="${esc(cp.id)}" data-art="${esc(a.id)}"><td class="mono">${esc(a.codigo)}</td><td>${esc(a.desig)}${marcaPill(a)}${a.comp&&a.comp.length?` <span class="muted" style="font-size:11.5px">· ${a.comp.length} recursos</span>`:''}${a.fornecedor?` <span class="muted" style="font-size:11.5px">· ${esc(a.fornecedor)}</span>`:''}${a.nota?`<div class="muted" style="font-size:11.5px">${esc(a.nota)}</div>`:''}</td><td>${esc(a.un)}</td><td class="r">${nf(a.qtd)}</td>${showC?`<td class="r">${eur(artCusto(a))}</td>`:''}<td class="r">${eur(artPreco(a,sel))}</td><td class="r">${eur(num(a.qtd)*artPreco(a,sel))}</td></tr>`).join(''):`<tr><td colspan="${ncol}" class="muted">Capítulo sem artigos.</td></tr>`)}).join('');
   return`<div class="card"><div class="ch"><div class="chips">${orcs.map(o=>`<button type="button" class="chip${o.id===sel.id?' on':''}" data-act="selOrc" data-ob="${esc(ob.id)}" data-id="${esc(o.id)}">Versão ${o.versao} · ${ORC_ST[o.estado]||o.estado}</button>`).join('')}</div>
   <div class="actions">${btn('Ver proposta','proposta',{o:sel.id})}${canEd?btn('Parâmetros','orcParams',{o:sel.id})+btn('+ Capítulo','addCap',{o:sel.id}):''}${ed?btn('Nova versão','dupOrc',{o:sel.id}):''}${can('orc',3)&&!lock?btn('Aprovar versão','aprovOrc',{o:sel.id},'primary'):''}</div></div>
@@ -47,16 +47,15 @@ function readArt(){const a=artD.a,f=$('#artf');if(!f)return;a.codigo=$('#a-codig
   ['nota','marca','desigEn','notaEn'].forEach(k=>{const el=$('#a-'+k,f);if(!el)return;const v=el.value.trim();if(v)a[k]=v;else delete a[k]});
   $$('[data-c]',f).forEach(el=>{const c=a.comp[+el.dataset.i];if(!c)return;const k=el.dataset.c;c[k]=(k==='qtd'||k==='custo'||k==='quebra')?num(el.value):el.value.trim()})}
 
-/* ---------- custos da obra e faturas (com leitura automática) ---------- */
+/* ---------- custos da obra e faturas ---------- */
 function tabCustos(ob,c){c=c||obraCalc(ob);const orc=obraOrc(ob),cs=list('custos').filter(x=>x.obraId===ob.id).sort((a,b)=>String(b.data).localeCompare(String(a.data))),ed=can('custos',2),am={},capOf={};
   (orc&&orc.capitulos||[]).forEach(cp=>(cp.artigos||[]).forEach(a=>{am[a.id]=a;capOf[a.id]=cp.id}));
   const cert=obraAutos(ob).filter(a=>CERT.includes(a.estado));
   const caps=(orc&&orc.capitulos||[]).map(cp=>({nome:cp.nome,prev:sum(cp.artigos||[],a=>num(a.qtd)*artCusto(a)),exec:sum(cp.artigos||[],a=>sum(cert,au=>num((au.linhas||{})[a.id]))*artCusto(a)),real:sum(cs.filter(x=>capOf[x.artigoId]===cp.id),x=>num(x.valor))}));
   const sem=sum(cs.filter(x=>!capOf[x.artigoId]),x=>num(x.valor));
-  const ler=ed&&sampleCap?`<label class="btn" for="ler-fat-ob">Ler fatura</label><input type="file" id="ler-fat-ob" data-ch="lerFat" data-ob="${esc(ob.id)}" accept="application/pdf,image/*" ${hidFile}>`:'';
   return resCard(ob,c)+`<div class="card"><div class="ch"><h3>Previsto e real por capítulo</h3></div>${orc?`<div class="tw"><table><thead><tr><th>Capítulo</th><th class="r">Custo previsto total</th><th class="r">Previsto para o executado</th><th class="r">Custo real</th><th class="r">Desvio</th></tr></thead><tbody>${caps.map(x=>{const dv=x.real-x.exec;return`<tr><td>${esc(x.nome)}</td><td class="r">${eur(x.prev)}</td><td class="r">${eur(x.exec)}</td><td class="r">${eur(x.real)}</td><td class="r ${x.exec>0&&dv>0?'neg':''}">${x.exec>0?(dv>=0?'+':'')+nf(dv/x.exec*100,1)+' %':'—'}</td></tr>`}).join('')}${sem?`<tr><td class="muted">Custos sem artigo associado</td><td></td><td></td><td class="r">${eur(sem)}</td><td></td></tr>`:''}</tbody></table></div>`:'<div class="cb muted">Sem orçamento aprovado, os custos não podem ser comparados com o previsto.</div>'}</div>
   ${moCard(ob)}${comCard(ob)}
-  <div class="card"><div class="ch"><h3>Registo de custos e faturas</h3><div class="actions">${ler}${ed?btn('+ Fatura','newFatura',{ob:ob.id})+btn('+ Custo','newCusto',{ob:ob.id},'primary'):''}</div></div>${cs.length?`<div class="tw"><table><thead><tr><th>Data</th><th>Descrição</th><th>Entidade</th><th>Artigo</th><th class="r">Valor</th><th>Pagamento</th><th></th></tr></thead><tbody>${cs.map(x=>`<tr${ed?` class="click" data-act="editCusto" data-ob="${esc(ob.id)}" data-id="${esc(x.id)}"`:''}><td>${fdate(x.data)}</td><td>${esc(x.desc)}${x.assumido?' '+pill('Assumido','warn'):''}${isDoc(x)?`<div class="muted" style="font-size:11px">${esc((x.tipoDoc||'Documento')+' '+(x.numDoc||''))}</div>`:''}</td><td>${esc(x.entidade||'—')}</td><td class="mono">${esc((am[x.artigoId]||{}).codigo||'—')}</td><td class="r">${eur(x.valor)}</td><td>${x.pago?pill('Pago '+fdate(x.pago),'ok'):isDoc(x)&&cVenc(x)<today()?pill('Vencida '+fdate(cVenc(x)),'bad'):pill('Previsto '+fdate(x.pagPrev||x.data),'warn')}</td><td class="r">${x.anexo?anexoBtn('custos',x.id,'anexo'):''}</td></tr>`).join('')}</tbody></table></div>`:empty('Sem custos registados','Registe cada custo da obra com o artigo do orçamento a que pertence. É isto que permite saber se a obra está a dar lucro.')}</div>`}
+  <div class="card"><div class="ch"><h3>Registo de custos e faturas</h3><div class="actions">${ed?btn('+ Fatura','newFatura',{ob:ob.id})+btn('+ Custo','newCusto',{ob:ob.id},'primary'):''}</div></div>${cs.length?`<div class="tw"><table><thead><tr><th>Data</th><th>Descrição</th><th>Entidade</th><th>Artigo</th><th class="r">Valor</th><th>Pagamento</th><th></th></tr></thead><tbody>${cs.map(x=>`<tr${ed?` class="click" data-act="editCusto" data-ob="${esc(ob.id)}" data-id="${esc(x.id)}"`:''}><td>${fdate(x.data)}</td><td>${esc(x.desc)}${x.assumido?' '+pill('Assumido','warn'):''}${isDoc(x)?`<div class="muted" style="font-size:11px">${esc((x.tipoDoc||'Documento')+' '+(x.numDoc||''))}</div>`:''}</td><td>${esc(x.entidade||'—')}</td><td class="mono">${esc((am[x.artigoId]||{}).codigo||'—')}</td><td class="r">${eur(x.valor)}</td><td>${x.pago?pill('Pago '+fdate(x.pago),'ok'):isDoc(x)&&cVenc(x)<today()?pill('Vencida '+fdate(cVenc(x)),'bad'):pill('Previsto '+fdate(x.pagPrev||x.data),'warn')}</td><td class="r">${x.anexo?anexoBtn('custos',x.id,'anexo'):''}</td></tr>`).join('')}</tbody></table></div>`:empty('Sem custos registados','Registe cada custo da obra com o artigo do orçamento a que pertence. É isto que permite saber se a obra está a dar lucro.')}</div>`}
 function custoForm(obId,id,doc,preset,info){const C=cfg(),c=id?S.custos[id]:Object.assign({id:uid(),obraId:obId||'',data:today()},doc?{tipoDoc:'Fatura',ivaPct:C.iva}:{},preset||{});
   const novoForn=!id&&preset&&!preset.fornRef&&preset.entidade;
   const fields=[{t:'head',l:'Custo'},{k:'obraId',l:'Obra',t:'select',o:obraOpts(),ch:'custoObra'},{k:'artigoId',l:'Artigo do orçamento',t:'select',o:artOpts(c.obraId),ch:'custoArt'},{k:'desc',l:'Descrição',req:1,full:1,ph:'ex.: Tijolo e argamassas'},{k:'data',l:'Data do documento',t:'date',req:1},{k:'valor',l:'Valor sem IVA (€)',t:'number',req:1,hint:'É este valor que conta como custo da obra. Numa nota de crédito, use o sinal menos.'},{k:'ivaPct',l:'IVA (%)',t:'number',hint:'Conta só para a tesouraria. Vazio se não houver IVA.'},
@@ -77,85 +76,6 @@ function updCompInfo(){const box=$('#finfo');if(!box)return;const ob=S.obras[($(
   const prev=num(a.qtd)*artCusto(a),ja=sum(list('custos').filter(x=>x.artigoId===aid&&x.obraId===ob.id&&x.id!==cid),x=>num(x.valor)),com=ja+val,p=prev?com/prev*100:0;
   box.innerHTML=`<div class="note" style="margin:12px 0 0">Previsto no orçamento para "${esc(a.desig)}": <strong>${eur(prev)}</strong> · já registado: ${eur(ja)} · com este documento: <strong class="${p>100?'neg':''}">${eur(com)}</strong>${prev?' ('+nf(p,0)+' % do previsto)':''}</div>`}
 
-/* ---------- leitura automática (versão no Claude) ---------- */
-let sampleCap=null,sampleImg=false,pdfjsP=null,lerCtl=null,cotD=null;
-function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej({code:'script'});document.head.appendChild(s)})}
-function getPdfjs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
-  if(!pdfjsP)pdfjsP=loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return window.pdfjsLib}).catch(e=>{pdfjsP=null;throw e});
-  return pdfjsP}
-async function fileInputs(file){const out={text:'',images:[]};
-  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name||'')){const lib=await getPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-    for(let i=1;i<=Math.min(doc.numPages,4);i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();out.text+=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n'}
-    if(sampleImg){const pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),sc=Math.min(2.2,1600/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
-      await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));if(b)out.images.push(b)}}
-  else if(/^image\/(jpeg|png|webp|gif)$/.test(file.type)){if(!sampleImg)throw{code:'noimg'};out.images.push(await shrink(file))}
-  else throw{code:'formato'};
-  out.text=out.text.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').slice(0,20000);if(!out.text.trim()&&!out.images.length)throw{code:'vazio'};return out}
-const isoOk=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))?String(s):'';
-const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036F]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const nrmE=s=>nrm(String(s||'').replace(/\([^)]*\)/g,' ')).replace(/\b(lda|limitada|s a|sa|unipessoal|sociedade|soc|sgps|e filhos)\b/g,' ').replace(/\s+/g,' ').trim();
-function matchForn(nif,nome){const d=String(nif||'').replace(/\D/g,''),all=list('fornecedores').map(f=>['f',f]).concat(list('subempreiteiros').map(f=>['s',f]));
-  let m=d&&all.find(([,f])=>String(f.nif||'').replace(/\D/g,'')===d);
-  if(!m&&nome){const n=nrmE(nome);m=all.find(([,f])=>{const a=nrmE(f.nome);return a&&n&&(a===n||(a.length>4&&n.includes(a))||(n.length>4&&a.includes(n)))})}
-  return m?{ref:m[0]+':'+m[1].id,nome:m[1].nome,nif:m[1].nif||''}:null}
-function obrasCtx(obId){return list('obras').filter(o=>obId?o.id===obId:(!o.arquivada&&o.estado!=='cancelada')).slice(0,40).map(o=>({id:o.id,codigo:o.codigo,designacao:o.designacao,local:[o.morada,o.localidade].filter(Boolean).join(', '),artigos:orcArtigos(obraOrc(o)).slice(0,80).map(a=>({id:a.id,codigo:a.codigo,designacao:String(a.desig).slice(0,70)}))}))}
-function promptFatura(inp,C,obId){return`Lês documentos de compra de uma empresa de construção portuguesa (${C.nome}${C.nif?', NIF '+C.nif:''}). Extrai os dados deste documento de um fornecedor ou subempreiteiro.
-
-Texto extraído do ficheiro (pode estar vazio ou incompleto${inp.images.length?'; a imagem da primeira página segue em anexo':''}):
-"""
-${inp.text||'(sem texto)'}
-"""
-
-Obras da empresa, para sugerir a obra e o artigo do orçamento a que o documento pertence (usa só ids desta lista, ou null se não tiveres a certeza):
-${JSON.stringify(obrasCtx(obId))}
-
-Responde só com um objeto JSON neste formato:
-{"tipo":"Fatura|Fatura-recibo|Fatura simplificada|Nota de crédito|Nota de débito|Recibo|Outro","numero":"","data":"AAAA-MM-DD","vencimento":"AAAA-MM-DD ou null","fornecedor":"nome do emitente","nif_fornecedor":"","descricao":"resumo curto do que foi comprado, até 80 caracteres","valor_sem_iva":0,"iva_pct":23,"total":0,"obra_id":null,"artigo_id":null,"confianca":"alta|media|baixa"}
-Valores em euros como números, com ponto decimal. Numa nota de crédito, valores negativos. Se houver várias taxas de IVA, iva_pct é a taxa média ponderada, com uma casa decimal.`}
-function promptOrcForn(inp){return`Lês o orçamento (proposta de preços) de um fornecedor ou subempreiteiro, enviado a uma empresa de construção portuguesa. Extrai as linhas de trabalho ou material.
-
-Texto extraído do ficheiro (pode estar vazio ou incompleto${inp.images.length?'; a imagem da primeira página segue em anexo':''}):
-"""
-${inp.text||'(sem texto)'}
-"""
-
-Responde só com um objeto JSON neste formato:
-{"fornecedor":"","nif":"","data":"AAAA-MM-DD ou null","linhas":[{"descricao":"","unidade":"m2|m3|ml|un|vg|kg|h|…","quantidade":0,"preco_unitario":0}],"total_sem_iva":0}
-Preços unitários sem IVA, em euros, como números com ponto decimal. No máximo 60 linhas; ignora subtotais, IVA, descontos globais e totais. Se uma linha só tiver valor total, usa quantidade 1, unidade "vg" e esse valor como preço unitário.`}
-const lerErr=e=>{const c=e&&e.code;return c==='not_granted'?'A leitura automática não foi autorizada.':c==='noimg'?'Nesta vista não é possível ler fotografias.':c==='formato'?'Formato não suportado: use PDF, JPG ou PNG.':c==='vazio'?'O ficheiro não tem texto legível.':c==='rate_limited'?'Foram feitos demasiados pedidos: tente daqui a pouco.':c==='image_rejected'?'A imagem não foi aceite: use JPG ou PNG.':c==='script'?'Não foi possível abrir o leitor de PDF.':'Não foi possível ler o documento automaticamente.'};
-function lerModal(t){showModal(`<div class="mh"><h2>${esc(t)}</h2></div><div class="mb"><p style="margin:0">A ler o documento… pode demorar até um minuto.</p></div><div class="mf"><span class="sp"></span>${btn('Cancelar','lerStop')}</div>`)}
-async function lerFatura(file,obId){if(!sampleCap||!file)return;const ctl=lerCtl=new AbortController();lerModal('Ler fatura');let r=null,err=null;
-  try{const inp=await fileInputs(file);if(ctl.signal.aborted)return;const opts={signal:ctl.signal,modelTier:'default'};if(inp.images.length)opts.images=inp.images;r=await iaComo('ler_fatura').json(promptFatura(inp,cfg(),obId),opts)}catch(e){err=e}
-  if(ctl.signal.aborted||(err&&err.code==='cancelled'))return;lerCtl=null;closeModal();
-  if(err||!r||typeof r!=='object'){custoForm(obId||'',null,1,{anexo:file},'<div class="note" style="margin:0 0 10px">'+esc(lerErr(err))+' Preencha os dados à mão; o ficheiro fica anexado.</div>');return}
-  const x=fromLeitura(r,obId,file);custoForm(x.v.obraId,null,1,x.v,x.info)}
-function fromLeitura(r,obId,file){const iv=blank(r.iva_pct)||r.iva_pct===null?num(cfg().iva):num(r.iva_pct);let vs=num(r.valor_sem_iva);const tot=num(r.total);if(!vs&&tot)vs=tot/(1+iv/100);
-  const v={anexo:file,tipoDoc:TIPOS_DOC.includes(r.tipo)?r.tipo:'Fatura',numDoc:String(r.numero||'').trim(),data:isoOk(r.data)||today(),pagPrev:isoOk(r.vencimento),desc:String(r.descricao||'').slice(0,120),valor:round2(vs),ivaPct:round2(iv),nif:String(r.nif_fornecedor||'').replace(/[^0-9A-Za-z]/g,''),entidade:String(r.fornecedor||'').trim()};
-  const f=matchForn(v.nif,v.entidade);if(f){v.fornRef=f.ref;v.entidade=f.nome;if(!v.nif)v.nif=f.nif}
-  v.obraId=obId||(r.obra_id&&S.obras[r.obra_id]?r.obra_id:'');const orc=v.obraId&&obraOrc(S.obras[v.obraId]);if(orc&&r.artigo_id&&orcArtigos(orc).some(a=>a.id===r.artigo_id))v.artigoId=r.artigo_id;
-  const dup=v.numDoc&&list('custos').find(c=>c.numDoc&&nrm(c.numDoc)===nrm(v.numDoc)&&((c.nif&&v.nif&&c.nif===v.nif)||nrmE(c.entidade)===nrmE(v.entidade)));
-  const conf={alta:'alta',media:'média',baixa:'baixa'}[r.confianca]||'';
-  const info=`<div class="note" style="margin:0 0 10px">Lido automaticamente${conf?' (confiança '+conf+')':''}. Confirme os valores antes de guardar.${!obId&&v.obraId?' Obra sugerida: '+esc(S.obras[v.obraId].codigo)+'.':''}${!f&&v.entidade?' O fornecedor "'+esc(v.entidade)+'" ainda não está nos cadastros.':''}</div>${dup?`<div class="note" style="margin:0 0 10px;border-left-color:var(--bad)">Atenção: parece repetida. Já existe ${esc((dup.tipoDoc||'documento')+' '+dup.numDoc)} de ${esc(dup.entidade||'—')}, registada em ${fdate(dup.data)}.</div>`:''}`;
-  return{v,info,dup:!!dup}}
-async function lerOrcForn(file,orcId,capId){if(!sampleCap||!file)return;const ctl=lerCtl=new AbortController();lerModal('Ler orçamento do fornecedor');let r=null,err=null;
-  try{const inp=await fileInputs(file);if(ctl.signal.aborted)return;const opts={signal:ctl.signal,modelTier:'default'};if(inp.images.length)opts.images=inp.images;r=await iaComo('orcamento_fornecedor').json(promptOrcForn(inp),opts)}catch(e){err=e}
-  if(ctl.signal.aborted||(err&&err.code==='cancelled'))return;lerCtl=null;
-  const ls=r&&Array.isArray(r.linhas)?r.linhas:[];if(err||!ls.length){closeModal();toast(lerErr(err)+' Acrescente os artigos à mão.');return}
-  const f=matchForn(r.nif,r.fornecedor);
-  cotD={orcId,capId,file,forn:f?f.nome:String(r.fornecedor||'').trim(),data:isoOk(r.data),linhas:ls.slice(0,80).map(l=>({on:true,desig:String(l.descricao||'').trim().slice(0,200),un:String(l.unidade||'').slice(0,12),qtd:num(l.quantidade)||1,custo:round2(num(l.preco_unitario))})).filter(l=>l.desig)};paintCot()}
-function paintCot(){const d=cotD,o=S.orcamentos[d.orcId],cap=o&&o.capitulos.find(c=>c.id===d.capId);if(!cap){closeModal();return}
-  showModal(`<div class="mh"><h2>Orçamento do fornecedor</h2><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div>
-  <div class="mb" id="cotf"><p style="margin-top:0">${esc(d.forn||'Fornecedor')}${d.data?' · '+fdate(d.data):''} → capítulo "${esc(cap.nome)}". Os preços do fornecedor ficam como custo unitário; o preço de venda soma os encargos (${nf(o.encargos,1)} %) e a margem (${nf(o.margem,1)} %) do orçamento. Confirme as linhas lidas.</p>
-  <div class="tw"><table class="mt"><thead><tr><th></th><th>Designação</th><th>Un.</th><th>Qtd.</th><th>Custo unit. (€)</th><th class="r">Preço de venda</th></tr></thead><tbody>${d.linhas.map((l,i)=>`<tr><td><input type="checkbox" data-cq="on" data-i="${i}"${l.on?' checked':''} aria-label="Incluir linha ${i+1}"></td><td><input data-cq="desig" data-i="${i}" value="${esc(l.desig)}" aria-label="Designação"></td><td><input class="s" data-cq="un" data-i="${i}" value="${esc(l.un)}" aria-label="Unidade"></td><td><input class="n" type="number" step="any" data-cq="qtd" data-i="${i}" value="${esc(l.qtd)}" aria-label="Quantidade"></td><td><input class="n" type="number" step="any" data-cq="custo" data-i="${i}" value="${esc(l.custo)}" aria-label="Custo unitário"></td><td class="r nw">${eur(round2(num(l.custo)*orcFator(o)))}</td></tr>`).join('')}</tbody></table></div></div><div class="merr" id="merr"></div>
-  <div class="mf"><span class="sp"></span>${btn('Cancelar','closeModal')}${btn('Acrescentar ao orçamento','cotAdd',{},'primary')}</div>`,1)}
-function readCot(){if(!cotD)return;$$('[data-cq]').forEach(el=>{const l=cotD.linhas[+el.dataset.i];if(!l)return;const k=el.dataset.cq;l[k]=k==='on'?el.checked:(k==='qtd'||k==='custo')?num(el.value):el.value.trim()})}
-async function cotGuardar(){readCot();const d=cotD;if(!d)return;const ls=d.linhas.filter(l=>l.on&&l.desig);if(!ls.length){$('#merr').textContent='Escolha pelo menos uma linha.';return}
-  const b=$('[data-act="cotAdd"]');if(b){b.disabled=true;b.textContent='A guardar…'}
-  let anexo=null;try{anexo=await storeFile(d.file)}catch(e){toast(anexoErr(e))}
-  const own=opStart('');const o=clone(S.orcamentos[d.orcId]),cap=o.capitulos.find(c=>c.id===d.capId);cap.artigos=cap.artigos||[];
-  ls.forEach(l=>cap.artigos.push(Object.assign({id:uid(),codigo:'',desig:l.desig,un:l.un,qtd:l.qtd,custo:l.custo,comp:[],fornecedor:d.forn},anexo?{cotacao:anexo}:{})));put('orcamentos',o.id,o);if(own)opEnd();
-  cotD=null;closeModal();render();toast(ls.length+' artigo(s) acrescentado(s) ao orçamento.')}
-
 /* ---------- proposta em português ou inglês ---------- */
 function missEn(o){const out=[];(o.capitulos||[]).forEach(cp=>{if(cp.nome&&!cp.nomeEn)out.push({cap:cp.id,k:'nome',txt:cp.nome});(cp.artigos||[]).forEach(a=>{if(a.desig&&!a.desigEn)out.push({cap:cp.id,art:a.id,k:'desig',txt:a.desig});if(a.nota&&!a.notaEn)out.push({cap:cp.id,art:a.id,k:'nota',txt:a.nota})})});return out}
 function propHtml(o,ob,lang){lang=lang||'pt';const L=k=>tl(lang,k),C=cfg(),cli=S.clientes[ob.clienteId]||{},T=orcTotais(o);
@@ -166,11 +86,6 @@ function propHtml(o,ob,lang){lang=lang||'pt';const L=k=>tl(lang,k),C=cfg(),cli=S
   <tr class="tot"><td colspan="5">${L('totSem')}</td><td class="r">${eur(T.venda)}</td></tr><tr><td colspan="5">${L('iva')} ${nf(o.iva,0)} %</td><td class="r">${eur(T.iva)}</td></tr><tr class="tot"><td colspan="5">${L('totCom')}</td><td class="r">${eur(T.venda+T.iva)}</td></tr></tbody></table></div></div>`}
 function paintProp(){if(!mctx||!mctx.pdf)return;const[oi,bi]=mctx.pdf,o=S.orcamentos[oi],ob=S.obras[bi],lang=mctx.lang,falta=lang==='en'?missEn(o).length:0;
   showModal(`<div class="mh"><h2>Proposta</h2><span class="sp"></span><select id="pp-lang" data-ch="propLang" aria-label="Idioma da proposta" style="width:auto;margin-right:8px"><option value="pt"${lang==='pt'?' selected':''}>Português</option><option value="en"${lang==='en'?' selected':''}>English</option></select><button type="button" class="x" data-act="closeModal" aria-label="Fechar">×</button></div>
-  <div class="mb">${falta?`<div class="note" style="margin:0 0 12px">${falta} texto(s) ainda sem tradução aparecem em português. ${sampleCap?btn('Traduzir automaticamente','propTrad',{},'sm'):'Pode escrever a tradução em cada artigo, no campo "Designação em inglês".'}</div>`:''}${propHtml(o,ob,lang)}</div><div class="mf"><span class="sp"></span>${btn('Fechar','closeModal')}${window.jspdf?btn(lang==='en'?'Descarregar PDF (inglês)':'Descarregar PDF','pdf',{},'primary'):''}</div>`,1)}
-async function propTraduzir(){if(!mctx||!mctx.pdf||!sampleCap)return;const oi=mctx.pdf[0],ms=missEn(S.orcamentos[oi]);if(!ms.length)return;const b=$('[data-act="propTrad"]');if(b){b.disabled=true;b.textContent='A traduzir…'}
-  let r=null;try{r=await iaComo('traduzir').json('Traduz para inglês britânico, em linguagem técnica de construção civil, cada texto desta lista JSON. Mantém códigos, medidas e unidades. Responde só com um array JSON de strings, na mesma ordem e com o mesmo número de elementos.\n\n'+JSON.stringify(ms.map(m=>m.txt)),{modelTier:'quick'})}catch(e){toast(e&&e.code==='not_granted'?'A tradução automática não foi autorizada.':'Não foi possível traduzir automaticamente.');paintProp();return}
-  if(!Array.isArray(r)||r.length!==ms.length){toast('Não foi possível traduzir automaticamente.');paintProp();return}
-  const own=opStart('');const n=clone(S.orcamentos[oi]);ms.forEach((m,i)=>{const t=String(r[i]||'').trim();if(!t)return;const cp=n.capitulos.find(c=>c.id===m.cap);if(!cp)return;if(m.k==='nome')cp.nomeEn=t;else{const a=(cp.artigos||[]).find(x=>x.id===m.art);if(a)a[m.k+'En']=t}});put('orcamentos',oi,n);if(own)opEnd();
-  paintProp();toast('Tradução guardada no orçamento.')}
+  <div class="mb">${falta?`<div class="note" style="margin:0 0 12px">${falta} texto(s) ainda sem tradução aparecem em português. Pode escrever a tradução em cada artigo, no campo "Designação em inglês".</div>`:''}${propHtml(o,ob,lang)}</div><div class="mf"><span class="sp"></span>${btn('Fechar','closeModal')}${window.jspdf?btn(lang==='en'?'Descarregar PDF (inglês)':'Descarregar PDF','pdf',{},'primary'):''}</div>`,1)}
 
 /* ---------- portal do dono de obra (português ou inglês) ---------- */

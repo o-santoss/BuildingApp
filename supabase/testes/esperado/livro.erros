@@ -1,0 +1,6 @@
+20: ERROR:  new row violates row-level security policy for table "livro_obra"
+30: ERROR:  permission denied for table livro_obra
+31: ERROR:  permission denied for table livro_obra
+33: ERROR:  O livro de obra (perguntas, aprovações de materiais e convites) não se altera nem se apaga.
+40: ERROR:  permission denied for table livro_obra
+57: ERROR:  new row violates row-level security policy for table "livro_obra"

@@ -1,5 +1,5 @@
-const {chromium}=require('playwright');const fs=require('fs');const T='/home/claude/lpj-cd-cloud/test/';
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+const {chromium}=require('playwright');const fs=require('fs');const T='supabase/testes/';
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1366,height:900}});const mock=fs.readFileSync(T+'mock-supabase.js','utf8');
  await ctx.route('**/supabase.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:mock}));
@@ -7,9 +7,9 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.jspdf={}'}));
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
- await p.goto('http://localhost:8768/index.html');await W(800);
+ await p.goto('http://localhost:8768/index.html?entrar');await W(800);
  await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e','rui@construtora.pt');await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(600);
- await p.fill('#lg-empId','Construtora Rui');await p.fill('#lg-nome','Rui');await p.click('#lgf button[type=submit]');await W(900);
+ await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Construtora Rui');await p.fill('#lg-nome','Rui');await p.click('#lgf button[type=submit]');await W(900);
  await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));const e=d.empresas[0].id;
    d.registos.push({empresa_id:e,colecao:'obras',id:'ob1',obra_id:'ob1',dados:{id:'ob1',codigo:'O-01',designacao:'Moradia em Loulé',estado:'em-curso'}});
    d.registos.push({empresa_id:e,colecao:'projetos',id:'pj1',obra_id:'pj1',dados:{id:'pj1',codigo:'P-01',designacao:'Casa na Serra',estado:'em-curso',honorarios:[]}});
@@ -53,7 +53,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  // retirar
  await linha('fisc@fis.pt').getByRole('button',{name:'Retirar'}).click();await W(700);
  ok(await linha('fisc@fis.pt').count()===0,'retirar uma pessoa do projeto');
- await card.screenshot({path:'/home/claude/pessoas-obra.png'});
+ await card.screenshot({path:'testes-app/resultados/pessoas-obra.png'});
  // projeto de arquitetura
  await p.goto('http://localhost:8768/index.html#projeto-pj1');await W(900);
  const tb=p.locator('[data-t="pessoas"]');ok(await tb.count()>=1,'o projeto de arquitetura tem o separador Pessoas');
