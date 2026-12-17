@@ -98,7 +98,7 @@ function tutGoes(s){const g=tv(s.go);return g==null?null:[].concat(g)}
 function tutAllowed(r){if(!tutOn())return true;const g=[].concat(tutGoes(TUT[tut.i])||[],tutGoes(TUT[Math.min(tut.max,TUT.length-1)])||[]);if(!g.length)return true;return r==='ajuda'||g.includes(r)||g.some(x=>x.startsWith('obra-')&&r==='obras')}
 function tutStart(){tut={v:2,st:'ativo',i:0,max:0,f:{},obra:'',m:-1};role='prop';try{localStorage.setItem('lpjcdb-role','prop')}catch(e){}tutSave();closeModal();render();tutTick()}
 function tutResume(){if(!tut||tut.st==='feito'){tutStart();return}tut.st='ativo';tut.f=tut.f||{};role='prop';tutSave();closeModal();render();tutTick()}
-function tutWelcome(){showModal(`<div class="tut-w"><div class="tut-badge">4 missões</div><h2>Bem-vindo à LPJ Construction Desk</h2>
+function tutWelcome(){showModal(`<div class="tut-w"><div class="tut-badge">4 missões</div><h2>Bem-vindo à Construction Desk</h2>
   <p>Antes de começar, faça um percurso guiado: em quatro missões aprende a criar a obra, orçamentar, medir, cobrar e registar custos e presenças. Demora cerca de 20 minutos.</p>
   <ol class="tut-ml">${TUT_M.map((m,i)=>`<li><b>${i+1}</b>${esc(m)}<span>${TUT.filter(s=>s.m===i).length} passos</span></li>`).join('')}</ol>
   <p class="muted" style="font-size:12.5px">Em cada passo vê a lista do que tem de fazer e porquê. A aplicação só avança quando a lista estiver completa, e pode voltar ao passo anterior para rever. Pode saltar o tutorial e retomá-lo quando quiser, em Conta › Ajuda.</p></div>

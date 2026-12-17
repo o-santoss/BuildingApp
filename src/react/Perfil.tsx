@@ -38,6 +38,7 @@ export default function Perfil() {
   const [mEmail, setMEmail] = useState<Msg>(null);
   const [mPass, setMPass] = useState<Msg>(null);
   if (!X || !X.S) return null;
+  const membros: any[] = X.membros || [];
 
   const membro = X.membro || {};
   const empresa = (membro.empresas && membro.empresas.nome) || ((X.S.config || {}).empresa || {}).nome || "";
@@ -87,6 +88,7 @@ export default function Perfil() {
   const ini = (nome || eu.email || "?").trim().split(/\s+/).map((w: string) => w.charAt(0)).slice(0, 2).join("").toUpperCase();
   return (
     <div className="wrap perfil">
+      {X.role === "dono" ? <p style={{ margin: "0 0 8px" }}><a href="#">‹ Voltar à obra</a></p> : null}
       <Head eyebrow="A sua conta" title="O meu perfil" />
       <div className="card">
         <div className="cb perfil-cab">
@@ -134,6 +136,34 @@ export default function Perfil() {
           <Aviso m={mPass} />
         </div>
       </form>
+
+      {cloud && membros.length > 1 ? (
+        <div className="card">
+          <div className="ch"><h3>Empresa</h3></div>
+          <div className="cb">
+            <div className="fld" style={{ maxWidth: 360 }}><label htmlFor="pf-emp">Empresa com que está a trabalhar</label>
+              <select id="pf-emp" value={X.empId || ""} onChange={(e) => { try { localStorage.setItem("lpjcd-empresa", e.target.value); } catch (er) { /* sem armazenamento */ } location.reload(); }}>
+                {membros.map((m: any) => <option key={m.empresa_id} value={m.empresa_id}>{(m.empresas && m.empresas.nome) || m.empresa_id}</option>)}
+              </select>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Os seus dados (17/12/2026): saíram da janela «A sua conta», que deixou de existir */}
+      {cloud ? (
+        <div className="card">
+          <div className="ch"><h3>Os seus dados</h3></div>
+          <div className="cb">
+            <p className="muted" style={{ marginTop: 0 }}>Pode descarregar o que a aplicação guarda sobre si ou apagar a sua conta. Os registos das obras pertencem à empresa e ficam nela.</p>
+            <div className="toolbar">
+              <button type="button" className="btn" data-act="meusDados">Descarregar os meus dados</button>
+              <a className="btn" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>
+              <button type="button" className="btn danger" data-act="apagarConta">Apagar a minha conta</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {cloud ? (
         <div className="card">

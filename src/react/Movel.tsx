@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cx, L, useLegacy } from "./bridge";
 import { useFiltroObra, setFiltroObra } from "./filtro";
-import { BOTOES_OBRA, dataCurta, nomeCurtoObra, obrasFiltro } from "./Construtor";
+import { botoesObra, dataCurta, nomeCurtoObra, obrasFiltro } from "./Construtor";
 import { conflitosPessoas } from "./EquipasEcra";
 import { Peca } from "./AreaCliente";
 import Tesouraria from "./Tesouraria";
@@ -53,9 +53,9 @@ export function ObraMovel({ X, ob, completa }: { X: any; ob: any; completa: () =
         <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avanço da obra"><i style={{ width: pct + "%" }} /></div>
         <div className="muted">{pct}% feito{ob.conclusao ? " · fim previsto a " + dm(ob.conclusao) : ""}{c.atrasada ? " · atrasada " + c.diasAtraso + " dia(s)" : ""}</div>
       </div>
-      <h2 className="mv-h2">No estaleiro</h2>
+      <h2 className="mv-h2">Neste projeto</h2>
       <div className="ob-botoes">
-        {BOTOES_OBRA.map(([k, nome, href, icone]) => (
+        {botoesObra(X).map(([k, nome, href, icone]) => (
           <button key={k} type="button" className="sm-q" onClick={() => {
             setFiltroObra(ob.id, false);
             location.hash = href;

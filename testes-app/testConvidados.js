@@ -27,8 +27,14 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  ok(await card.locator('tr[data-email]').count()===2,'a construtora convidou a arquiteta e a dona de obra');
  // 2. a arquiteta entra sem ter empresa
  await sair();await criar('ana@atelie.pt');
+ // convites com aceitação (17/12/2026): antes de aceitar, só vê o convite; depois entra no projeto
+ ok(await p.evaluate(()=>!LPJ.membro)&&/Moradia em Loulé/.test(await p.locator('#view').textContent()),'antes de aceitar só vê o convite, com o nome da obra');
+ await p.click('[data-act="convResp"][data-v="1"]');await W(2000);
  ok(!/Ainda não foi convidado/.test(await p.locator('#view').textContent()),'a arquiteta convidada entra sem ter empresa');
  ok(await p.evaluate(()=>LPJ.mode==='cloud'&&LPJ.membro.convidado&&LPJ.perfil==='arquiteto'),'entra como convidada, com o ecrã de arquiteto');
+ // conta grátis (17/12/2026): o convidado também tem «O meu perfil» e «Sair da conta»
+ await p.click('.ti.ini');await W(300);ok(await p.locator('.conta-menu [data-act="sair"]').count()===1&&await p.locator('.conta-menu a[href="#perfil"]').count()===1,'o convidado tem o menu da conta, com o perfil e sair');
+ await p.click('.conta-menu a[href="#perfil"]');await W(800);ok(/O meu perfil/.test(await p.locator('#view').textContent()),'o convidado abre «O meu perfil»');
  const nav=await p.locator('#nav').textContent();
  ok(!/Painel|Definições|Resultados|Faturas|Clientes|Presenças/.test(nav),'menu sem painel, contas, cadastro nem presenças ('+nav.replace(/\s+/g,' ').trim()+')');
  await p.goto(U+'#painel');await W(700);ok(!/#painel$/.test(p.url()),'o painel da empresa não abre (vai para '+p.url().split('#')[1]+')');
@@ -43,7 +49,13 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  ok(await p.locator('#t-gas').count()===0&&await p.locator('#tform').count()===1,'o formulário da tarefa não tem o campo das horas gastas');
  // 3. a dona de obra entra e aprova o auto
  await sair();await criar('mary@mail.pt');
+ await p.click('[data-act="convResp"][data-v="1"]');await W(2000);
  ok(await p.evaluate(()=>LPJ.role==='dono'&&LPJ.membro.convidado),'a dona de obra convidada entra na área do cliente');
+ // a janela «A sua conta» saiu (17/12/2026): o botão do nome abre «O meu perfil», com os dados e sair
+ await p.click('#perfbtn');await W(800);const pf=await p.locator('#view').textContent();
+ ok(/O meu perfil/.test(pf)&&/Os seus dados/.test(pf)&&await p.locator('#view [data-act="sair"]').count()===1&&await p.locator('#modal-root .modal, #modal-root .mh').count()===0,'a dona de obra abre o perfil, com os seus dados e sair, sem janela');
+ ok(await p.locator('[data-act="verComo"]').count()===0,'sem «Pré-visualizar como»');
+ await p.click('#view a[href="#"]');await W(800);
  await p.click('.pside [data-s="aprov"]');await W(600);
  const ac=p.locator('.card[data-item="auto"]').first();ok(await ac.count()===1,'vê o auto à espera de aprovação');
  await ac.locator('[data-k="aprovar"]').click();await W(400);await p.click('#mform button[type=submit]');await W(900);

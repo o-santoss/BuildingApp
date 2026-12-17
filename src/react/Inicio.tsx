@@ -286,7 +286,7 @@ export default function Inicio() {
 
       <footer className="lp-rodape">
         <div className="lp-wrap lp-rodape-in">
-          <span>© {new Date().getFullYear()} LPJ Sports · Construction Desk</span>
+          <span>© {new Date().getFullYear()} Construction Desk</span>
           <nav aria-label="Ligações do rodapé">
             <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>
             <a href={ENTRAR}>Entrar</a>
@@ -303,7 +303,7 @@ export default function Inicio() {
 export function mostrarInicio(): boolean {
   try {
     const q = new URLSearchParams(location.search);
-    if (q.has("entrar") || q.has("registar") || q.has("code") || q.has("error")) return false;
+    if (q.has("entrar") || q.has("registar") || q.has("conta-registada") || q.has("code") || q.has("error")) return false;
     const h = location.hash || "";
     const seccoes = ["#funcionalidades", "#para-quem", "#como-funciona", "#planos", "#perguntas"];
     if (h.length > 1 && seccoes.indexOf(h) < 0) return false;

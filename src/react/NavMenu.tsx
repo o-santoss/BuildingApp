@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { convidado, L, useLegacy, cx } from "./bridge";
+import { convidado, L, participante, useLegacy, cx } from "./bridge";
 import { todosAvisosEquip } from "./equip";
 
 // Menu por perfil: cada perfil vê só as suas entradas, por esta ordem.
@@ -75,12 +75,16 @@ export function menuDe(X: any) {
   (X.NAV as [string, [string, string, string][]][]).forEach(([, it]) => it.forEach(([h, l, a]) => (itens[h] = [l, a])));
   const pode = (h: string) => {
     const i = itens[h];
-    return !!i && (i[1] === "*" || i[1].split("|").some((a) => X.can(a)));
+    // o menu segue o perfil da pessoa (o que tem a mais como dona de um projeto fica dentro do projeto)
+    const c = X.canBase || X.can;
+    return !!i && (i[1] === "*" || i[1].split("|").some((a) => c(a)));
   };
   let grupos: Grupo[];
   const menu: Grupo[] | undefined = X.perfil ? MENUS[X.perfil] : undefined;
   const CONV = ["resumo", "obras", "projetos", "licenciamento", "tarefas", "agenda", "desenhos", "aprovacoes", "mensagens", ...(X.perfil === "encarregado" ? ["hoje", "fotos", "diario"] : [])];
-  if (convidado(X)) grupos = [["Os meus projetos", CONV.filter((h) => !(X.perfil === "encarregado" && h === "resumo") && pode(h))], ["Conta", ["ajuda"]]];
+  // Áreas da empresa que o administrador deu a esta pessoa (17/12/2026): aparecem no grupo «Empresa».
+  const EMP = ["faturacao", "faturas", "tesouraria", "resultados", "despesas", "estado", "precos", "clientes", "fornecedores", "subempreiteiros", "trabalhadores", "equipas"];
+  if (participante(X)) grupos = [["Os meus projetos", CONV.filter((h) => !(X.perfil === "encarregado" && h === "resumo") && pode(h))], ["Empresa", EMP.filter((h) => pode(h))], ["Conta", ["ajuda"]]];
   else if (menu) grupos = menu.map(([g, hs]) => [g, hs.filter((h) => pode(h) && (EXTRA[h] || !X.navOn || X.navOn(h)))] as Grupo);
   else {
     // quem vê tudo (administrador): o menu antigo, com "Projeto" junto a "Operação" para ficarem 5 secções

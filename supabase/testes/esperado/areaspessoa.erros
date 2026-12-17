@@ -1,0 +1,2 @@
+26: ERROR:  new row violates row-level security policy for table "registos"
+33: ERROR:  new row violates row-level security policy for table "registos"

@@ -1,0 +1,2 @@
+26: ERROR:  new row violates row-level security policy for table "papeis_permissoes"
+34: ERROR:  new row violates row-level security policy for table "registos"

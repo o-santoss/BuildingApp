@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { convidado, cx, L, useLegacy } from "./bridge";
+import { convidado, cx, L, participante, useLegacy } from "./bridge";
 import { iconDe, menuDe, rotuloGrupo } from "./NavMenu";
 import { filtroObra, prepararFiltro, setFiltroObra, useFiltroObra } from "./filtro";
 import { mudarTema, temaNoite } from "./Tema";
@@ -10,7 +10,9 @@ import { obrasEnc } from "./Estaleiro";
 // Menu acordado para o construtor (e o administrador), 14/12/2026, com os esboços da Beatriz:
 // barra de baixo Hoje · Operações · Equipas · Gestão · Mais; no topo o contexto à esquerda e, à direita,
 // a lua, o balão das mensagens e as iniciais; cada secção tem uma linha de quadrados e o filtro de obra.
-export const novoMenu = (X: any) => !!(X && X.S && !convidado(X) && ["construtor", "admin", "encarregado", "pm", "arquiteto", "engenheiro"].includes(X.perfil) && X.role !== "dono");
+// Dois menus (17/12/2026): este é o do administrador (gere a empresa). Quem não administra tem o menu
+// «Os meus projetos» (NavMenu), e o que vê dentro de cada projeto segue o seu papel nesse projeto.
+export const novoMenu = (X: any) => !!(X && X.S && !participante(X) && X.role !== "dono");
 
 // Telemóvel (até 820 px): os ecrãs simplificados dos esboços.
 const MQ = "(max-width: 820px)";
@@ -22,52 +24,26 @@ export function useMovel() {
 }
 
 // Quadrados de cada secção (pela ordem dos esboços) e outros ecrãs que pertencem à secção.
+// Reestruturação de 17/12/2026: a secção «Operações» passa a «Projetos» (a lista de projetos e as aprovações de todos).
+// O que é de um projeto (tarefas, presenças, fotos, diário, ocorrências, materiais, desenhos, documentos) saiu do menu:
+// está dentro de cada projeto (botoesObra, mais abaixo). A empresa fica com as equipas, a gestão e os registos.
 export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas"], filtro: true },
-  "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
+  "Projetos": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "presencas", "ocorrencias", "materiais"], filtro: false },
+  "Equipas": { q: ["planeamento", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
   "Gestão": { q: ["faturacao", "faturas", "tesouraria", "resultados", "estado"], extra: [], filtro: true },
   "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "precos", "despesas"], extra: ["colaboradores"], filtro: false },
   "Conta": { q: ["definicoes", "historico", "ajuda"], extra: ["perfil"], filtro: false },
 };
-export const BARRA_SEC = ["Operações", "Equipas", "Gestão"];
-// Encarregado (PDF de 15/12/2026): Hoje · Operações (tarefas, ocorrências, materiais) · Equipa (presenças,
-// planeamento, máquinas) · Desenhos · Mais (contactos e conta). Sem dinheiro.
-export const SEC_ENC: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["tarefas", "ocorrencias", "materiais"], extra: ["fotos", "diario", "hoje", "mensagens", "perguntas"], filtro: true },
-  "Equipa": { q: ["presencas", "planeamento", "maquinas"], extra: [], filtro: true },
-  "Desenhos": { q: ["desenhos"], extra: ["fichas"], filtro: true },
-  "Mais": { q: ["contactos"], extra: ["ajuda", "perfil"], filtro: false },
-};
-// Project manager (PDF de 15/12/2026): igual ao construtor, mas a Gestão passa a «Custos» (resultados das obras,
-// faturas recebidas e faturação), sem tesouraria nem contas com o Estado.
-export const SEC_PM: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Operações": { q: ["obras", "tarefas", "aprovacoes", "documentos"], extra: ["agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento"], filtro: true },
-  "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
-  "Custos": { q: ["resultados", "faturas", "faturacao"], extra: [], filtro: true },
-  "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros"], extra: [], filtro: false },
-  "Conta": { q: ["ajuda"], extra: ["perfil"], filtro: false },
-};
-// Arquiteto e engenheiro (PDF de 15/12/2026): Hoje · Desenhos · Pedidos · Visitas · Mais. Sem custos da construtora.
-// Desenhos: peças desenhadas e fichas técnicas.
-// Pedidos: perguntas, mensagens e tarefas. Visitas: agenda, fotos e diário (só leitura). Projetos e licenciamento no Mais.
-const SEC_PROJ = (eng: boolean): Record<string, { q: string[]; extra: string[]; filtro: boolean }> => ({
-  "Desenhos": { q: ["desenhos", "fichas"], extra: ["documentos"], filtro: true },
-  "Pedidos": { q: ["perguntas", "mensagens", "tarefas"], extra: ["avisos"], filtro: true },
-  "Projeto": { q: ["projetos", "licenciamento"], extra: [], filtro: false },
-  "Visitas": { q: ["agenda", "fotos", "diario"], extra: ["obras", "painel", "hoje"], filtro: true },
-  "Cadastro": { q: eng ? [] : ["clientes", "colaboradores"], extra: [], filtro: false },
-  "Conta": { q: eng ? ["ajuda"] : ["definicoes", "ajuda"], extra: ["contactos", "perfil"], filtro: false },
-});
-export const SEC_ARQ = SEC_PROJ(false);
-export const SEC_ENG = SEC_PROJ(true);
-// Um só sítio para escolher as secções e a barra de cada perfil (o PM e o arquiteto/engenheiro vieram de ramos diferentes).
-export const seccoes = (X: any) => (X && X.perfil === "encarregado" ? SEC_ENC : X && X.perfil === "pm" ? SEC_PM : X && X.perfil === "arquiteto" ? SEC_ARQ : X && X.perfil === "engenheiro" ? SEC_ENG : SECCOES);
-export const barraSec = (X: any) => (X && X.perfil === "encarregado" ? ["Operações", "Equipa", "Desenhos"] : X && X.perfil === "pm" ? ["Operações", "Equipas", "Custos"] : X && ["arquiteto", "engenheiro"].includes(X.perfil) ? ["Desenhos", "Pedidos", "Visitas"] : BARRA_SEC);
+export const BARRA_SEC = ["Projetos", "Equipas", "Gestão"];
+// Os menus próprios do encarregado, do gestor de projeto, do arquiteto e do engenheiro saíram (17/12/2026):
+// os papéis só existem dentro dos projetos.
+export const seccoes = (_X?: any) => SECCOES;
+export const barraSec = (_X?: any) => BARRA_SEC;
 // Nomes para quem ainda não tem conta (demonstração), iguais aos dos esboços.
 const NOMES_DEMO: Record<string, string> = { construtor: "Luís Pereira", admin: "Luís Pereira", encarregado: "Rui Martins", pm: "Ana Costa", arquiteto: "Sofia Lopes", engenheiro: "Vítor Santos", cliente: "Dono de obra" };
 export const nomePessoa = (X: any) => String((X.membro && (X.membro.nome || X.membro.email)) || (X.mode !== "cloud" && NOMES_DEMO[X.perfil]) || (X.PERFIS[X.perfil] || {}).nome || "").replace(/@.*/, "");
 const NOME: Record<string, string> = {
-  obras: "Obras", tarefas: "Tarefas", aprovacoes: "Aprovações", documentos: "Documentos",
+  obras: "Todos os projetos", tarefas: "Tarefas", aprovacoes: "Aprovações", documentos: "Documentos",
   planeamento: "Planeamento", presencas: "Presenças", equipas: "Pessoas e equipas", equipamentos: "Equipamentos",
   faturacao: "Faturação", faturas: "Faturas recebidas", tesouraria: "Tesouraria", resultados: "Resultados", estado: "Estado",
   clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreit.", precos: "Preços", despesas: "Despesas",
@@ -79,6 +55,7 @@ export const nomeEntrada = (h: string) => NOME[h] || h;
 export const ICONES: Record<string, string> = {
   resumo: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
   "Operações": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+  "Projetos": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
   "Equipas": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
   "Gestão": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   "Custos": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
@@ -243,7 +220,7 @@ export function saudacao(X: any) {
   return s + (n ? ", " + n : "");
 }
 // Abre as Definições na parte pedida (utilizadores, plano, permissões).
-const ALVOS: Record<string, string> = { plano: "#rx-planos", utilizadores: "h3:Utilizadores", permissoes: "h3:Perfis e permissões" };
+const ALVOS: Record<string, string> = { plano: "#rx-planos", utilizadores: "h3:Utilizadores", permissoes: "h3:Permissões por papel" };
 // O administrador tem as Definições em separadores (Administração): abre o separador certo, no topo.
 const SEP: Record<string, string> = { empresa: "empresa", utilizadores: "pessoas", pessoas: "pessoas", permissoes: "permissoes", registos: "registos", plano: "plano" };
 export function irDefinicoes(X: any, alvo: string) {
@@ -275,18 +252,18 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
   }, [fechar]);
   const cloud = X.mode === "cloud";
   // no modo local dos testes todos os perfis estão disponíveis; com contas reais, os papéis da pessoa
-  const perfis: string[] = cloud ? [X.perfil] : Object.keys(X.PERFIS).filter((k) => k !== "cliente");
+  const perfis: string[] = cloud ? [] : Object.keys(X.PERFIS).filter((k) => k !== "cliente");
   return (
     <div className="conta-menu" role="menu" aria-label="A sua conta">
       <div className="cm-cab"><strong>{nomeConta(X)}</strong></div>
       <a role="menuitem" className="cm-op" href="#perfil" onClick={fechar}>O meu perfil</a>
-      <div className="cm-cab cm-sub"><span className="muted">Ver a app como</span></div>
+      {/* «Ver a app como» deixou de existir com contas reais (17/12/2026); fica só no modo local dos testes */}
+      {cloud ? null : <div className="cm-cab cm-sub"><span className="muted">Ver a app como</span></div>}
       {perfis.map((k) => (
         <button key={k} type="button" role="menuitemradio" aria-checked={k === X.perfil} className="cm-op" {...(k === X.perfil ? {} : { "data-act": "entrar", "data-k": k })} onClick={fechar}>
           <span>{(X.PERFIS[k] || {}).nome || k}</span>{k === X.perfil ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg> : null}
         </button>
       ))}
-      {cloud ? <button type="button" role="menuitem" className="cm-op" data-act="trocarPerfil" onClick={fechar}>Empresa e conta…</button> : null}
       {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button> : null}
     </div>
   );
@@ -313,6 +290,9 @@ export function TopoIcones() {
         <button type="button" className="ti" aria-label={noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
         </button>
+        {/* convidados e dono de obra (contas grátis): também têm «O meu perfil» e «Sair da conta» */}
+        {X.mode === "cloud" ? <button type="button" className="ti ini" aria-label="A sua conta" aria-haspopup="menu" aria-expanded={conta} title="A sua conta" onClick={() => setConta(!conta)}>{iniciais(X)}</button> : null}
+        {conta ? <ContaMenu X={X} fechar={() => setConta(false)} /> : null}
       </div>
     );
   }
@@ -427,22 +407,14 @@ export type ItemMais = { k: string; nome: string; icone: string; href?: string; 
 export function itensMais(X: any): ItemMais[] {
   const gs = ["Cadastro", "Conta"].filter((g) => quadrosDe(X, g).length);
   const grupo = (g: string): ItemMais => ({ k: g, nome: rotuloGrupo(g), icone: ICONES[g], href: "#" + entradaSecao(g, quadrosDe(X, g)) });
-  if (X.perfil === "encarregado")
-    return [
-      { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },
-      { k: "contactos", nome: "Contactos", icone: ICONES.contactos, href: "#contactos" },
-      { k: "Conta", nome: "Conta", icone: ICONES.Conta, acao: () => abrirConta() },
-    ];
-  if (["arquiteto", "engenheiro"].includes(X.perfil))
-    return [{ k: "contactos", nome: "Contactos", icone: ICONES.contactos, href: "#contactos" } as ItemMais]
-      .concat(["Projeto", ...gs].filter((g) => quadrosDe(X, g).length).map(grupo));
   if (X.perfil === "admin")
     return [
-      // Administração (17/12/2026): empresa, pessoas, permissões, registos de acessos e plano num só sítio
-      { k: "admin", nome: "Admin", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
-      grupo("Cadastro"),
       { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },
+      grupo("Cadastro"),
       grupo("Conta"),
+      // Administração (17/12/2026): empresa, pessoas, permissões, registos de acessos e plano num só sítio.
+      // Fica sempre no fim do menu.
+      { k: "admin", nome: "Admin", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
     ];
   return [{ k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" } as ItemMais].concat(gs.map(grupo));
 }
@@ -465,21 +437,21 @@ export function MaisColuna({ X, fechar, so }: { X: any; fechar: () => void; so?:
   );
 }
 
-// Dentro de uma obra: seis botões, três por linha. Abrem os ecrãs de sempre, filtrados por esta obra.
-// Ocorrências e materiais têm ecrã próprio desde 15/12/2026 (sem valores, para o encarregado).
-export const BOTOES_OBRA: [string, string, string, string][] = [
-  ["presencas", "Presenças", "#presencas", ICONES.presencas],
-  ["fotos", "Fotos", "#fotos", '<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>'],
-  ["diario", "Diário", "#diario", '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
-  ["ocorrencias", "Ocorrências", "#ocorrencias", '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'],
-  ["materiais", "Materiais", "#materiais", '<path d="M3 8l9-5 9 5-9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'],
-  ["desenhos", "Desenhos", "#desenhos", ICONES.documentos],
+// Tudo o que é de um projeto, pela ordem em que aparece dentro dele (17/12/2026). Cada pessoa vê só o que pode abrir.
+const PROJ_ITENS: [string, string, string][] = [
+  ["tarefas", "Tarefas", "*"], ["presencas", "Presenças", "pres"], ["fotos", "Fotos", "pres"], ["diario", "Diário", "pres"],
+  ["ocorrencias", "Ocorrências", "pres|obras"], ["materiais", "Materiais", "pres|obras"], ["desenhos", "Desenhos", "obras|proj"],
+  ["fichas", "Fichas técnicas", "obras|proj"], ["perguntas", "Perguntas", "*"], ["documentos", "Documentos", "obras"],
 ];
+export function botoesObra(X: any): [string, string, string, string][] {
+  const pode = (a: string) => a === "*" || a.split("|").some((x) => X.can(x));
+  return PROJ_ITENS.filter(([, , a]) => pode(a)).map(([k, nome]) => [k, nome, "#" + k, ICONES[k] || iconDe(X, k)]);
+}
 export function ObraBotoes({ X, ob }: { X: any; ob: any; irSeparador?: (t: string) => void }) {
   if (!novoMenu(X)) return null;
   return (
     <div className="ob-botoes">
-      {BOTOES_OBRA.map(([k, nome, href, icone]) => (
+      {botoesObra(X).map(([k, nome, href, icone]) => (
         <button key={k} type="button" className="sm-q" onClick={() => {
           setFiltroObra(ob.id, false);
           location.hash = href;

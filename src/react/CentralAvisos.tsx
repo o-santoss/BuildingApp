@@ -16,7 +16,7 @@ const TIPOS: [string, string, (k: string) => boolean][] = [
 
 export function todosOsAvisos(X: any, emp: any): AvisoHoje[] {
   const out = avisosHoje(X);
-  if (emp && emp.novos) out.push({ k: "conv", quando: "", txt: emp.novos + (emp.novos === 1 ? " convite novo" : " convites novos") + " esta semana. Pode retirar o acesso a qualquer momento.", href: "#definicoes", botao: "Ver convites" });
+  if (emp && emp.novos) out.push({ k: "conv", quando: "", txt: emp.novos + (emp.novos === 1 ? " convite à espera de resposta." : " convites à espera de resposta.") + " Estão na lista «Convites» do Hoje.", href: "#resumo", botao: "Ver convites" });
   return out;
 }
 

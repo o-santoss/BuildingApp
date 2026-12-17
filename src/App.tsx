@@ -1,3 +1,4 @@
+import PermissoesPapeis from "./react/PermissoesPapeis";
 import { Fichas, Perguntas } from "./react/DesenhosObra";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -19,6 +20,7 @@ import Pessoas from "./react/Pessoas";
 import Resumo from "./react/Resumo";
 import CentralAvisos from "./react/CentralAvisos";
 import Perfil from "./react/Perfil";
+import ConvitesProjeto from "./react/ConvitesProjeto";
 import { instalarPlurais } from "./react/plurais";
 import Equipamentos, { EquipFicha } from "./react/Equipamentos";
 import BarraBaixo from "./react/BarraBaixo";
@@ -69,6 +71,7 @@ function Shell() {
           </div>
         ) : null}
         <div id="rx-avisos"></div>
+        <ConvitesProjeto />
         <SubMenu />
         <main id="view"><div className="empty"><h3>A carregar os dados…</h3></div></main>
       </div>
@@ -106,12 +109,14 @@ function ReactParts() {
   const planos = typeof document !== "undefined" ? document.getElementById("rx-planos") : null;
   const pessoas = typeof document !== "undefined" ? document.getElementById("rx-pessoas") : null;
   const tema = typeof document !== "undefined" ? document.getElementById("rx-tema") : null;
+  const permissoes = typeof document !== "undefined" ? document.getElementById("rx-permissoes") : null;
   return (
     <>
       {taxas ? createPortal(<ValorHora />, taxas) : null}
       {avisos ? createPortal(<AvisosDesenhos />, avisos) : null}
       {planos ? createPortal(<Planos />, planos) : null}
       {tema ? createPortal(<TemaCard />, tema) : null}
+      {permissoes ? createPortal(<PermissoesPapeis />, permissoes) : null}
       {pessoas ? createPortal(<Pessoas key={pessoas.dataset.ref} refId={pessoas.dataset.ref || ""} />, pessoas) : null}
     </>
   );

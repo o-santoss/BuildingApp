@@ -13,11 +13,11 @@ insert into registos(empresa_id,colecao,id,obra_id,dados) values
  (:'empresa','reunioes','r1','ob1','{"obraId":"ob1","titulo":"Reunião de obra","data":"2026-12-15","hora":"09:00"}'),
  (:'empresa','reunioes','r2','ob2','{"obraId":"ob2","titulo":"Outra obra","data":"2026-12-16","hora":"10:00"}');
 insert into projeto_membros(empresa_id,ref,email,nome,papel) values (:'empresa','ob1','dono@fora.pt','Sr. Dono','cliente'),(:'empresa','ob1','arq@fora.pt','Ana','arquiteto');
-select pg_temp.como('e1000000-0000-0000-0000-000000000001','dono@fora.pt'); select public.aceitar_convites();
+select pg_temp.como('e1000000-0000-0000-0000-000000000001','dono@fora.pt'); select public.aceitar_convites() + public.responder_convite_projeto(null, true);
 select 'DONO vê a reunião da obra dele (r1)' t,string_agg(id,',') from registos where colecao='reunioes';
 select 'DONO tenta marcar uma reunião (deve falhar)' t;
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','reunioes','r3','ob1','{"obraId":"ob1","titulo":"x"}');
-select pg_temp.como('e1000000-0000-0000-0000-000000000002','arq@fora.pt'); select public.aceitar_convites();
+select pg_temp.como('e1000000-0000-0000-0000-000000000002','arq@fora.pt'); select public.aceitar_convites() + public.responder_convite_projeto(null, true);
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','reunioes','r4','ob1','{"obraId":"ob1","titulo":"Revisão da planta","data":"2026-12-17","hora":"15:00"}');
 select 'ARQ marca reuniões e vê as da obra dela (r1,r4)' t,string_agg(id,',' order by id) from registos where colecao='reunioes';
 select pg_temp.como('e1000000-0000-0000-0000-000000000003','estranho@fora.pt');
