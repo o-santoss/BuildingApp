@@ -2,10 +2,9 @@ import { useState } from "react";
 import "./inicio.css";
 
 // Página inicial (marketing), mostrada a quem chega sem sessão iniciada.
-// "Entrar" e "Criar conta" levam à app com ?entrar / ?registar; "Ver a demonstração" com ?demo.
+// "Entrar" e "Criar conta" levam à app com ?entrar / ?registar.
 const ENTRAR = "?entrar";
 const REGISTAR = "?registar";
-const DEMO = "?demo";
 
 type Perfil = { k: string; nome: string; titulo: string; texto: string; pontos: string[] };
 
@@ -49,7 +48,7 @@ const PERFIS: Perfil[] = [
 
 const PERGUNTAS: [string, string][] = [
   ["Preciso de instalar alguma coisa?", "Não. O Construction Desk abre no browser, no computador, no tablet ou no telemóvel. Basta entrar com o seu email."],
-  ["Posso experimentar antes de decidir?", "Sim. Pode abrir a demonstração agora mesmo, com obras fictícias, sem criar conta."],
+  ["Posso experimentar antes de decidir?", "Sim. Crie uma conta grátis com o seu email e experimente a app antes de subscrever."],
   ["O que inclui a conta grátis?", "Com a conta grátis entra nos projetos para onde foi convidado. Para criar as suas próprias obras, gerir a equipa e usar todas as funcionalidades, subscreve a app e passa a administrador da sua empresa."],
   ["O encarregado vê os preços e os custos?", "Nunca. Os valores ficam escondidos pela própria base de dados, não apenas pelo ecrã. O encarregado vê só o que precisa para trabalhar."],
   ["Onde ficam guardados os meus dados?", "Em servidores na União Europeia, de acordo com o RGPD. Cada empresa vê apenas os seus dados e pode exportá-los quando quiser."],
@@ -140,12 +139,12 @@ export default function Inicio() {
               </p>
               <div className="lp-ctas">
                 <a className="lp-btn lp-btn-pri lp-btn-grande" href={REGISTAR}>Criar conta grátis <Ic d={IC.seta} /></a>
-                <a className="lp-btn lp-btn-sec lp-btn-grande" href={DEMO}>Ver a demonstração</a>
+                <a className="lp-btn lp-btn-sec lp-btn-grande" href={ENTRAR}>Entrar</a>
               </div>
               <ul className="lp-garantias">
                 <li><Ic d={IC.visto} />Sem instalar nada</li>
                 <li><Ic d={IC.visto} />Dados na União Europeia</li>
-                <li><Ic d={IC.visto} />Demonstração sem registo</li>
+                <li><Ic d={IC.visto} />Conta grátis</li>
               </ul>
             </div>
             <Montra />
@@ -262,8 +261,8 @@ export default function Inicio() {
             <div>
               <p className="lp-eyebrow">Perguntas frequentes</p>
               <h2>Ainda com dúvidas?</h2>
-              <p className="lp-muted">Veja a app a funcionar com obras de exemplo, sem criar conta.</p>
-              <a className="lp-btn lp-btn-sec" href={DEMO}>Abrir a demonstração</a>
+              <p className="lp-muted">Crie uma conta grátis e experimente a app com o seu email.</p>
+              <a className="lp-btn lp-btn-sec" href={REGISTAR}>Criar conta grátis</a>
             </div>
             <div className="lp-faq">
               {PERGUNTAS.map(([q, r], i) => (
@@ -299,12 +298,12 @@ export default function Inicio() {
   );
 }
 
-// Decide se quem chega vê a página inicial: só sem sessão guardada, sem ?entrar/?registar/?demo,
+// Decide se quem chega vê a página inicial: só sem sessão guardada, sem ?entrar/?registar,
 // sem rota da app (#obras…) e sem regresso de um link de email do Supabase.
 export function mostrarInicio(): boolean {
   try {
     const q = new URLSearchParams(location.search);
-    if (q.has("demo") || q.has("entrar") || q.has("registar") || q.has("code") || q.has("error")) return false;
+    if (q.has("entrar") || q.has("registar") || q.has("code") || q.has("error")) return false;
     const h = location.hash || "";
     const seccoes = ["#funcionalidades", "#para-quem", "#como-funciona", "#planos", "#perguntas"];
     if (h.length > 1 && seccoes.indexOf(h) < 0) return false;

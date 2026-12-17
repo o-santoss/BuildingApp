@@ -131,7 +131,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     return (
       <div className="card pessoas">
         <div className="ch"><h3>Pessoas do projeto</h3></div>
-        <div className="cb muted">Os convites e as permissões por projeto funcionam com contas reais. Nesta versão de demonstração, cada pessoa entra pelo seu perfil.</div>
+        <div className="cb muted">Os convites e as permissões por projeto funcionam com contas reais. Neste modo local (só para testes), cada pessoa entra pelo seu perfil.</div>
       </div>
     );
   if (!lista) return <div className="card pessoas"><div className="ch"><h3>Pessoas do projeto</h3></div><div className="cb muted">A carregar…</div></div>;

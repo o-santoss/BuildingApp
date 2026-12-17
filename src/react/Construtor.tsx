@@ -266,7 +266,7 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
     return () => { document.removeEventListener("keydown", k); document.removeEventListener("click", c); };
   }, [fechar]);
   const cloud = X.mode === "cloud";
-  // na demonstração todos os perfis estão disponíveis; com contas reais, os papéis da pessoa
+  // no modo local dos testes todos os perfis estão disponíveis; com contas reais, os papéis da pessoa
   const perfis: string[] = cloud ? [X.perfil] : Object.keys(X.PERFIS).filter((k) => k !== "cliente");
   return (
     <div className="conta-menu" role="menu" aria-label="A sua conta">
@@ -277,8 +277,7 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
         </button>
       ))}
       {cloud ? <button type="button" role="menuitem" className="cm-op" data-act="trocarPerfil" onClick={fechar}>Empresa e conta…</button> : null}
-      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button>
-        : <a role="menuitem" className="cm-op cm-sair" href={location.pathname}>Sair da demonstração</a>}
+      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button> : null}
     </div>
   );
 }

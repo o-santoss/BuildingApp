@@ -36,8 +36,9 @@ async function write(c,id){const k=c+'/'+id;
     syncErr=''}
   catch(e){syncErr=(e&&e.code)||'erro';toast(e&&e.code==='invalid_argument'?'Não tem permissão para alterar estes dados.':'Não foi possível guardar. Verifique a ligação e tente outra vez.')}
   pend[k]--;if(!pend[k]&&!timers[k])dirty.delete(k);paintSync()}
-const DEMO=(()=>{try{return new URLSearchParams(location.search).has('demo')}catch(e){return false}})();
-const LKEY=DEMO?'lpjcdb-demo-dados':'lpjcdb-dados';
+/* modo local (sem base de dados, com dados de exemplo): só existe no build dos testes (testes-app/correr.mjs) */
+const LOCAL=!!window.LPJ_LOCAL;
+const LKEY='lpjcdb-dados';
 function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}}
 function semExemplos(d){const o={};COLS.forEach(c=>{o[c]={};Object.entries(d[c]||{}).forEach(([id,r])=>{if(!r||!r.exemplo)o[c][id]=r})});
   const e=o.config.empresa;if(e&&e.nome==='Construções Exemplo, Lda'){['nome','denominacao','localidade'].forEach(k=>delete e[k])}return o}
@@ -46,7 +47,7 @@ function loadLocal(){let d=null;try{d=JSON.parse(localStorage.getItem(LKEY)||'nu
   if(d)COLS.forEach(c=>{if(d[c])S[c]=d[c]})}
 const ready=()=>mode==='local'||mode==='cloud'||(mode==='db'&&COLS.every(c=>loaded[c]));
 async function initStore(){
-  if(DEMO){mode='local';loadLocal();if(!list('obras').length&&!list('projetos').length)demoCarregar();render();return}
+  if(LOCAL){mode='local';loadLocal();if(!list('obras').length&&!list('projetos').length)demoCarregar();render();return}
   if(CLOUD()){cloudInit();return}
   if(window.LPJ_CLOUD){mode='semempresa';cloudMsg='A ligação à base de dados ainda não está configurada. Os dados não ficam guardados neste browser: volte daqui a pouco.';render();return}
   if(!(window.claude&&window.claude.use)){mode='local';loadLocal();render();return}

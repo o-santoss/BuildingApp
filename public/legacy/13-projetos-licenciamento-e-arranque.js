@@ -311,7 +311,7 @@ function boot(){
 window.LPJ={
  get S(){return S},
  get ui(){return ui},
- get DEMO(){return DEMO},
+ get LOCAL(){return LOCAL},
  get avisosGrupos(){return avisosGrupos},
  get fatRow(){return fatRow},
  get autoBtns(){return autoBtns},

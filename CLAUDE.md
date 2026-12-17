@@ -31,7 +31,7 @@ Usa sempre o ramo da pessoa que está a pedir, mesmo que a sessão tenha começa
 5. **Um PR aberto de cada vez por ramo.** Vê se já há um PR aberto deste ramo para o `main`:
    - se houver, os commits novos entram nesse PR sozinhos: acrescenta à descrição do PR uma linha com o que mudou;
    - se não houver, abre um com o modelo de `.github/pull_request_template.md`, em português simples, e pede revisão a `o-santoss`.
-6. Dá à pessoa o link do PR. O link de **pré-visualização** do ramo é sempre o mesmo (por exemplo `https://luis-trabalho-buildingapp.<conta>.workers.dev/?demo`) e atualiza-se 1 ou 2 minutos depois de cada push.
+6. Dá à pessoa o link do PR. O link de **pré-visualização** do ramo é sempre o mesmo (por exemplo `https://luis-trabalho-buildingapp.<conta>.workers.dev/`) e atualiza-se 1 ou 2 minutos depois de cada push.
 7. Se o Afonso pedir mudanças no PR, faz commits novos no mesmo ramo.
 8. Só o Afonso faz merge, e sempre com **"Create a merge commit"** (não "Squash"), para os ramos de trabalho continuarem a juntar-se ao `main` sem conflitos. Nunca faças merge de um PR, nem o aproves.
 9. Depois de o Afonso fazer merge, o ramo **não se apaga**: continua a ser usado. O passo 2 traz o `main` para o ramo no pedido seguinte.
@@ -52,14 +52,14 @@ Usa sempre o ramo da pessoa que está a pedir, mesmo que a sessão tenha começa
 
 - Ecrãs novos fazem-se em React em `src/react/`. Um ecrã antigo só passa para React quando for preciso mexer nele.
 - A navegação usa `#` no endereço (por exemplo `#obras`, `#obra-<id>`).
-- Para ver a app sem contas, abrir com `?demo` no fim do endereço (por exemplo `http://localhost:8080/?demo`).
+- O modo de demonstração (`?demo`) foi retirado. Para ver a app, entrar com uma conta (as pré-visualizações usam a mesma base de dados do `main`). Os testes da app usam um modo local com dados de exemplo que só existe no build dos testes (`VITE_MODO_LOCAL`).
 - **Fases 2 e 3 (TOConline, IA, mapas, 3D, IFC e BIM) não estão no `main`.** O código antigo está guardado no ramo `arquivo/fases-2-e-3` (não se trabalha nele nem se apaga). Não voltes a pôr estas funções na app sem o Afonso pedir.
 
 ## Regras que não se podem quebrar
 
 - A chave `service_role` do Supabase **nunca** vai para a app nem para o repositório. Nenhum ficheiro `.env` entra no Git.
 - O encarregado **nunca** vê valores (preços, custos, faturação). A base de dados garante isto, não só a app: não enfraqueças regras de acesso (RLS).
-- Os dados de exemplo só existem no modo de demonstração.
+- Os dados de exemplo só existem no modo local dos testes, nunca nas contas.
 - **Base de dados e funções (`supabase/`)**: não alteres sem a pessoa pedir explicitamente. Se alterares, escreve no topo da descrição do PR: "⚠️ Mexe na base de dados" e explica o quê. Cada alteração é uma migração nova em `supabase/migrations/`. Aplica-se sozinha ao Supabase de staging; na produção, só o Afonso a aplica, à mão.
 - Nada vai para as contas reais nem para produção sem aprovação da Beatriz e do Luís.
 - Não adiciones bibliotecas novas (`npm install <coisa>`) sem dizer porquê no PR.

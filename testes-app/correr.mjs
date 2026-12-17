@@ -1,5 +1,5 @@
 // Corre os testes da app (Playwright) contra duas versões de teste da app:
-//   porta 8769: sem contas (modo local e ?demo), como as pré-visualizações sem base de dados;
+//   porta 8769: sem contas, em modo local com dados de exemplo (VITE_MODO_LOCAL, só existe aqui);
 //   porta 8768: "com contas", ligada a um Supabase simulado no browser (supabase/testes/mock-supabase.js).
 // Uso: npm run testes:app            (todos)
 //      npm run testes:app -- testDemo testObras   (só estes)
@@ -29,6 +29,7 @@ async function construir(nome, define, alias) {
 const local = await construir("local", {
   "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(""),
   "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(""),
+  "import.meta.env.VITE_MODO_LOCAL": JSON.stringify("1"),
 }, {});
 const contas = await construir("contas", {
   "import.meta.env.VITE_SUPABASE_URL": JSON.stringify("https://x.supabase.co"),

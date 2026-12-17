@@ -31,7 +31,6 @@ import { Ocorrencias, Materiais, Maquinas, Contactos } from "./react/Estaleiro";
 // Pré-visualização de um ramo ligada a uma base de dados (ver vite.config.ts).
 const AMBIENTE = import.meta.env.VITE_AMBIENTE as string | undefined;
 const STAGING = AMBIENTE === "staging" || AMBIENTE === "pre-visualizacao-base-principal";
-const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();
 
 // Estrutura da página. Os ecrãs são desenhados pelos módulos em public/legacy,
 // que usam estes ids (#nav, #view, #modal-root…). Não mudar os ids sem mudar os módulos.
@@ -63,12 +62,7 @@ function Shell() {
           <button type="button" className="perfbtn" id="perfbtn" data-act="trocarPerfil" title="A sua conta"></button>
           <select id="role" data-ch="role" aria-label="Ver como" style={{ display: "none" }}></select>
         </header>
-        {DEMO ? (
-          <div id="demo-bar" role="note">
-            <strong>Modo de demonstração.</strong> Obras e dados fictícios, guardados só neste browser. Nada daqui chega às contas reais.
-            <a href={typeof location !== "undefined" ? location.pathname : "/"}>Sair da demonstração</a>
-          </div>
-        ) : STAGING ? (
+        {STAGING ? (
           <div id="demo-bar" role="note">
             <strong>Pré-visualização de um ramo em teste.</strong> {AMBIENTE === "staging" ? "Ligada à base de dados de testes (staging)." : "Ligada à mesma base de dados da app principal: o que gravar aqui fica gravado."}
           </div>

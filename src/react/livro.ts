@@ -19,14 +19,14 @@ let cache: Entrada[] = [];
 let chave = "";
 const fs = new Set<() => void>();
 const avisar = () => { cache = cache.slice(); fs.forEach((f) => f()); };
-const local = (X: any) => "lpjcdb-livro-" + (X.DEMO ? "demo" : "local");
+const local = (X: any) => "lpjcdb-livro-" + "local";
 
 // O papel desta pessoa: na demonstração, o perfil escolhido; com contas, também o papel no projeto.
 export const meuPapel = (X: any) => (X.role === "dono" || X.perfil === "cliente" ? "cliente" : X.perfil === "admin" ? "construtor" : X.perfil);
 export const meuId = (X: any) => (X.eu && X.eu.id) || "eu";
 
 function exemplos(X: any): Entrada[] {
-  // só no modo de demonstração
+  // só no modo local dos testes
   const ob = X.list("obras").filter((o: any) => !o.arquivada)[0];
   if (!ob) return [];
   const h = X.today();
@@ -41,7 +41,7 @@ function exemplos(X: any): Entrada[] {
 }
 
 export async function carregarLivro(X: any, forcar = false) {
-  const k = (X.mode || "") + ":" + (X.empId || "") + ":" + (X.DEMO ? "d" : "");
+  const k = (X.mode || "") + ":" + (X.empId || "") + ":" + (X.LOCAL ? "l" : "");
   if (k === chave && !forcar) return;
   chave = k;
   if (X.mode === "cloud" && X.sb && X.empId) {
@@ -50,7 +50,7 @@ export async function carregarLivro(X: any, forcar = false) {
     return;
   }
   try { cache = JSON.parse(localStorage.getItem(local(X)) || "null") || []; } catch (e) { cache = []; }
-  if (X.DEMO && !cache.length) { cache = exemplos(X); try { localStorage.setItem(local(X), JSON.stringify(cache)); } catch (e) { /* sem armazenamento */ } }
+  if (X.LOCAL && !cache.length) { cache = exemplos(X); try { localStorage.setItem(local(X), JSON.stringify(cache)); } catch (e) { /* sem armazenamento */ } }
   avisar();
   if (cache.length && X.render) setTimeout(() => X.render(), 0);
 }

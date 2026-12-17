@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1366,height:900}});
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
- const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));const U='http://localhost:8769/index.html?demo=1';
+ const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));const U='http://localhost:8769/index.html';
  await p.goto(U);await W(1200);await p.locator('[data-act="entrar"][data-k="construtor"]').first().click();await W(1000);
  if(await p.getByRole('button',{name:'Saltar por agora'}).count())await p.getByRole('button',{name:'Saltar por agora'}).click();
  await p.goto(U+'#obra-ob1');await W(800);await p.click('button.tab[data-t="tma"]');await W(500);

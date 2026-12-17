@@ -6,19 +6,15 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.jspdf={}'}));
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1');}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.goto('http://localhost:8768/index.html?entrar');await W(800);
- const lk=p.locator('#view a[href="?demo"]');ok(await lk.count()===1,'ecrã de entrada das contas reais tem "Ver a demonstração"');
- await lk.click();await W(1000);
- ok(await p.evaluate(()=>LPJ.mode)==='local','demonstração não usa a base de dados (modo local)');
- ok(await p.locator('#demo-bar').isVisible()&&/Modo de demonstração/.test(await p.locator('#demo-bar').textContent()),'faixa "Modo de demonstração" sempre visível');
- await p.click('[data-act="entrar"][data-k="admin"]');await W(700);
- ok(await p.evaluate(()=>list('obras').length>0&&list('obras').every(o=>o.exemplo)),'exemplos carregados sozinhos na demonstração');
- ok(await p.evaluate(()=>!!localStorage.getItem('lpjcdb-demo-dados')&&!localStorage.getItem('lpjcdb-dados')),'guardado numa chave própria, separada dos dados normais');
+ // o modo de demonstração (?demo) foi retirado: o endereço abre a página inicial normal
+ await p.goto('http://localhost:8768/index.html?demo');await W(900);
+ ok(await p.locator('.lp-hero').count()===1&&await p.evaluate(()=>!window.LPJ),'"?demo" já não abre a app em modo de demonstração (mostra a página inicial)');
+ ok(await p.locator('a[href="?demo"]').count()===0,'página inicial sem ligações para a demonstração');
+ await p.goto('http://localhost:8768/index.html?entrar&demo');await W(900);
+ ok(await p.evaluate(()=>LPJ.mode)!=='local'&&await p.locator('#demo-bar').count()===0,'"?demo" junto com "?entrar" não liga o modo local nem a faixa de demonstração');
+ ok(await p.locator('a[href="?demo"]').count()===0,'ecrã de entrada sem "Ver a demonstração"');
  ok(await p.evaluate(()=>!(JSON.parse(localStorage.getItem('mockdb')||'{"registos":[]}').registos||[]).length),'nada foi escrito na base de dados');
- await p.screenshot({path:'testes-app/resultados/demo.png'});
- await p.setViewportSize({width:390,height:844});await W();ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'faixa da demonstração cabe no telemóvel');
- await p.setViewportSize({width:1280,height:860});
- await p.click('#demo-bar a');await W(900);ok(await p.locator('.lp-hero').count()===1&&await p.evaluate(()=>!window.LPJ),'"Sair da demonstração" volta à página inicial (sem carregar a app)');
+ await p.goto('http://localhost:8768/index.html');await W(900);
  await p.click('.lp-nav a[href="?entrar"]');await W(900);ok(await p.evaluate(()=>LPJ.mode)!=='local'&&/Entre com o email/.test(await p.locator('#view').textContent()),'"Entrar" da página inicial abre o ecrã de entrada das contas reais');
  await p.goto('http://localhost:8768/index.html?registar');await W(900);ok((await p.locator('#view h1').textContent())==='Criar conta grátis','"?registar" abre já a criação de conta');
  console.log(errs.length?errs.join('\n'):'sem erros de página');console.log(f?f+' FALHA(S)':'TUDO OK');await b.close()})();

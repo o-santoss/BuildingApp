@@ -69,7 +69,7 @@ function acesso(lado,corpo){const L={
   geral:['Controle cada obra, do orçamento ao último auto.','Obras, autos de medição, custos e desenhos num só sítio.',['Cada pessoa vê só o que precisa','O encarregado nunca vê valores','Dados guardados na União Europeia']]}[lado]||[];
   return`<div class="acesso"><aside class="ac-marca"><a class="ac-logo" href="./" aria-label="Página inicial"><img src="logo.png" alt=""><span>Construction Desk</span></a>
   <div class="ac-marca-txt"><h2>${L[0]}</h2><p>${L[1]}</p><ul>${L[2].map(t=>`<li>${AC_VISTO}${t}</li>`).join('')}</ul></div>
-  <p class="ac-marca-pe"><a href="?demo">Ver a demonstração</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p></aside>
+  <p class="ac-marca-pe"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p></aside>
   <main class="ac-form"><a class="ac-voltar" href="./">← Página inicial</a><div class="ac-caixa">${corpo}</div></main></div>`}
 function vLogin(){const t=ui.loginTab||(/[?&]registar\b/.test(location.search)?'criar':'entrar');
   const olho=`<button type="button" class="ac-olho" data-act="verPass" aria-label="Mostrar a palavra-passe" aria-pressed="false">Mostrar</button>`;

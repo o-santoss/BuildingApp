@@ -16,7 +16,7 @@ export function useEmpresa(X: any): Empresa | null {
   useEffect(() => {
     if (!X) return;
     if (!cloud) {
-      // demonstração: números de exemplo, só para se ver o ecrã
+      // dados de exemplo (modo local dos testes): números de exemplo, só para se ver o ecrã
       const ob = X.list("obras").find((o: any) => o.id === "ob2") || X.list("obras")[0];
       setE({ utilizadores: 4, plano: "Experimental", exemplo: true, novos: 2, convites: ob ? [{ id: "cx1", nome: "Eng. Vítor (exemplo)", email: "", papel: "engenheiro", obra: ob, edita: true, pendente: true }, { id: "cx2", nome: "Arq. Sofia (exemplo)", email: "", papel: "arquiteto", obra: ob, edita: true }] : [] });
       return;
@@ -54,13 +54,13 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
   const top = [...(todas.length ? todas : obras)].sort((a: any, b: any) => (uso[b.id] || 0) - (uso[a.id] || 0) || String(a.codigo).localeCompare(String(b.codigo))).slice(0, 3);
   const conv = emp ? emp.convites.filter((c) => !retirados.includes(c.id)) : [];
   const decidir = async (c: any, sim: boolean) => {
-    if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Na demonstração os convites não se gravam."); return; }
+    if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Com dados de exemplo os convites não se gravam."); return; }
     const r = await X.sb.rpc("aprovar_convite", { p_id: c.rid, p_aprovar: sim });
     if (r.error) { X.toast(r.error.message || "Não foi possível guardar."); return; }
     setRetirados([...retirados, c.id]); X.toast(sim ? "Edição aprovada." : "Edição recusada: a pessoa continua só a ler.");
   };
   const retirar = async (c: any) => {
-    if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Na demonstração os convites não se gravam."); return; }
+    if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Com dados de exemplo os convites não se gravam."); return; }
     const r = await X.sb.from(c.tabela).delete().eq("id", c.rid);
     if (r.error) { X.toast("Não foi possível retirar o convite."); return; }
     setRetirados([...retirados, c.id]); X.toast("Convite retirado.");
