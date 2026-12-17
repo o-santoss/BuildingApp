@@ -128,6 +128,18 @@ function ReactScreen() {
 
 export default function App() {
   useEffect(() => { loadLegacy(); instalarPlurais(); }, []);
+  // A app rola por dentro (#view, menus); a página em si nunca rola. Quando um botão do menu leva a uma
+  // parte das Definições (Permissões, Utilizadores, Registos…), o navegador também empurrava a página para
+  // cima: o menu ficava cortado, com uma faixa vazia por baixo. Aqui a página volta logo ao sítio.
+  useEffect(() => {
+    const fixa = () => {
+      if (!window.scrollX && !window.scrollY) return;
+      if (getComputedStyle(document.body).overflowY !== "hidden") return;
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("scroll", fixa, { passive: true });
+    return () => window.removeEventListener("scroll", fixa);
+  }, []);
   return (
     <>
       <Shell />
