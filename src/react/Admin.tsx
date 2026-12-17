@@ -31,7 +31,7 @@ export function useEmpresa(X: any): Empresa | null {
 
       if (!ok) return;
       const conv = [
-        ...((c.data || []) as any[]).map((x) => ({ id: "e" + x.id, tabela: "convites", rid: x.id, nome: x.nome || x.email, email: x.email, papel: x.perfil, obra: null, edita: false, pendente: false })),
+        ...((c.data || []) as any[]).map((x) => ({ id: "e" + x.id, tabela: "convites", rid: x.id, nome: x.nome || x.email, email: x.email, papel: "colega da empresa", obra: null, edita: false, pendente: false })),
         ...((pm.data || []) as any[]).map((x) => ({ id: "p" + x.id, tabela: "projeto_membros", rid: x.id, nome: x.nome || x.email, email: x.email, papel: x.papel, obra: (X.S.obras || {})[x.ref] || (X.S.projetos || {})[x.ref] || null, edita: !x.interno && (x.escrever ? x.escrever.length > 0 : x.papel !== "cliente"), pendente: x.aprovacao === "pendente" })),
       ];
       setE({ utilizadores: u.data ? u.data.internos : null, plano: u.data ? u.data.nome : "", convites: conv.sort((a, b) => Number(!!b.pendente) - Number(!!a.pendente)), exemplo: false, novos: conv.length });

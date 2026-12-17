@@ -75,3 +75,5 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 
 // Convidado de um projeto (entra sem ser da empresa): não vê o painel da empresa, valores internos nem horas.
 export const convidado = (X: any) => !!(X && X.membro && X.membro.convidado);
+// Conta sem administração (17/12/2026): convidados e colegas que não são administradores; só veem os seus projetos.
+export const participante = (X: any) => !!(X && X.participante);

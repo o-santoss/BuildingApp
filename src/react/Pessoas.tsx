@@ -208,7 +208,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
               <tr key={m.id} data-email={m.email || ""}>
                 <td>{m.nome || ""}<div className="muted" style={{ fontSize: 12 }}>{m.email || ""} · {estado(m)}</div></td>
                 <td>{nomePapel(m.papel)}</td>
-                <td>{m.interno ? <span className="muted">Conforme o perfil na empresa</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
+                <td>{m.interno ? <span className="muted">Conforme o papel no projeto</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
                 <td className="r">
                   {gere && !m.interno ? <button type="button" className="btn sm" onClick={() => setAEditar(m)}>O que vê</button> : null}{" "}
                   {gere && m.user_id !== euId ? <button type="button" className="btn sm" onClick={() => retirar(m)}>Retirar</button> : null}

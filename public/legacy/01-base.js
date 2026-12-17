@@ -78,7 +78,10 @@ const canBase=(a,l=1)=>((PERM[role]||{})[a]||0)>=l;
 // Dono do projeto (17/12/2026): quem criou o projeto (o responsável) tem, dentro dele, todas as funcionalidades de um projeto,
 // seja qual for o seu perfil. O encarregado continua sem valores (preços, custos, faturação), como a base de dados garante.
 const AREAS_PROJETO=['obras','orc','autos','custos','fat','pres','proj'],AREAS_VALORES=['orc','autos','custos','fat'];
-const can=(a,l=1)=>canBase(a,l)||(AREAS_PROJETO.includes(a)&&!(perfil==='encarregado'&&AREAS_VALORES.includes(a))&&(full[a]||0)>=l&&typeof donoDoProjetoAberto==='function'&&donoDoProjetoAberto());
+// Papéis por projeto (17/12/2026): quem não é administrador vê, dentro de cada projeto, o que o seu papel nesse projeto deixa.
+const PAPEL_ROLE={pm:'dir',construtor:'dir',arquiteto:'med',engenheiro:'med',fiscalizacao:'med',outro:'med',encarregado:'enc',cliente:'dono'};
+const canPapel=(a,l)=>{const p=typeof papelNoProjetoAberto==='function'?papelNoProjetoAberto():'';if(!p||p==='responsavel')return null;return((PERM[PAPEL_ROLE[p]]||{})[a]||0)>=l};
+const can=(a,l=1)=>{const cp=canPapel(a,l);return cp!==null?cp:canBase(a,l)||(AREAS_PROJETO.includes(a)&&!(perfil==='encarregado'&&AREAS_VALORES.includes(a))&&(full[a]||0)>=l&&typeof donoDoProjetoAberto==='function'&&donoDoProjetoAberto())};
 const ESTADOS={proposta:'Proposta',adjudicada:'Adjudicada','em-curso':'Em curso',suspensa:'Suspensa',concluida:'Concluída',garantia:'Em garantia',encerrada:'Encerrada',cancelada:'Cancelada'};
 const ECLS={'em-curso':'ok',adjudicada:'acc',suspensa:'warn',cancelada:'bad'};
 const ATIVAS=['adjudicada','em-curso','suspensa'];

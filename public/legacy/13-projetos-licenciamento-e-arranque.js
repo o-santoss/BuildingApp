@@ -319,7 +319,7 @@ window.LPJ={
  get perfil(){return perfil},
  get route(){return route},
  get mode(){return mode},
- get membro(){return membro},get membros(){return membros},
+ get membro(){return membro},get membros(){return membros},get participante(){return ehParticipante()},get papelProjeto(){return papelNoProjetoAberto()},
  get eu(){return eu},
  get P10(){return P10},
  get PERFIS(){return PERFIS},

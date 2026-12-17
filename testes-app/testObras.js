@@ -18,7 +18,7 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
    const cu=list('custos')[0];put('custos',cu.id,Object.assign({},cu,{obraId:o1,faturaAnexo:a3}));
    const t=list('trabalhadores')[0];put('trabalhadores',t.id,Object.assign({},t,{custoHora:14}));
    return{o1,o2,a1:a1.id,a2:a2.id,a3:a3.id}});await W(1200);
- await p.goto(U+'#definicoes');await W(800);await sep('pessoas');await p.click('[data-act="convidar"]');await W();await p.fill('#f-email','enc@teste.pt');await p.fill('#f-nome','Zé Encarregado');await p.selectOption('#f-perfil','encarregado');await p.click('#mform button[type=submit]');await W(800);
+ await p.goto(U+'#definicoes');await W(800);await sep('pessoas');await p.click('[data-act="convidar"]');await W();await p.fill('#f-email','enc@teste.pt');await p.fill('#f-nome','Zé Encarregado');await p.click('#mform button[type=submit]');await W(800);
  ok(/Convite pendente/.test(await txt()),'convite ao encarregado');
  await sair();
  // encarregado entra ainda sem obras
@@ -31,7 +31,7 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
  await entrar('luis@teste.pt','segredo123');await p.goto(U+'#definicoes');await W(1000);await sep('pessoas');
  const t=await txt();ok(/Nenhuma/.test(t),'Definições mostram encarregado sem obras');
  await p.locator('tr',{hasText:'enc@teste.pt'}).locator('[data-act="userObras"]').click();await W();
- await p.check(`#modal-root input[value="${info.o1}"]`);await p.click('[data-act="userObrasGuardar"]');await W(1000);
+ await p.check(`#modal-root input[value="${info.o1}"]`);await p.selectOption('#uob-papel','encarregado');await p.click('[data-act="userObrasGuardar"]');await W(1000);
  ok(/1 obra/.test(await p.locator('tr',{hasText:'Zé Encarregado'}).textContent()),'obra atribuída ao encarregado');
  await p.screenshot({path:W0+'o-definicoes.png',fullPage:true});
  await sair();
@@ -40,6 +40,10 @@ const {chromium}=require('playwright');const W0='testes-app/resultados/';
  const v=await p.evaluate(async i=>({obras:list('obras').map(o=>o.id),fotos:list('fotos').map(f=>f.id),custos:list('custos').length,
    u1:!!(await cloudSigned(i.a1)),u2:!!(await cloudSigned(i.a2)),u3:!!(await cloudSigned(i.a3))}),info);
  ok(v.obras.length===1&&v.obras[0]===info.o1,'só vê a obra atribuída');
+ // dois menus (17/12/2026): quem não é administrador só tem os seus projetos, sem as áreas da empresa
+ ok(await p.evaluate(()=>LPJ.participante&&LPJ.perfil==='encarregado'),'o colega entra com o papel que tem na obra (encarregado)');
+ for(const r of ['clientes','faturacao','tesouraria','definicoes']){await p.goto(U+'#'+r);await W(500);ok(!p.url().endsWith('#'+r),'sem administração, '+r+' não abre')}
+ ok(await p.evaluate(()=>list('clientes').length)===0,'não recebe os clientes da empresa');
  ok(v.fotos.includes('fx1')&&!v.fotos.includes('fx2'),'só vê as fotografias dessa obra');ok(v.custos===0,'não vê custos');
  ok(v.u1&&!v.u2&&!v.u3,'anexos: abre o da sua obra, não o da outra obra nem a fatura');
  ok(await p.evaluate(()=>list('trabalhadores').every(t=>t.custoHora===undefined)),'continua sem custo por hora');

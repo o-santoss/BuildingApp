@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { convidado, L, useLegacy, cx } from "./bridge";
+import { convidado, L, participante, useLegacy, cx } from "./bridge";
 import { todosAvisosEquip } from "./equip";
 
 // Menu por perfil: cada perfil vê só as suas entradas, por esta ordem.
@@ -82,7 +82,7 @@ export function menuDe(X: any) {
   let grupos: Grupo[];
   const menu: Grupo[] | undefined = X.perfil ? MENUS[X.perfil] : undefined;
   const CONV = ["resumo", "obras", "projetos", "licenciamento", "tarefas", "agenda", "desenhos", "aprovacoes", "mensagens", ...(X.perfil === "encarregado" ? ["hoje", "fotos", "diario"] : [])];
-  if (convidado(X)) grupos = [["Os meus projetos", CONV.filter((h) => !(X.perfil === "encarregado" && h === "resumo") && pode(h))], ["Conta", ["ajuda"]]];
+  if (participante(X)) grupos = [["Os meus projetos", CONV.filter((h) => !(X.perfil === "encarregado" && h === "resumo") && pode(h))], ["Conta", ["ajuda"]]];
   else if (menu) grupos = menu.map(([g, hs]) => [g, hs.filter((h) => pode(h) && (EXTRA[h] || !X.navOn || X.navOn(h)))] as Grupo);
   else {
     // quem vê tudo (administrador): o menu antigo, com "Projeto" junto a "Operação" para ficarem 5 secções
