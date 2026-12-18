@@ -62,13 +62,12 @@ export const internoDe = (m: any, emp: any, escrita: boolean): string[] => {
   const l: string[] = proprio || (e && (escrita ? e.escrever : e.ver)) || padraoInterno(m.papel, escrita);
   return m.papel === "encarregado" ? l.filter((c) => !VALORES.includes(c)) : l;
 };
-// Conta para o limite de 3: convidado que não é dono de obra e escreve mais do que o "visto".
+// Convidado com edição: não é dono de obra e escreve mais do que o "visto".
 export const editaConta = (m: any) => !m.interno && m.papel !== "cliente" && escDe(m).filter((c) => c !== "vistos").length > 0;
-export const LIMITE_EDICAO = 3;
 
 type Membro = { id: string; ref: string; user_id: string | null; email: string | null; nome: string | null; papel: string; interno: boolean; ver: string[] | null; escrever: string[] | null; aceite_em: string | null };
 
-function Permissoes({ m, outros, emp, fechar, guardar }: { m: Membro; outros: Membro[]; emp: any; fechar: () => void; guardar: (ver: string[] | null, esc: string[] | null) => void }) {
+function Permissoes({ m, emp, fechar, guardar }: { m: Membro; emp: any; fechar: () => void; guardar: (ver: string[] | null, esc: string[] | null) => void }) {
   const enc = m.papel === "encarregado";
   const padraoV = m.interno ? internoDe({ papel: m.papel }, emp, false) : PADRAO_VER[m.papel] || PADRAO_VER._;
   const padraoE = m.interno ? internoDe({ papel: m.papel }, emp, true) : PADRAO_ESC[m.papel] || PADRAO_ESC._;
@@ -76,9 +75,6 @@ function Permissoes({ m, outros, emp, fechar, guardar }: { m: Membro; outros: Me
   const [esc, setEsc] = useState<string[]>(m.interno ? internoDe(m, emp, true) : escDe(m));
   const tem = (a: string[], cs: string[]) => cs.every((c) => a.includes(c));
   const troca = (a: string[], cs: string[], on: boolean) => (on ? Array.from(new Set([...a, ...cs])) : a.filter((c) => !cs.includes(c)));
-  const editores = outros.filter((o) => o.id !== m.id && editaConta(o)).length;
-  const vaiEditar = !m.interno && m.papel !== "cliente" && esc.filter((c) => c !== "vistos").length > 0;
-  const cheio = vaiEditar && editores >= LIMITE_EDICAO;
   return (
     <div className="ov pp-modal" role="dialog" aria-modal="true" aria-label={"O que " + (m.nome || m.email) + " vê"}>
       <div className="modal">
@@ -109,17 +105,12 @@ function Permissoes({ m, outros, emp, fechar, guardar }: { m: Membro; outros: Me
           <p className="muted" style={{ fontSize: 12.5 }}>
             Quem vê os desenhos pode sempre dar o "visto".{m.interno ? "" : " Os convidados não registam presenças nem horas."}
           </p>
-          {cheio ? (
-            <div className="note pp-cheio" role="alert">
-              Este projeto já tem {LIMITE_EDICAO} convidados com edição. Para este também editar, tire primeiro a edição a outro convidado. Pode guardar só com leitura.
-            </div>
-          ) : null}
         </div>
         <div className="mf">
           <button type="button" className="btn" onClick={() => { setVer(padraoV); setEsc(padraoE); }}>Voltar ao padrão</button>
           <span className="sp"></span>
           <button type="button" className="btn" onClick={fechar}>Cancelar</button>
-          <button type="button" className="btn primary" disabled={cheio} onClick={() => { const igual = (a: string[], b: string[]) => a.length === b.length && a.every((c) => b.includes(c)); guardar(m.interno && igual(ver, padraoV) && igual(esc, padraoE) ? null : ver, m.interno && igual(ver, padraoV) && igual(esc, padraoE) ? null : esc); }}>Guardar</button>
+          <button type="button" className="btn primary" onClick={() => { const igual = (a: string[], b: string[]) => a.length === b.length && a.every((c) => b.includes(c)); guardar(m.interno && igual(ver, padraoV) && igual(esc, padraoE) ? null : ver, m.interno && igual(ver, padraoV) && igual(esc, padraoE) ? null : esc); }}>Guardar</button>
         </div>
       </div>
     </div>
@@ -198,9 +189,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
       const r = await X.sb.from("projeto_membros").insert(row);
       if (r.error) { setAviso(r.error.message); return; }
     }
-    const so = !da && papel !== "cliente" && editores >= LIMITE_EDICAO;
-    X.toast(so ? `${em} entra só com leitura: o projeto já tem ${LIMITE_EDICAO} convidados com edição.`
-      : da ? `${row.nome || em} foi juntado ao projeto.`
+    X.toast(da ? `${row.nome || em} foi juntado ao projeto.`
         : enviado === "email" ? `Convite enviado por email a ${em}. Entra no projeto depois de aceitar.`
           : `Convite registado para ${em}. Aparece-lhe na app ao entrar; entra no projeto depois de aceitar.`);
     setEmail(""); setNome("");
@@ -225,7 +214,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     <div className="card pessoas">
       <div className="ch">
         <h3>Pessoas do projeto{titulo ? " · " + titulo : ""}</h3>
-        <span className={cx("pill", editores >= LIMITE_EDICAO && "warn")} title="O dono de obra não conta">Convidados com edição: {editores} de {LIMITE_EDICAO}</span>
+        <span className="pill" title="O dono de obra não conta">Convidados com edição: {editores}</span>
       </div>
       {erro ? <div className="cb neg">{erro}</div> : null}
       <div className="tw">
@@ -260,14 +249,14 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
           </div>
           {aviso ? <div className="merr" role="alert">{aviso}</div> : null}
           <p className="muted" style={{ fontSize: 12.5, margin: "6px 0 10px" }}>
-            Os convidados recebem um email e só entram depois de aceitar o convite. Entram de graça e só veem este projeto. No máximo {LIMITE_EDICAO} convidados editam; os outros só leem. O dono de obra não conta. Quem é da empresa entra conforme o seu perfil.
+            Os convidados recebem um email e só entram depois de aceitar o convite. Entram de graça e só veem este projeto. Quem é da empresa entra conforme o seu perfil.
           </p>
           <button type="submit" className="btn primary big">Convidar</button>
         </form>
       ) : (
         <div className="cb muted" style={{ fontSize: 12.5 }}>Só o responsável do projeto ou o administrador da empresa convida pessoas.</div>
       )}
-      {aEditar ? <Permissoes m={aEditar} outros={lista} emp={permEmp} fechar={() => setAEditar(null)} guardar={(v, e) => guardarPerm(aEditar, v, e)} /> : null}
+      {aEditar ? <Permissoes m={aEditar} emp={permEmp} fechar={() => setAEditar(null)} guardar={(v, e) => guardarPerm(aEditar, v, e)} /> : null}
     </div>
   );
 }

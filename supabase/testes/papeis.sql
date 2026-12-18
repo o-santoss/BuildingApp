@@ -155,18 +155,18 @@ select 'convidar uma pessoa interna (deve falhar: limite 1)' t;
 insert into convites(empresa_id,email,perfil) values (:'emp2','colega@fora.pt','arquiteto');
 insert into projeto_membros(empresa_id,ref,email,papel) values (:'emp2','p1','eng@fora.pt','engenheiro');
 select 'convidado de projeto entra de graça (1)' t,count(*) from projeto_membros where empresa_id=:'emp2' and papel='engenheiro';
--- ===== limite de 3 convidados com edição; convidados não registam horas
+-- ===== sem limite de convidados com edição (18/12/2026); convidados não registam horas
 select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
 insert into projeto_membros(empresa_id,ref,email,papel) values
  (:'empresa','ob2','e1@fora.pt','engenheiro'),(:'empresa','ob2','e2@fora.pt','arquiteto'),(:'empresa','ob2','e3@fora.pt','fiscalizacao'),
  (:'empresa','ob2','e4@fora.pt','engenheiro'),(:'empresa','ob2','c1@fora.pt','cliente');
-select 'ob2: 3 editam, o 4.º só lê, o dono de obra não conta' t,string_agg(email||':'||case when public.convidado_edita(papel,escrever) then 'edita' else 'lê' end,',' order by email) from projeto_membros where ref='ob2' and not interno;
-select 'dar edição ao 4.º: fica à espera do administrador (pendente, continua a ler)' t;
+select 'ob2: os 4 editam (sem limite)' t,string_agg(email||':'||case when public.convidado_edita(papel,escrever) then 'edita' else 'lê' end,',' order by email) from projeto_membros where ref='ob2' and not interno;
+select 'mudar a edição do 4.º: fica logo, sem pendente' t;
 update projeto_membros set escrever=array['desenhos'] where ref='ob2' and email='e4@fora.pt';
-select 'e4 pendente' t,aprovacao,escrever,escrever_pedido from projeto_membros where ref='ob2' and email='e4@fora.pt';
+select 'e4 sem pendente' t,aprovacao,escrever,escrever_pedido from projeto_membros where ref='ob2' and email='e4@fora.pt';
 update projeto_membros set escrever='{}' where ref='ob2' and email='e1@fora.pt';
 update projeto_membros set escrever=null where ref='ob2' and email='e4@fora.pt';
-select 'depois de tirar a edição ao 1.º, o 4.º pode editar' t,string_agg(email||':'||case when public.convidado_edita(papel,escrever) then 'edita' else 'lê' end,',' order by email) from projeto_membros where ref='ob2' and not interno and papel<>'cliente';
+select 'depois de tirar a edição ao 1.º, os outros continuam a editar' t,string_agg(email||':'||case when public.convidado_edita(papel,escrever) then 'edita' else 'lê' end,',' order by email) from projeto_membros where ref='ob2' and not interno and papel<>'cliente';
 reset role; insert into auth.users values ('a1000000-0000-0000-0000-000000000011','e1@fora.pt') on conflict do nothing; set role authenticated;
 select pg_temp.como('a1000000-0000-0000-0000-000000000011','e1@fora.pt');
 select public.aceitar_convites() + public.responder_convite_projeto(null, true) as aceites_e1;
