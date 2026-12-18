@@ -5,7 +5,7 @@ import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
 import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
-import { abrirItemObra, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
+import { abrirGrupoObra, abrirItemObra, grupoDoItem, grupoObraAberto, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
 
@@ -32,7 +32,7 @@ export function obrasRail(X: any) {
   if (X.perfil === "encarregado") return obrasEnc(X);
   if (!X.can("obras") && !X.can("pres")) return [];
   const uso = usoObras();
-  return X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida"].includes(o.estado) && o.estado !== "proposta")
+  return X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida", "contacto"].includes(o.estado) && o.estado !== "proposta")
     .sort((a: any, b: any) => (uso[b.id] || 0) - (uso[a.id] || 0) || String(a.codigo).localeCompare(String(b.codigo)));
 }
 
@@ -199,19 +199,26 @@ function colunaDe(X: any) {
     try { pct = Math.max(0, Math.min(100, Math.round(X.obraCalc(ob).avanco || 0))); } catch (e) { pct = 0; }
     const naFicha = r.startsWith("obra-");
     const tab = tabObra(X, ob);
+    const rr = r === "fichas" ? "desenhos" : r;
+    const atualG = grupoDoItem(X, ob, naFicha ? tab : rr);
     return (
       <div className="col2-in col2-obra">
         <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao).slice(0, 5) : ""}</span></div>
         {X.can("obras") ? <button type="button" data-t="dados" className={cx("col2-i", naFicha && tab === "dados" && "on")} aria-current={naFicha && tab === "dados" ? "page" : undefined} onClick={() => abrirItemObra(X, ob, { k: "dados", tipo: "tab" })}>Resumo</button> : null}
-        {menuObra(X, ob).map(([g, its]) => (
-          <div key={g} className="col2-g" role="group" aria-label={g}>
-            <div className="col2-gt">{g}</div>
-            {its.map((i) => {
-              const on = i.tipo === "tab" ? naFicha && tab === i.k : r === i.k;
-              return <button key={i.k} type="button" data-t={i.k} className={cx("col2-i", on && "on")} aria-current={on ? "page" : undefined} onClick={() => abrirItemObra(X, ob, i)}>{i.nome}</button>;
-            })}
-          </div>
-        ))}
+        {menuObra(X, ob).map(([g, its]) => {
+          const aberto = (grupoObraAberto(ob) || atualG) === g;
+          return (
+            <div key={g} className="col2-g">
+              <button type="button" data-g={g} className={cx("col2-i col2-gt", aberto && "ab", atualG === g && "tem")} aria-expanded={aberto} onClick={() => { abrirGrupoObra(ob, g); X.render(); }}>
+                <span>{g}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              </button>
+              {aberto ? its.map((i) => {
+                const on = i.tipo === "tab" ? naFicha && tab === i.k : rr === i.k;
+                return <button key={i.k} type="button" data-t={i.k} className={cx("col2-i col2-sub", on && "on")} aria-current={on ? "page" : undefined} onClick={() => abrirItemObra(X, ob, i)}>{i.nome}</button>;
+              }) : null}
+            </div>
+          );
+        })}
         <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Todas as obras</a>
       </div>
     );

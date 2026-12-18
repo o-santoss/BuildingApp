@@ -1,4 +1,5 @@
 import { escreverLivro, niveisObra, paraMim, perguntas, quemDecide, useLivro } from "./livro";
+import { PropostaDono, propostaPorResponder } from "./ObraFases";
 import { CartaoPergunta } from "./DesenhosObra";
 import { useEffect, useRef, useState } from "react";
 import { ProximasReunioes } from "./Agenda";
@@ -163,7 +164,7 @@ function PerguntasDono({ X, ob, lang }: { X: any; ob: any; lang: string }) {
 }
 function Aprovacoes({ X, ob, lang, T, openItem }: Ctx & { openItem: (t: string, id: string) => void }) {
   const ps = X.pendCli(ob);
-  const extra = <><PerguntasDono X={X} ob={ob} lang={lang} /><FichasDono X={X} ob={ob} lang={lang} /></>;
+  const extra = <><PropostaDono X={X} ob={ob} lang={lang} /><PerguntasDono X={X} ob={ob} lang={lang} /><FichasDono X={X} ob={ob} lang={lang} /></>;
   if (!ps.length) return <><h2 className="ptit">{T("aprov")}</h2>{extra}<Card title={T("aprov")}><div className="cb muted">{T("semAprov")}</div></Card></>;
   return (
     <>
@@ -520,7 +521,7 @@ export default function Portal() {
   );
   if (!ob) return <div className="wrap pwrap" lang={lang}>{top}<div className="empty"><h3>{cli.nome}</h3><p>{T("semObra")}</p></div></div>;
 
-  const cnt: Partial<Record<Sec, number>> = { aprov: X.pendCli(ob).length, msgs: X.naoLidasCli(ob) };
+  const cnt: Partial<Record<Sec, number>> = { aprov: X.pendCli(ob).length + (propostaPorResponder(X, ob) ? 1 : 0), msgs: X.naoLidasCli(ob) };
   const ctx: Ctx = { X, ob, cli, lang, T, go };
   // Barra de baixo (telemóvel, esboços de 15/12/2026): A minha obra · Fotos · Pagamentos · Decisões · Mais.
   // As mensagens ficam no balão do canto superior; o resto abre numa coluna de quadrados por cima do Mais.

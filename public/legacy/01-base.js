@@ -19,7 +19,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=v=>v===''||v==null;
 
 /* ---------- dados ---------- */
-const COLS=['config','clientes','fornecedores','subempreiteiros','trabalhadores','equipas','recursos','artigostipo','obras','orcamentos','autos','custos','tma','planos','presencas','parcelas','comissoes','projetos','fases','partes','colaboradores','despesas','docs','fotos','desenhos','atas','etapas','prazos','documentos','pedidos','propostas','escolhas','mensagens','diario','tarefas','taxas','vistos','aprovacoes','historico','equipamentos','equipcustos','equiphoras','reunioes','ocorrencias','materiais','fichas'];
+const COLS=['config','clientes','fornecedores','subempreiteiros','trabalhadores','equipas','recursos','artigostipo','obras','orcamentos','autos','custos','tma','planos','presencas','parcelas','comissoes','projetos','fases','partes','colaboradores','despesas','docs','fotos','desenhos','atas','etapas','prazos','documentos','pedidos','propostas','escolhas','mensagens','diario','tarefas','taxas','vistos','aprovacoes','historico','equipamentos','equipcustos','equiphoras','reunioes','ocorrencias','materiais','fichas','cotacoes'];
 const S={};COLS.forEach(c=>S[c]={});
 const ui={q:{},inativos:{},tab:{},estado:'todas',precosTab:'recursos',orcSel:{},portalCliente:'',nat:'',presTab:'dia',presData:'',presObra:'',semana:'',mapa:null,mapaObra:'',mapaEq:'',fatF:'abertas',fatObra:'',histObra:'',portalLang:'',avisoDias:0};
 let db=null,dl=null,assetsCap=null,mode='loading',syncErr='',slow=false,role='prop',route='painel',rt=null,chain=Promise.resolve();
@@ -90,7 +90,7 @@ const canPapel=(a,l)=>{const m=typeof membroNoProjetoAberto==='function'?membroN
   if(c&&lista){const v=lista(m,typeof permEmp!=='undefined'?permEmp:{},false),e=lista(m,typeof permEmp!=='undefined'?permEmp:{},true);const n=e.includes(c)?(full[a]||2):v.includes(c)?1:0;return n>=l}
   return((PERM[PAPEL_ROLE[p]]||{})[a]||0)>=l};
 const can=(a,l=1)=>{const n=areaEmp(a);if(n&&n>=Math.min(l,2))return true;const cp=canPapel(a,l);return cp!==null?cp:canBase(a,l)||(AREAS_PROJETO.includes(a)&&!(perfil==='encarregado'&&AREAS_VALORES.includes(a))&&(full[a]||0)>=l&&typeof donoDoProjetoAberto==='function'&&donoDoProjetoAberto())};
-const ESTADOS={proposta:'Proposta',adjudicada:'Adjudicada','em-curso':'Em curso',suspensa:'Suspensa',concluida:'Concluída',garantia:'Em garantia',encerrada:'Encerrada',cancelada:'Cancelada'};
+const ESTADOS={contacto:'Contacto',proposta:'Proposta',adjudicada:'Adjudicada','em-curso':'Em curso',suspensa:'Suspensa',concluida:'Concluída',garantia:'Em garantia',encerrada:'Encerrada',cancelada:'Cancelada'};
 const ECLS={'em-curso':'ok',adjudicada:'acc',suspensa:'warn',cancelada:'bad'};
 const ATIVAS=['adjudicada','em-curso','suspensa'];
 const AUTO_ST={rascunho:'Rascunho',enviado:'Enviado ao dono de obra',aprovado:'Aprovado',devolvido:'Devolvido',faturado:'Enviado para faturação'};

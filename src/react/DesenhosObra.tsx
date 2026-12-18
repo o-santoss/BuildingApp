@@ -225,6 +225,7 @@ export function Perguntas() {
   return (
     <div className="wrap mv est">
       {secaoDe(X) && (secaoDe(X) as any).q.includes("perguntas") ? null : <h1 className="sm-tit">Perguntas</h1>}
+      <p className="muted" style={{ fontSize: 12.5, margin: "0 0 8px" }}>As perguntas e respostas ficam guardadas aqui, mas não substituem o livro de obra que a lei exige.</p>
       <div className="est-cab">
         <div className="seg" role="tablist" aria-label="Que perguntas">
           <button type="button" role="tab" aria-selected={ver === "minhas"} className={cx(ver === "minhas" && "on")} onClick={() => setVer("minhas")}>As minhas</button>

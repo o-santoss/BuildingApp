@@ -92,7 +92,7 @@ export default function Custos({ X, ob }: { X: any; ob: any }) {
                     return (
                       <tr key={x.id} className={cx(ed && !ehEquip(x) && "click")} data-custo={x.id} {...abrir}>
                         <td>{X.fdate(x.data)}</td>
-                        <td>{x.desc}{x.assumido ? <> <Pill t="Assumido" cls="warn" /></> : null}{X.isDoc(x) ? <div className="muted" style={{ fontSize: 11 }}>{(x.tipoDoc || "Documento") + " " + (x.numDoc || "")}</div> : null}</td>
+                        <td>{x.desc}{x.assumido ? <> <Pill t="Assumido" cls="warn" /></> : null}{x.autoliq ? <> <Pill t="IVA em autoliquidação" /></> : null}{X.isDoc(x) ? <div className="muted" style={{ fontSize: 11 }}>{(x.tipoDoc || "Documento") + " " + (x.numDoc || "")}</div> : null}</td>
                         <td>{x.entidade || "—"}</td>
                         <td className="mono">{(am[x.artigoId] || {}).codigo || "—"}</td>
                         <td className="r">{X.eur(x.valor)}</td>

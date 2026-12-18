@@ -19,7 +19,7 @@ const ACT={
   askConfirm('Aprovar a versão '+s.versao+' por '+eur(T.venda)+' sem IVA? O valor adjudicado da obra passa a ser este e a versão fica fechada.','Aprovar versão',()=>{const ob=S.obras[s.obraId],old=S.orcamentos[ob.orcAprovadoId];
    if(old&&old.id!==s.id)put('orcamentos',old.id,Object.assign({},old,{estado:'substituido'}));
    put('orcamentos',s.id,Object.assign({},s,{estado:'aprovado',aprovadoEm:today()}));
-   put('obras',ob.id,Object.assign({},ob,{orcAprovadoId:s.id,valorAdjudicado:round2(T.venda),estado:ob.estado==='proposta'?'adjudicada':ob.estado}))})},
+   put('obras',ob.id,Object.assign({},ob,{orcAprovadoId:s.id,valorAdjudicado:round2(T.venda),estado:['proposta','contacto'].includes(ob.estado)?'adjudicada':ob.estado}))})},
  orcParams(d){const s=S.orcamentos[d.o];openForm({title:'Parâmetros do orçamento',values:s,fields:[{k:'encargos',l:'Encargos de estrutura (%)',t:'number'},{k:'margem',l:'Margem (%)',t:'number'},{k:'iva',l:'IVA (%)',t:'number'}],onSave:v=>{put('orcamentos',s.id,Object.assign({},s,v));if(tutOn()){tut.f.par=1;tutSave()}}})},
  addCap(d){openForm({title:'Novo capítulo',fields:[{k:'nome',l:'Nome do capítulo',req:1,full:1}],onSave:v=>{const o=clone(S.orcamentos[d.o]);o.capitulos.push({id:uid(),nome:v.nome,artigos:[]});put('orcamentos',o.id,o)}})},
  renCap(d){const c=S.orcamentos[d.o].capitulos.find(x=>x.id===d.cap);openForm({title:'Renomear capítulo',values:c,fields:[{k:'nome',l:'Nome do capítulo',req:1,full:1}],onSave:v=>{const o=clone(S.orcamentos[d.o]);o.capitulos.find(x=>x.id===d.cap).nome=v.nome;put('orcamentos',o.id,o)}})},
@@ -124,7 +124,7 @@ const ACT={
  xlsObra(d){const ob=S.obras[d.id];let b;try{b=xlsxBytes(obraSheets(ob))}catch(e){toast('Não foi possível gerar o Excel.');return}saveFile(fnSafe('Obra-'+ob.codigo+'-'+today())+'.xlsx',new Blob([b],{type:XMIME}))},
  pdfObra(d){const ob=S.obras[d.id];let b;try{b=obraPdfBlob(ob)}catch(e){toast('Não foi possível gerar o PDF.');return}saveFile(fnSafe('Situacao-'+ob.codigo+'-'+today())+'.pdf',b)},
  zipObra(d){zipObra(S.obras[d.id]).catch(()=>toast('Não foi possível preparar o ZIP.'))},
- newProj(){projForm(null)},editProj(d){projForm(d.id)},pTabSel(d){ui.ptab=ui.ptab||{};ui.ptab[d.id]=d.t;render()},
+ newProj(){projForm(null)},newProjObra(d){const o=S.obras[d.ob]||{};projForm(null,{obraId:d.ob,nome:o.designacao||'',clienteId:o.clienteId||''})},editProj(d){projForm(d.id)},pTabSel(d){ui.ptab=ui.ptab||{};ui.ptab[d.id]=d.t;render()},
  projObra(d){const p=S.projetos[d.id],obs=[['','— Sem obra —']].concat(list('obras').filter(o=>!o.arquivada||o.id===p.obraId).map(o=>[o.id,o.codigo+' · '+o.designacao]));openForm({title:'Obra ligada ao projeto',values:{obraId:p.obraId||''},fields:[{k:'obraId',l:'Obra',t:'select',o:obs}],onSave:v=>put('projetos',p.id,Object.assign({},p,{obraId:v.obraId}))})},
  projCriaObra(d){obraDoProjeto(d.id)},
  newFase(d){faseForm(d.p)},editFase(d){const f=S.fases[d.id];faseForm(f.projetoId,f.id)},

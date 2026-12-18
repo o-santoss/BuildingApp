@@ -15,6 +15,7 @@ import Custos from "./Custos";
 import Tesouraria from "./Tesouraria";
 import AreaCliente from "./AreaCliente";
 import { EquipObra } from "./Equipamentos";
+import { Compras, Contacto, Cronograma, Garantia, ProjetoLic, PropostaEstado, Subempreitadas } from "./ObraFases";
 
 // Ficha da obra: cabeçalho, indicadores e as partes da obra (o menu é o da obra, em Construtor.tsx: MENU_OBRA).
 const NOME_TAB: Record<string, string> = { dados: "Resumo" };
@@ -171,7 +172,10 @@ export default function ObraFicha() {
         ))}
       </div>
       <h2 className="of-sec">{NOME_TAB[tab] || ""}</h2>
-      {tab === "dados" ? <Dados X={X} ob={ob} /> : tab === "mensagens" ? <Mensagens X={X} ob={ob} /> : tab === "orcamento" ? <Orcamento X={X} ob={ob} /> : tab === "autos" ? <Autos X={X} ob={ob} /> : tab === "pagamentos" ? <Pagamentos X={X} ob={ob} /> : tab === "tma" ? <TrabalhosMais X={X} ob={ob} /> : tab === "custos" ? <Custos X={X} ob={ob} /> : tab === "tesouraria" ? <Tesouraria X={X} ob={ob} /> : tab === "cliente" ? <AreaCliente X={X} ob={ob} /> : tab === "pessoas" ? <Pessoas refId={ob.id} /> : tab === "equipamento" ? <EquipObra X={X} ob={ob} /> : <LegacyHtml html={X[LEGACY_TAB[tab]](ob, c)} />}
+      {tab === "dados" || tab === "orcamento" ? <PropostaEstado X={X} ob={ob} /> : null}
+      {tab === "dados" ? <Dados X={X} ob={ob} /> : tab === "mensagens" ? <Mensagens X={X} ob={ob} />
+        : tab === "contacto" ? <Contacto X={X} ob={ob} /> : tab === "projeto" ? <ProjetoLic X={X} ob={ob} /> : tab === "cronograma" ? <Cronograma X={X} ob={ob} />
+        : tab === "compras" ? <Compras X={X} ob={ob} /> : tab === "subempreitadas" ? <Subempreitadas X={X} ob={ob} /> : tab === "garantia" ? <Garantia X={X} ob={ob} /> : tab === "orcamento" ? <Orcamento X={X} ob={ob} /> : tab === "autos" ? <Autos X={X} ob={ob} /> : tab === "pagamentos" ? <Pagamentos X={X} ob={ob} /> : tab === "tma" ? <TrabalhosMais X={X} ob={ob} /> : tab === "custos" ? <Custos X={X} ob={ob} /> : tab === "tesouraria" ? <Tesouraria X={X} ob={ob} /> : tab === "cliente" ? <AreaCliente X={X} ob={ob} /> : tab === "pessoas" ? <Pessoas refId={ob.id} /> : tab === "equipamento" ? <EquipObra X={X} ob={ob} /> : <LegacyHtml html={X[LEGACY_TAB[tab]](ob, c)} />}
     </div>
   );
 }

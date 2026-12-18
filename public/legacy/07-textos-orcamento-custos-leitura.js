@@ -6,7 +6,7 @@ const L10={pt:{pedido:'Pedido de pagamento',cliente:'Cliente',obra:'Obra',data:'
   portal:'Client portal',suasObras:'Your projects',autosAprovar:'Progress claims to approve',tmaProp:'Proposed additional works',plano:'Payment schedule',conclusao:'Expected completion',cert:'certified',verMed:'View measurement',aprovar:'Approve',devolver:'Return',rejeitar:'Reject',semObras:'No projects in progress.',semAutos:'No progress claims to approve.',semTma:'No additional works to decide on.',periodo:'Period',valor:'Amount',estado:'Status',paga:'Paid',faturada:'Invoiced',prevista:'Scheduled',atrasada:'Overdue',a:'to',demo:'Demo view: this is what the client sees when opening the link they receive by email.'}};
 const tl=(lang,k)=>(L10[lang]||L10.pt)[k]||L10.pt[k]||k;
 const txL=(o,k,lang)=>o?((lang==='en'&&o[k+'En'])?o[k+'En']:(o[k]||'')):'';
-const ESTADOS_EN={proposta:'Proposal',adjudicada:'Awarded','em-curso':'In progress',suspensa:'Suspended',concluida:'Completed',garantia:'Under warranty',encerrada:'Closed',cancelada:'Cancelled'};
+const ESTADOS_EN={contacto:'Enquiry',proposta:'Proposal',adjudicada:'Awarded','em-curso':'In progress',suspensa:'Suspended',concluida:'Completed',garantia:'Under warranty',encerrada:'Closed',cancelada:'Cancelled'};
 const MARCAS={aprovar:['Valor por aprovar','warn'],extra:['Extra','acc']};
 const marcaPill=a=>a.marca&&MARCAS[a.marca]?' '+pill(MARCAS[a.marca][0],MARCAS[a.marca][1]):'';
 const hidFile='style="position:absolute;opacity:0;width:1px;height:1px"';
@@ -59,6 +59,7 @@ function tabCustos(ob,c){c=c||obraCalc(ob);const orc=obraOrc(ob),cs=list('custos
 function custoForm(obId,id,doc,preset,info){const C=cfg(),c=id?S.custos[id]:Object.assign({id:uid(),obraId:obId||'',data:today()},doc?{tipoDoc:'Fatura',ivaPct:C.iva}:{},preset||{});
   const novoForn=!id&&preset&&!preset.fornRef&&preset.entidade;
   const fields=[{t:'head',l:'Custo'},{k:'obraId',l:'Obra',t:'select',o:obraOpts(),ch:'custoObra'},{k:'artigoId',l:'Artigo do orçamento',t:'select',o:artOpts(c.obraId),ch:'custoArt'},{k:'desc',l:'Descrição',req:1,full:1,ph:'ex.: Tijolo e argamassas'},{k:'data',l:'Data do documento',t:'date',req:1},{k:'valor',l:'Valor sem IVA (€)',t:'number',req:1,hint:'É este valor que conta como custo da obra. Numa nota de crédito, use o sinal menos.'},{k:'ivaPct',l:'IVA (%)',t:'number',hint:'Conta só para a tesouraria. Vazio se não houver IVA.'},
+    {k:'autoliq',l:'IVA em autoliquidação: a fatura vem sem IVA e é a empresa que o liquida (serviços de construção entre empresas). Confirme com o contabilista.',t:'check',off:1},
     {k:'assumido',l:'Custo assumido pela empresa: não é cobrado ao cliente (por exemplo, um erro de quantidade)',t:'check',off:1},
     {t:'head',l:'Documento do fornecedor'},{k:'tipoDoc',l:'Tipo de documento',t:'select',o:[['','— Sem documento —']].concat(TIPOS_DOC)},{k:'numDoc',l:'N.º do documento',ph:'ex.: FT A/2026/1841'},{k:'fornRef',l:'Fornecedor ou subempreiteiro',t:'select',o:fornOpts(),ch:'custoForn'},{k:'entidade',l:'Entidade',hint:'Preenchida com o fornecedor escolhido. Noutros casos, escreva o nome.'},{k:'nif',l:'NIF do emitente'}]
     .concat(novoForn?[{k:'criarForn',l:'Criar o fornecedor "'+preset.entidade+'" nos cadastros',t:'check'}]:[],

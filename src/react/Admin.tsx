@@ -133,6 +133,18 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
         </section>
       )) : <div className="card"><div className="cb muted">Não há convites à espera.</div></div>}
 
+      {!(X.cfg() || {}).regime && X.can("defs", 2) ? (
+        <section className="card ad-regime" aria-label="Regime fiscal">
+          <div className="ch"><h3>Qual é o regime fiscal da empresa?</h3></div>
+          <div className="cb">
+            <p className="muted" style={{ margin: "0 0 10px" }}>Serve para as estimativas de «Contas com o Estado». Pode mudar depois, em Gestão › Estado › Regime e taxas. Em caso de dúvida, pergunte ao contabilista.</p>
+            <div className="hc-bts">
+              <button type="button" className="btn" onClick={() => { X.put("config", "empresa", { ...((X.S.config || {}).empresa || {}), regime: "sociedade" }); X.toast("Regime guardado: sociedade (IRC)."); X.render(); }}>Sociedade (IRC)</button>
+              <button type="button" className="btn" onClick={() => { X.put("config", "empresa", { ...((X.S.config || {}).empresa || {}), regime: "independente" }); X.toast("Regime guardado: trabalhador independente (IRS)."); X.render(); }}>Trabalhador independente (IRS)</button>
+            </div>
+          </div>
+        </section>
+      ) : null}
       <ProximasReunioes X={X} />
       {/* O antigo «Painel» (18/12/2026): os números das obras passam a ser um bloco do Hoje. */}
       <NumerosObras X={X} />

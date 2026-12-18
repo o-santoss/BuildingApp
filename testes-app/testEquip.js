@@ -39,7 +39,7 @@ const {chromium}=require('playwright');
  await p.click('#eqform button[type=submit]');await W(400);
  // obra: máquinas e ferramentas por trabalhador
  const custo0=await p.evaluate(()=>LPJ.obraCalc(LPJ.S.obras.ob1).custoReal);
- await p.goto(U+'#obra-ob1');await W(800);await p.click('#col2 [data-t="equipamento"]');await W(500);
+ await p.goto(U+'#obra-ob1');await W(800);await p.click('#col2 [data-g="Execução"]');await p.click('#col2 [data-t="equipamento"]');await W(500);
  const t=await p.locator('.eq-obra').textContent();
  ok(/Retroescavadora JCB 3CX/.test(t)&&/Mini-giratória Kubota/.test(t)&&/21,5 h registadas/.test(t)&&/305,95 €/.test(t),'obra mostra as máquinas, 21,5 h e 305,95 € em custos');
  ok(/Martelo demolidor/.test(t)&&/Rebarbadora/.test(t)&&/Nível laser/.test(t),'obra mostra as ferramentas de cada trabalhador');

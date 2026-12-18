@@ -26,7 +26,7 @@ const P10={pt:{inicio:'Início',aprov:'Aprovações',msgs:'Mensagens',fotos:'Fot
   demo:'',escolhaFeita:'Choice recorded. Thank you.',msgEnviada:'Message sent to the team.',info:'What would you like to know?',opcao:'Option',dif:'Price difference',escolherOp:'Choose this option',semObra:'You have no projects in progress yet.'}};
 const PASTAS=['Contrato','Licença e alvará','Seguros','Garantias','Manual da casa','Outros'],PASTAS_EN={'Contrato':'Contract','Licença e alvará':'Permits and licence','Seguros':'Insurance','Garantias':'Warranties','Manual da casa':'Home manual','Outros':'Other'};
 // fases do projeto (15/12/2026): as chaves antigas (lic, exe, telas) mantêm-se para os desenhos já guardados
-const DES_FASES=[['pip','PIP · Informação prévia'],['ep','EP · Estudo prévio'],['ap','AP · Anteprojeto'],['lic','PL · Licenciamento'],['exe','PE · Execução'],['at','AT · Assistência técnica'],['telas','TF · Telas finais']];
+const DES_FASES=[['pb','PB · Programa base'],['pip','PIP · Informação prévia'],['ep','EP · Estudo prévio'],['ap','AP · Anteprojeto'],['lic','PL · Licenciamento'],['exe','PE · Execução'],['at','AT · Assistência técnica'],['telas','TF · Telas finais']];
 const ETP_ST={'por-fazer':['Por fazer',''],'em-curso':['Em curso','acc'],feita:['Feita','ok']};
 const PED_ST={preparacao:['Em preparação',''],decidir:['Para decidir','warn'],aprovado:['Aprovado','ok'],rejeitado:['Rejeitado','bad']};
 const PRP_ST={preparacao:['Em preparação',''],decidir:['Para decidir','warn'],aprovado:['Aprovado','ok'],'nao-escolhido':['Não escolhido',''],rejeitado:['Rejeitado','bad']};

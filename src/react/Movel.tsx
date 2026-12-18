@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cx, L, useLegacy } from "./bridge";
 import { useFiltroObra, setFiltroObra } from "./filtro";
-import { abrirItemObra, iconeItemObra, menuObra, dataCurta, nomeCurtoObra, obrasFiltro } from "./Construtor";
+import { abrirGrupoObra, abrirItemObra, grupoObraAberto, ICONE_GRUPO, iconeItemObra, menuObra, dataCurta, nomeCurtoObra, obrasFiltro } from "./Construtor";
 import { conflitosPessoas } from "./EquipasEcra";
 import { Peca } from "./AreaCliente";
 import Tesouraria from "./Tesouraria";
@@ -39,6 +39,7 @@ export function ObraMovel({ X, ob, completa }: { X: any; ob: any; completa: () =
   const fin = X.can("custos");
   const obras = obrasFiltro(X);
   const [trocar, setTrocar] = useState(false);
+  const [grupo, setGrupo] = useState<string>(grupoObraAberto(ob));
   return (
     <div className="wrap mv">
       <h1>{nomeCurtoObra(ob)}</h1>
@@ -55,16 +56,23 @@ export function ObraMovel({ X, ob, completa }: { X: any; ob: any; completa: () =
         <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avanço da obra"><i style={{ width: pct + "%" }} /></div>
         <div className="muted">{pct}% feito{ob.conclusao ? " · fim previsto a " + dm(ob.conclusao) : ""}{c.atrasada ? " · atrasada " + c.diasAtraso + " dia(s)" : ""}</div>
       </div>
-      {menuObra(X, ob).map(([g, its]) => (
+      <div className="ob-botoes ob-grupos">
+        {menuObra(X, ob).map(([g]) => (
+          <button key={g} type="button" data-g={g} className={cx("sm-q", grupo === g && "on")} aria-expanded={grupo === g} onClick={() => { const n = grupo === g ? "" : g; abrirGrupoObra(ob, n); setGrupo(n); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconeItemObra(X, ICONE_GRUPO[g] ? ICONE_GRUPO[g].slice(3) : "dados") }} />
+            <span>{g}</span>
+          </button>
+        ))}
+      </div>
+      {menuObra(X, ob).filter(([g]) => g === grupo).map(([g, its]) => (
         <section key={g} className="mv-grupo" aria-label={g}>
           <h2 className="mv-h2">{g}</h2>
-          <div className="ob-botoes">
+          <div className="mv-card card">
             {its.map((i) => (
-              <button key={i.k} type="button" className="sm-q" data-t={i.k} onClick={() => {
+              <button key={i.k} type="button" className="mv-linha" data-t={i.k} onClick={() => {
                 if (i.tipo === "tab") { setFiltroObra(ob.id, false); X.ui.tab[ob.id] = i.k; completa(); } else abrirItemObra(X, ob, i);
               }}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconeItemObra(X, i.k) }} />
-                <span>{i.nome}</span>
+                <span className="mv-l1"><strong>{i.nome}</strong></span><span className="mv-lado">›</span>
               </button>
             ))}
           </div>

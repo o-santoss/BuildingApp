@@ -20,7 +20,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
    R('tarefas',{id:'t1',obraId:'ob1',titulo:'Rever caixilharia',estado:'por-fazer',estimativaH:8,gastasH:5,area:'arquiteto'},'ob1');
    R('custos',{id:'cu1',obraId:'ob1',descricao:'Cimento',valor:900},'ob1');
    localStorage.setItem('mockdb',JSON.stringify(d))});
- await p.reload();await W(1200);await p.goto(U+'#obra-ob1');await W(900);await p.click('#col2 [data-t="pessoas"]');await W(700);
+ await p.reload();await W(1200);await p.goto(U+'#obra-ob1');await W(900);await p.click('#col2 [data-g="Cliente e equipa"]');await p.click('#col2 [data-t="pessoas"]');await W(700);
  const card=p.locator('.pessoas');
  const conv=async(em,pap,n)=>{await card.locator('input[type=email]').fill(em);if(n)await card.locator('input:not([type])').first().fill(n);await card.locator('select').last().selectOption(pap);await card.getByRole('button',{name:'Convidar'}).click();await W(600)};
  await conv('ana@atelie.pt','arquiteto','Ana Arquiteta');await conv('mary@mail.pt','cliente','Mary Smith');
