@@ -1193,3 +1193,14 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
 .adm-sec[hidden]{display:none!important}
 .adm-sec{display:flex;flex-direction:column;gap:18px}
 .adm-sec:empty{display:none}
+/* Lista de obras: o código da obra não se parte; no telemóvel, um só menu de estado em vez dos 10 filtros (18/12/2026) */
+.ob-cod{white-space:nowrap}
+.obras-estado{display:none}
+@media (max-width:820px){
+  .obras-chips{display:none}
+  .obras-estado{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--texto2)}
+  .obras-estado select{flex:1;min-height:44px;font-size:15px;font-weight:500;color:var(--texto)}
+  table.cards td .ob-label{text-align:right}
+}
+/* O aviso de proteção de dados espera enquanto há uma janela aberta ou o tutorial está a correr, para não tapar os botões */
+body:has(.ov) #rgpd,body.tut-on #rgpd{display:none}

@@ -19,11 +19,18 @@ export default function ObrasLista() {
   return (
     <div className="wrap">
       <Head eyebrow={contaObras(rows.length, all.filter((o: any) => !o.arquivada).length, f)} title="Obras">{nova}</Head>
-      <div className="chips" role="group" aria-label="Filtrar por estado">
+      <div className="chips obras-chips" role="group" aria-label="Filtrar por estado">
         {chips.map(([k, l]) => (
           <button key={k} type="button" className={cx("chip", f === k && "on")} aria-pressed={f === k} onClick={() => X.setUi({ estado: k })}>{l}</button>
         ))}
       </div>
+      {/* No telemóvel, os 10 filtros ocupavam 4 linhas: aí mostra-se um só menu. */}
+      <label className="obras-estado">
+        <span>Estado</span>
+        <select value={f} onChange={(e) => X.setUi({ estado: e.target.value })}>
+          {chips.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </label>
       {!all.length ? (
         <div className="card">
           <Empty t="Sem obras" p="Crie a primeira obra: código, dono de obra, prazos e retenção. Depois faz o orçamento dentro da ficha.">

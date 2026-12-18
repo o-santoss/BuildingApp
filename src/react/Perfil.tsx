@@ -30,6 +30,7 @@ export default function Perfil() {
   const [nome, setNome] = useState<string>(meta.nome || (X && X.membro && X.membro.nome) || (X ? nomePessoa(X) : ""));
   const [tel, setTel] = useState<string>(meta.telefone || "");
   const [email, setEmail] = useState<string>("");
+  const [p0, setP0] = useState("");
   const [p1, setP1] = useState("");
   const [p2, setP2] = useState("");
   const [ver, setVer] = useState(false);
@@ -72,16 +73,24 @@ export default function Perfil() {
     setEmail("");
     setMEmail({ ok: true, txt: "Enviámos um email de confirmação para " + v + ". O email só muda depois de abrir esse link. Até lá, continue a entrar com o email atual." });
   };
+  // Mudar a palavra-passe (18/12/2026): pede primeiro a atual, para ninguém a mudar num computador deixado com a sessão aberta.
   const mudarPass = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!p0) { setMPass({ ok: false, txt: "Escreva a sua palavra-passe atual." }); return; }
     if (p1.length < 8) { setMPass({ ok: false, txt: "A palavra-passe tem de ter pelo menos 8 caracteres." }); return; }
     if (p1 !== p2) { setMPass({ ok: false, txt: "As duas palavras-passe não são iguais." }); return; }
     if (!cloud) { setMPass({ ok: false, txt: semConta }); return; }
     setAGuardar("pass"); setMPass(null);
+    const c = await X.sb.auth.signInWithPassword({ email: eu.email, password: p0 });
+    if (c.error) {
+      setAGuardar("");
+      setMPass({ ok: false, txt: /invalid|credentials/i.test(c.error.message) ? "A palavra-passe atual não está certa." : traduzir(c.error.message) });
+      return;
+    }
     const r = await X.sb.auth.updateUser({ password: p1 });
     setAGuardar("");
     if (r.error) { setMPass({ ok: false, txt: traduzir(r.error.message) }); return; }
-    setP1(""); setP2("");
+    setP0(""); setP1(""); setP2("");
     setMPass({ ok: true, txt: "Palavra-passe mudada. Da próxima vez, entre com a nova." });
   };
 
@@ -128,11 +137,13 @@ export default function Perfil() {
         <div className="ch"><h3>Palavra-passe</h3></div>
         <div className="cb">
           <div className="grid2">
+            <div className="fld"><label htmlFor="pf-p0">Palavra-passe atual</label><input id="pf-p0" type={ver ? "text" : "password"} autoComplete="current-password" value={p0} onChange={(e) => setP0(e.target.value)} aria-describedby="pf-p0-ajuda" /><small id="pf-p0-ajuda">Não sabe? Saia da conta e use «Esqueci-me da palavra-passe».</small></div>
+            <div className="fld" aria-hidden="true" />
             <div className="fld"><label htmlFor="pf-p1">Palavra-passe nova</label><input id="pf-p1" type={ver ? "text" : "password"} autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} aria-describedby="pf-p-ajuda" /><small id="pf-p-ajuda">Pelo menos 8 caracteres.</small></div>
             <div className="fld"><label htmlFor="pf-p2">Repetir a palavra-passe</label><input id="pf-p2" type={ver ? "text" : "password"} autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} /></div>
           </div>
           <label className="perfil-ver"><input type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Mostrar as palavras-passe</label>
-          <button type="submit" className="btn primary" disabled={aGuardar === "pass" || !p1}>{aGuardar === "pass" ? "A guardar…" : "Mudar palavra-passe"}</button>
+          <button type="submit" className="btn primary" disabled={aGuardar === "pass" || !p0 || !p1}>{aGuardar === "pass" ? "A guardar…" : "Mudar palavra-passe"}</button>
           <Aviso m={mPass} />
         </div>
       </form>

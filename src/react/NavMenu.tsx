@@ -84,7 +84,14 @@ export function menuDe(X: any) {
   const CONV = ["resumo", "obras", "projetos", "licenciamento", "tarefas", "agenda", "desenhos", "aprovacoes", "mensagens", ...(X.perfil === "encarregado" ? ["hoje", "fotos", "diario"] : [])];
   // Áreas da empresa que o administrador deu a esta pessoa (17/12/2026): aparecem no grupo «Empresa».
   const EMP = ["faturacao", "faturas", "tesouraria", "resultados", "despesas", "estado", "precos", "clientes", "fornecedores", "subempreiteiros", "trabalhadores", "equipas"];
-  if (participante(X)) grupos = [["Os meus projetos", CONV.filter((h) => !(X.perfil === "encarregado" && h === "resumo") && pode(h))], ["Empresa", EMP.filter((h) => pode(h))], ["Conta", ["ajuda"]]];
+  // Equipa (18/12/2026): o planeamento semanal volta ao encarregado e ao gestor de projeto, as máquinas ao
+  // encarregado e os equipamentos ao gestor de projeto (só colegas da empresa, não convidados de fora).
+  const EQ = [
+    ...(["pm", "encarregado"].includes(X.perfil) ? ["planeamento"] : []),
+    ...(X.perfil === "encarregado" ? ["maquinas"] : []),
+    ...(X.perfil === "pm" && !convidado(X) ? ["equipamentos"] : []),
+  ];
+  if (participante(X)) grupos = [["Os meus projetos", CONV.filter((h) => pode(h))], ["Equipa", EQ.filter((h) => pode(h))], ["Empresa", EMP.filter((h) => pode(h))], ["Conta", ["ajuda"]]];
   else if (menu) grupos = menu.map(([g, hs]) => [g, hs.filter((h) => pode(h) && (EXTRA[h] || !X.navOn || X.navOn(h)))] as Grupo);
   else {
     // quem vê tudo (administrador): o menu antigo, com "Projeto" junto a "Operação" para ficarem 5 secções

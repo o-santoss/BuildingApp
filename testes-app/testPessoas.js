@@ -19,27 +19,27 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  const card=p.locator('.pessoas');ok(await card.count()===1,'a ficha da obra tem o separador Pessoas');
  const conv=async(em,pap)=>{await card.locator('input[type=email]').fill(em);await card.locator('select').last().selectOption(pap);await card.getByRole('button',{name:'Convidar'}).click();await W(600)};
  for(const [em,pap] of [['ana@atelie.pt','arquiteto'],['eng@calc.pt','engenheiro'],['fisc@fis.pt','fiscalizacao']])await conv(em,pap);
- ok(/Convidados com edição: 3 de 3/.test(await card.textContent()),'três convidados com edição');
+ ok(/Convidados com edição: 3/.test(await card.textContent()),'três convidados com edição');
  await conv('dono@mail.pt','cliente');
- ok(/Convidados com edição: 3 de 3/.test(await card.textContent()),'o dono de obra não conta para o limite');
+ ok(/Convidados com edição: 3/.test(await card.textContent()),'o dono de obra não conta como convidado com edição');
  await conv('quarto@x.pt','construtor');
- ok(/só com leitura/.test(await p.locator('#toast').textContent()),'o quarto convidado é avisado de que entra só com leitura');
+ ok(!/só com leitura/.test(await p.locator('#toast').textContent()),'sem limite: o quarto convidado não é avisado de que entra só com leitura');
  const linha=e=>card.locator(`tr[data-email="${e}"]`);
- ok(/Só lê/.test(await linha('quarto@x.pt').textContent()),'o quarto convidado fica "Só lê"');
+ ok(/Edita/.test(await linha('quarto@x.pt').textContent())&&/Convidados com edição: 4/.test(await card.textContent()),'sem limite: o quarto convidado também edita');
  ok(/Aprova e comenta/.test(await linha('dono@mail.pt').textContent()),'o dono de obra aprova e comenta');
- // tentar dar edição ao quarto
- await linha('quarto@x.pt').getByRole('button',{name:'O que vê'}).click();await W(400);
- await p.locator('.pp-modal input[aria-label="Escreve Tarefas"]').check();await W(200);
- ok(await p.locator('.pp-modal .pp-cheio').count()===1&&await p.locator('.pp-modal button:has-text("Guardar")').isDisabled(),'não deixa dar edição a um quarto convidado');
- await p.locator('.pp-modal button:has-text("Cancelar")').click();await W(300);
- // tirar a edição ao engenheiro, depois o quarto já pode editar
+ // tirar a edição ao engenheiro
  await linha('eng@calc.pt').getByRole('button',{name:'O que vê'}).click();await W(400);
  for(const cb of await p.locator('.pp-modal input[aria-label^="Escreve"]').all())if(await cb.isChecked())await cb.uncheck();
  await p.locator('.pp-modal button:has-text("Guardar")').click();await W(600);
- ok(/Só lê/.test(await linha('eng@calc.pt').textContent())&&/Convidados com edição: 2 de 3/.test(await card.textContent()),'tirar a edição ao engenheiro liberta um lugar');
+ ok(/Só lê/.test(await linha('eng@calc.pt').textContent())&&/Convidados com edição: 3/.test(await card.textContent()),'tirar a edição ao engenheiro');
+ // dar outra vez a edição: vários convidados com as mesmas permissões
+ await linha('eng@calc.pt').getByRole('button',{name:'O que vê'}).click();await W(400);
+ ok(await p.locator('.pp-modal .pp-cheio').count()===0,'não há aviso de limite');
+ await p.locator('.pp-modal input[aria-label="Escreve Tarefas"]').check();await p.locator('.pp-modal button:has-text("Guardar")').click();await W(600);
+ ok(/Edita/.test(await linha('eng@calc.pt').textContent()),'o engenheiro volta a editar, com o quarto também a editar');
  await linha('quarto@x.pt').getByRole('button',{name:'O que vê'}).click();await W(400);
  await p.locator('.pp-modal input[aria-label="Escreve Tarefas"]').check();await p.locator('.pp-modal button:has-text("Guardar")').click();await W(600);
- ok(/Edita/.test(await linha('quarto@x.pt').textContent()),'agora o quarto convidado já pode editar');
+ ok(/Edita/.test(await linha('quarto@x.pt').textContent()),'o quarto convidado continua a editar');
  const db=await p.evaluate(()=>JSON.parse(localStorage.getItem('mockdb')).projeto_membros.find(m=>m.email==='quarto@x.pt'));
  ok(db.escrever.includes('tarefas')&&db.ver.includes('tarefas'),'permissões gravadas na base de dados');
  // encarregado convidado: valores bloqueados

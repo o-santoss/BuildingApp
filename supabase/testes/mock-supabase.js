@@ -29,7 +29,7 @@ function gerePM(d,e,ref){const u=cur();return eh_admin(d,e)||(d.projeto_membros|
 function runPM(q,d,u){const T=d.projeto_membros||(d.projeto_membros=[]);const RLS={data:null,error:{message:'new row violates row-level security policy'}};
  const vis=r=>eh_membro(d,r.empresa_id)||r.user_id===u.id;const sel=T.filter(vis).filter(r=>q.f.every(f=>f(r)));
  const valida=(n,ins)=>{if(n.papel==='responsavel'&&(!n.user_id||!d.membros.some(m=>m.empresa_id===n.empresa_id&&m.user_id===n.user_id&&m.perfil!=='cliente')))return'O responsável do projeto tem de ser uma pessoa da empresa.';
-   if(edita(n)&&T.filter(x=>x.empresa_id===n.empresa_id&&x.ref===n.ref&&x.id!==n.id&&edita(x)).length>=3){if(ins){n.escrever=[];return''}return'Este projeto já tem 3 convidados com edição. Os restantes convidados só leem; tire a edição a outro convidado primeiro.'}return''};
+   return''};
  if(q.op==='select')return{data:JSON.parse(JSON.stringify(sel)),error:null};
  if(q.op==='insert'){const rows=Array.isArray(q.row)?q.row:[q.row];for(const r0 of rows){const n=Object.assign({id:id(),user_id:null,interno:false,ver:null,escrever:null,criado_em:new Date().toISOString(),aceite_em:null},r0);if(!gerePM(d,n.empresa_id,n.ref))return RLS;
    if(T.some(x=>x.empresa_id===n.empresa_id&&x.ref===n.ref&&(n.user_id?x.user_id===n.user_id:(!x.user_id&&(x.email||'').toLowerCase()===(n.email||'').toLowerCase()))))return{data:null,error:{message:'duplicate key value violates unique constraint'}};
