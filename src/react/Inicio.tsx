@@ -85,6 +85,24 @@ const FUNCS: [string, string, string][] = [
   [IC.tarefa, "Tarefas e planeamento", "Quem faz o quê e até quando, com avisos quando algo precisa de atenção."],
 ];
 
+// Vídeos curtos do topo (gerados para a Locqui a 18/12/2026). Vão alternando; se um vídeo não carregar, fica a fotografia.
+// Por agora vêm diretamente da vidIQ; quando os ficheiros estiverem em public/inicio/, basta trocar os endereços.
+const VIDEOS = [
+  "https://videogen.vidiq.com/ac70c402-ecec-4849-bc1a-01ea5721a217/76de5abc-4602-468e-bfed-9bf0a4e2cacd_ai-proxy:minimax:MiniMax-H3-Lite:475445165093079_bd5df9a5-99c7-4a79-8c79-72e94f03ce15.mp4",
+  "https://videogen.vidiq.com/ac70c402-ecec-4849-bc1a-01ea5721a217/a61b7e4b-becf-4fcc-a881-2454265c14c2_minimax-475445210112216_daac322a-50be-423f-9220-aaea4eac89e9.mp4",
+  "https://videogen.vidiq.com/ac70c402-ecec-4849-bc1a-01ea5721a217/da58b0dd-85b8-48c1-a971-5ecbbeefff75_minimax-475445328298194_3ea89033-c4f2-4667-903e-1edd7dd43fcb.mp4",
+];
+function HeroVideo({ inicio, foto, alt }: { inicio: number; foto: string; alt: string }) {
+  const [i, setI] = useState(inicio);
+  const [falhou, setFalhou] = useState(false);
+  const parado = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (falhou || parado) return <img src={foto} alt={alt} />;
+  return (
+    <video key={i} src={VIDEOS[i % VIDEOS.length]} poster={foto} autoPlay muted playsInline preload="metadata" aria-label={alt}
+      onEnded={() => setI(i + 1)} onError={() => setFalhou(true)} />
+  );
+}
+
 // Pontos por baixo de cada carrossel (funcionalidades e perfis).
 function Pontos({ n, i, ir, rotulo }: { n: number; i: number; ir: (k: number) => void; rotulo: string }) {
   return (
@@ -123,8 +141,8 @@ export default function Inicio() {
 
       <main>
         <section className="lp-hero">
-          <div className="lp-hero-foto"><img src="/inicio/hero-projeto.jpg" alt="Arquiteto a desenhar um projeto" /></div>
-          <div className="lp-hero-foto"><img src="/inicio/hero-obra.jpg" alt="Trabalhador numa obra, visto de cima" /></div>
+          <div className="lp-hero-foto"><HeroVideo inicio={0} foto="/inicio/hero-projeto.jpg" alt="Pessoas a trabalhar num projeto e numa obra" /></div>
+          <div className="lp-hero-foto"><HeroVideo inicio={1} foto="/inicio/hero-obra.jpg" alt="Equipa numa obra" /></div>
           <div className="lp-hero-txt">
             <p className="lp-eyebrow">Gestão de projetos e obras</p>
             <h1>A mesma visão<br />do projeto à obra<br />num clique</h1>
