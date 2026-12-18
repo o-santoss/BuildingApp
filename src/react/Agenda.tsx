@@ -128,10 +128,18 @@ export function ReuniaoLinha({ X, r, abrir, cancelar }: { X: any; r: any; abrir?
   );
 }
 
+// Uma reunião já terminou quando o dia passou ou, sendo hoje, quando a hora de fim já passou (18/12/2026).
+export function terminou(X: any, r: any) {
+  const hj = X.today();
+  if (r.data !== hj) return r.data < hj;
+  const d = new Date(), agora = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  const f = fim(r), h = String(r.hora || "09:00");
+  return f > h ? f <= agora : false; // uma reunião que passa da meia-noite conta até ao fim do dia
+}
 // Cartão "Próximas reuniões" para o Hoje e para o portal do dono de obra.
 export function ProximasReunioes({ X, obraId, max = 3, titulo = "Próximas reuniões" }: { X: any; obraId?: string; max?: number; titulo?: string }) {
   const hj = X.today();
-  const rs = reunioesDe(X, obraId).filter((r: any) => r.data >= hj).slice(0, max);
+  const rs = reunioesDe(X, obraId).filter((r: any) => !terminou(X, r)).slice(0, max);
   if (!rs.length) return null;
   return (
     <section className="card mv-card ag-card">
@@ -155,7 +163,7 @@ export default function Agenda() {
   const hj = X.today();
   const ed = X.can("obras") || X.can("pres") || X.can("proj");
   const todas = reunioesDe(X, f);
-  const lista = todas.filter((r: any) => (antigas ? r.data < hj : r.data >= hj));
+  const lista = todas.filter((r: any) => terminou(X, r) === antigas);
   if (antigas) lista.reverse();
   const dias: Record<string, any[]> = {};
   lista.forEach((r: any) => (dias[r.data] = dias[r.data] || []).push(r));

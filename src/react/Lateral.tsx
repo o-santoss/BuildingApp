@@ -203,7 +203,7 @@ function colunaDe(X: any) {
     const atualG = grupoDoItem(X, ob, naFicha ? tab : rr);
     return (
       <div className="col2-in col2-obra">
-        <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao).slice(0, 5) : ""}</span></div>
+        <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao) : ""}</span></div>
         {X.can("obras") ? <button type="button" data-t="dados" className={cx("col2-i", naFicha && tab === "dados" && "on")} aria-current={naFicha && tab === "dados" ? "page" : undefined} onClick={() => abrirItemObra(X, ob, { k: "dados", tipo: "tab" })}>Resumo</button> : null}
         {menuObra(X, ob).map(([g, its]) => {
           const aberto = (grupoObraAberto(ob) || atualG) === g;

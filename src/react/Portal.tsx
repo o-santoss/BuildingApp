@@ -494,7 +494,14 @@ export default function Portal() {
     return () => clearTimeout(t);
   }, [ob && ob.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!cli) return <div className="wrap pwrap"><div className="empty"><h3>Sem clientes</h3><p>Ainda não há donos de obra registados.</p></div></div>;
+  // Pré-visualização pela equipa («Ver como o cliente»): faixa fixa com a saída num clique.
+  const faixa = ui.vistaCli ? (
+    <div className="vista-cli" role="status">
+      <span>Está a ver esta obra como o cliente a vê.</span>
+      <button type="button" className="btn sm" data-act="sairVistaCli">Sair da pré-visualização</button>
+    </div>
+  ) : null;
+  if (!cli) return <div className="wrap pwrap">{faixa}<div className="empty"><h3>Sem clientes</h3><p>Ainda não há donos de obra registados.</p></div></div>;
 
   const go = (s: Sec) => { setMais(false); X.setUi({ pSec: s, pPed: "" }); try { window.scrollTo(0, 0); } catch (e) { /* */ } };
   const openItem = (t: string, id: string) => (t === "pedido" ? X.setUi({ pSec: "orcs", pPed: id }) : X.pEscolhaView(id));
@@ -519,7 +526,7 @@ export default function Portal() {
       ) : null}
     </div>
   );
-  if (!ob) return <div className="wrap pwrap" lang={lang}>{top}<div className="empty"><h3>{cli.nome}</h3><p>{T("semObra")}</p></div></div>;
+  if (!ob) return <div className="wrap pwrap" lang={lang}>{faixa}{top}<div className="empty"><h3>{cli.nome}</h3><p>{T("semObra")}</p>{ui.vistaCli ? <p className="muted">O cliente só passa a ver a obra depois de a proposta lhe ser enviada ou de a obra ser adjudicada.</p> : null}</div></div>;
 
   const cnt: Partial<Record<Sec, number>> = { aprov: X.pendCli(ob).length + (propostaPorResponder(X, ob) ? 1 : 0), msgs: X.naoLidasCli(ob) };
   const ctx: Ctx = { X, ob, cli, lang, T, go };
@@ -547,6 +554,7 @@ export default function Portal() {
   }
   return (
     <div className="wrap pwrap" lang={lang}>
+      {faixa}
       {top}
       <div className="pgrid">
         <nav className="pside" aria-label={T("obra")}>{SECS.map((s) => <Item key={s} s={s} />)}</nav>

@@ -54,7 +54,7 @@ const KP = "lpjcdb-projeto-aberto";
 let aberto = "";
 try { aberto = sessionStorage.getItem(KP) || ""; } catch (e) { /* sem armazenamento */ }
 function seguirRota(inicio = false) {
-  const r = (typeof location !== "undefined" ? location.hash : "").replace(/^#/, "").split(/[?&]/)[0];
+  const r = (typeof location !== "undefined" ? location.hash : "").replace(/^#/, "").split(/[?&/]/)[0];
   const antes = aberto;
   if (r.startsWith("obra-")) aberto = r.slice(5);
   else if (!ROTAS_PROJETO.includes(r)) aberto = "";

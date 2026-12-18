@@ -132,7 +132,7 @@ function TarefasCompleto() {
     .filter((t: any) => !vista.area || t.area === vista.area)
     .sort((a: any, b: any) => String(a.prazo || "9999").localeCompare(String(b.prazo || "9999")) || String(a.titulo).localeCompare(String(b.titulo), "pt"));
   const hoje = X.today();
-  const obrasComTarefas = X.list("obras").filter((o: any) => todas.some((t: any) => t.obraId === o.id) || (!o.arquivada && X.ATIVAS.includes(o.estado)))
+  const obrasComTarefas = X.list("obras").filter((o: any) => todas.some((t: any) => t.obraId === o.id) || (!o.arquivada && X.ATIVAS.includes(o.estado)) || o.id === vista.obra)
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const nova = () => setAberta({ id: X.uid(), titulo: "", estado: "por-fazer", area: X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId: vista.obra && vista.obra !== "-" ? vista.obra : "", fase: "", criadoPor: me, criado: X.nowIso() });
   const mover = (t: any, estado: string) => {

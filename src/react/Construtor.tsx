@@ -506,7 +506,9 @@ export function abrirItemObra(X: any, ob: any, i: { k: string; tipo: "tab" | "ro
   setFiltroObra(ob.id, false);
   if (i.tipo === "rota") { location.hash = "#" + i.k; return; }
   X.ui.tab[ob.id] = i.k;
-  if (X.route === "obra-" + ob.id) X.render(); else location.hash = "#obra-" + ob.id;
+  // cada parte da obra tem o seu endereço, para se poder guardar ou enviar o link
+  const h = "#obra-" + ob.id + (i.k === "dados" ? "" : "/" + i.k);
+  if (location.hash === h) X.render(); else location.hash = h;
 }
 // Os botões soltos da ficha saíram (18/12/2026): o menu da obra está na coluna ao lado (computador) e no ecrã da obra (telemóvel).
 export function botoesObra(X: any, ob?: any): [string, string, string, string][] {

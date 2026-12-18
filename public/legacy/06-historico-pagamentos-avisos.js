@@ -13,7 +13,7 @@ function stLabel(c,s){const m={obras:ESTADOS,autos:AUTO_ST,orcamentos:ORC_ST,par
   if(c==='presencas')return(PRES_ST[s]||[s])[0];return m&&m[s]||s}
 function recLabel(c,r,id){if(!r)return id;const ob=S.obras[r.obraId],oc=ob?ob.codigo+' · ':'';
   switch(c){case'presencas':return oc+((S.trabalhadores[r.trabalhadorId]||{}).nome||'?')+', '+fdate(r.data);
-    case'autos':return oc+'Auto n.º '+r.numero;case'orcamentos':return oc+'Versão '+r.versao;case'planos':return oc+fdate(r.data);case'config':return'Empresa';
+    case'reunioes':return oc+(r.titulo||'Reunião')+(r.data?', '+fdate(r.data):'');case'autos':return oc+'Auto n.º '+r.numero;case'orcamentos':return oc+'Versão '+r.versao;case'planos':return oc+fdate(r.data);case'config':return'Empresa';
     case'custos':return oc+(r.numDoc?(r.tipoDoc||'Documento')+' '+r.numDoc:(r.desc||''));
     case'obras':return(r.codigo||'')+' '+(r.designacao||'');
     default:return oc+(r.nome||r.designacao||r.desig||r.desc||id)}}

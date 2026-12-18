@@ -1256,3 +1256,4 @@ th{font:600 12px var(--body);letter-spacing:0;text-transform:none}
 .diario-nota{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:12px}.diario-nota span{flex:1;min-width:220px}.ad-regime{margin:14px 0}
 .ob-grupos{grid-template-columns:repeat(3,minmax(0,1fr))}.ob-grupos .sm-q span{white-space:normal;text-align:center;line-height:1.15}
 .est-tit{margin:0 0 12px}
+.vista-cli{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--petroleo);color:#fff;font-weight:600}.vista-cli .btn{background:#fff;color:var(--petroleo);border-color:#fff}

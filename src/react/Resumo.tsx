@@ -191,7 +191,7 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb }: any) {
       </div>
 
       <div className="hc-grelha"><div className="hc-col">
-      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">Ver os {avisos.length}</a> : null}</div>
+      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">{avisos.length === 1 ? "Ver aviso" : "Ver os " + avisos.length}</a> : null}</div>
       {avisos.length ? avisos.slice(0, 1).map((a) => (
         <section key={a.k} className="atencao-card hc-aviso" aria-label="Aviso">
           {a.quando ? <span className="mv-eyebrow">{dataCurta(X, a.quando)}</span> : null}

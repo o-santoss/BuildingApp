@@ -111,7 +111,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
       </div>
       {emp && emp.exemplo ? <div className="muted ad-ex">Números de exemplo: com contas reais vêm da empresa.</div> : null}
 
-      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">Ver os {avisos.length}</a> : null}</div>
+      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">{avisos.length === 1 ? "Ver aviso" : "Ver os " + avisos.length}</a> : null}</div>
       {avisos.length ? avisos.slice(0, 1).map((a) => (
         <section key={a.k} className="atencao-card hc-aviso" aria-label="Aviso">
           <span className="mv-eyebrow">{a.k === "conv" ? "Convites" + (conv.length ? " · " + conv.length : "") : a.quando ? dataCurta(X, a.quando) : ""}</span>
@@ -120,7 +120,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
         </section>
       )) : <div className="card"><div className="cb muted">Sem avisos.</div></div>}
 
-      <div className="hc-sec" id="ad-convites"><h2 className="mv-h2">Convites</h2>{conv.length ? <button type="button" className="mv-ligacao" onClick={() => irDefinicoes(X, "utilizadores")}>Ver os {conv.length}</button> : null}</div>
+      <div className="hc-sec" id="ad-convites"><h2 className="mv-h2">Convites</h2>{conv.length ? <button type="button" className="mv-ligacao" onClick={() => irDefinicoes(X, "utilizadores")}>{conv.length === 1 ? "Ver convite" : "Ver os " + conv.length}</button> : null}</div>
       {conv.length ? conv.slice(0, 2).map((c) => (
         <section key={c.id} className="card hc-aprov">
           <div className="hc-a1"><strong>Convite: {String(c.nome || "").replace(/\s*\(exemplo\)\s*$/i, "")}</strong>{c.pendente ? <span className="pill warn">Acima do limite</span> : null}</div>

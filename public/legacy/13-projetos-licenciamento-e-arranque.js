@@ -271,7 +271,9 @@ function vImpostos(){const C=cfg(),sel=(k,l,o,v,h='')=>`<div class="fld"><label 
 
 const VIEWS={equipamentos:()=>'',avisos:vAvisos,resultados:vRes,historico:vHist,painel:vPainel,obras:vObras,aprovacoes:vAprov,faturacao:vFat,precos:vPrecos,definicoes:vDefs,ajuda:vAjuda,planeamento:vPlan,presencas:vPres,faturas:vFatRec,clientes:()=>vCad('clientes'),fornecedores:()=>vCad('fornecedores'),subempreiteiros:()=>vCad('subempreiteiros'),trabalhadores:()=>vCad('trabalhadores'),equipas:()=>vCad('equipas'),colaboradores:()=>vCad('colaboradores'),projetos:vProjetos,licenciamento:vLic,mensagens:vMsgsAll,despesas:vDesp,estado:vEstado};
 function render(){if(location.hash==='#tutorial'){try{history.replaceState(null,'',location.pathname+location.search+'#painel')}catch(e){location.hash='#painel'}tutAsked=true;setTimeout(()=>tutResume(),0)}
-  route=(location.hash||'#painel').slice(1)||'painel';document.body.classList.toggle('dono',role==='dono');paintNav();paintSync();paintUndo();const v=$('#view'),a=document.activeElement,fid=a&&a.id&&a.closest('#view')?a.id:'';
+  route=(location.hash||'#painel').slice(1)||'painel';
+  // endereço de uma parte da obra (18/12/2026): #obra-<id>/<parte> abre a obra nessa parte
+  {const mo=/^(obra-[^\/]+)\/([a-z]+)$/.exec(route);if(mo){if(ui._hashParte!==route){ui._hashParte=route;ui.tab[mo[1].slice(5)]=mo[2]}route=mo[1]}else ui._hashParte=''}document.body.classList.toggle('dono',role==='dono');paintNav();paintSync();paintUndo();const v=$('#view'),a=document.activeElement,fid=a&&a.id&&a.closest('#view')?a.id:'';
   if(mode==='login'||mode==='semempresa'||mode==='cliente'){document.body.classList.add('entrar');v.innerHTML=mode==='login'?vLogin():mode==='semempresa'?vSemEmpresa():vCliBreve();const f=$('#lg-e')||$('#lg-p')||$('#lg-empId');if(f&&!f.value)try{f.focus()}catch(e){}return}
   if(!ready()){v.innerHTML=`<div class="empty"><h3>A carregar os dados…</h3>${slow?'<p>Os dados ainda não responderam. A página continua a tentar; não é preciso recarregar.</p>':''}</div>`;return}
   paintPerfil();if(!perfil){document.body.classList.add('entrar');v.innerHTML=vEntrar();return}document.body.classList.remove('entrar');
