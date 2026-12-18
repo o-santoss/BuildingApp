@@ -121,6 +121,61 @@ function Permissoes({ m, emp, fechar, guardar }: { m: Membro; emp: any; fechar: 
   );
 }
 
+// «Quem decide» nesta obra (18/12/2026): uma só caixa, com um nome em cada linha. Vazio = como sempre foi.
+// A base de dados faz cumprir as três primeiras linhas (migração 20261218220000); as cotações seguem as permissões da pessoa.
+const DECISOES: [string, string, string][] = [
+  ["tma", "Aprovar trabalhos a mais", "Quem aprova em nome da empresa. O dono de obra continua a aprovar na área dele."],
+  ["desenhos", "Publicar desenhos para obra", "Quem passa uma revisão a «aprovada», pronta para executar."],
+  ["autos", "Validar ou devolver autos", "Normalmente a fiscalização. Uma devolução leva motivo e prazo."],
+];
+// Esta pessoa pode tomar esta decisão nesta obra? (o administrador pode sempre)
+export function podeDecidir(X: any, ob: any, k: string): boolean {
+  const q = ob && ob.decide && ob.decide[k];
+  if (!q || X.mode !== "cloud") return true;
+  return !!(X.membro && X.membro.papel === "admin") || !!(X.eu && X.eu.id === q);
+}
+if (typeof window !== "undefined") (window as any).LPJ_PODE_DECIDIR = podeDecidir;
+function QuemDecide({ X, obraId, lista, admin, emp, dar }: { X: any; obraId: string; lista: Membro[]; admin: boolean; emp: any; dar: (m: Membro, ver: string[] | null, esc: string[] | null) => void }) {
+  const ob = X.S.obras[obraId];
+  if (!ob) return null;
+  const pessoas = lista.filter((m) => m.user_id && m.papel !== "cliente" && m.papel !== "encarregado");
+  const dec = ob.decide || {};
+  const mudar = (k: string, v: string) => { const n = { ...dec }; if (v) n[k] = v; else delete n[k]; X.put("obras", ob.id, { ...ob, decide: n }); X.toast("Guardado."); X.render(); };
+  // cotações: quem já vê custos vê cotações; aqui dá-se a mais uma pessoa da empresa
+  const veCot = (m: Membro) => internoDe(m, emp, false).includes("cotacoes");
+  const candidatos = pessoas.filter((m) => m.interno && (admin || m.papel !== "responsavel"));
+  const extra = candidatos.find((m) => (m.ver || []).includes("cotacoes") && !(m.ver || []).includes("custos"));
+  const darCot = (id: string) => {
+    if (extra) dar(extra, (extra.ver || []).filter((c) => c !== "cotacoes").length && extra.papel !== "responsavel" ? (extra.ver || []).filter((c) => c !== "cotacoes") : null, extra.escrever);
+    const m = candidatos.find((x) => x.id === id);
+    if (m) dar(m, m.papel === "responsavel" ? ["cotacoes"] : [...new Set([...internoDe(m, emp, false), "cotacoes"])], m.escrever);
+  };
+  return (
+    <div className="quem-decide">
+      <div className="ch"><h3>Quem decide nesta obra</h3></div>
+      <div className="cb">
+        <p className="muted" style={{ margin: "0 0 10px", fontSize: 13 }}>Sem nome escolhido, decide quem tem acesso a essa parte, como até aqui. O administrador decide sempre.</p>
+        {DECISOES.map(([k, nome, dica]) => (
+          <label key={k} className="qd-l">
+            <span><strong>{nome}</strong><small className="muted">{dica}</small></span>
+            <select aria-label={nome} value={dec[k] || ""} onChange={(e) => mudar(k, e.target.value)}>
+              <option value="">Quem tem acesso</option>
+              {pessoas.map((m) => <option key={m.id} value={m.user_id || ""}>{m.nome || m.email} · {nomePapel(m.papel)}</option>)}
+            </select>
+          </label>
+        ))}
+        <label className="qd-l">
+          <span><strong>Ver cotações</strong><small className="muted">Preços dos fornecedores. Quem vê os custos já as vê{candidatos.filter(veCot).length ? " (" + candidatos.filter(veCot).map((m) => m.nome || m.email).join(", ") + ")" : ""}. O encarregado nunca.</small></span>
+          <select aria-label="Ver cotações" value={extra ? extra.id : ""} onChange={(e) => darCot(e.target.value)}>
+            <option value="">Só quem vê os custos</option>
+            {candidatos.filter((m) => !veCot(m) || (extra && extra.id === m.id)).map((m) => <option key={m.id} value={m.id}>{m.nome || m.email} · {nomePapel(m.papel)}</option>)}
+          </select>
+        </label>
+      </div>
+    </div>
+  );
+}
+
 export default function Pessoas({ refId, titulo }: { refId: string; titulo?: string }) {
   useLegacy();
   const X = L();
@@ -241,6 +296,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
           </tbody>
         </table>
       </div>
+      {eObra && gere ? <QuemDecide X={X} obraId={refId} lista={lista} admin={!!admin} emp={permEmp} dar={guardarPerm} /> : null}
       {gere ? (
         <form className="cb pp-conv" onSubmit={convidar}>
           <h4 className="fh">{eObra ? "Convidar para esta obra" : "Convidar para este projeto"}</h4>

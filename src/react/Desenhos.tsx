@@ -1,4 +1,5 @@
 import { DesenhosAbas } from "./DesenhosObra";
+import { podeDecidir } from "./Pessoas";
 import { useSeguirFiltro } from "./filtro";
 import { useEffect, useMemo, useState } from "react";
 import { L, useLegacy, cx } from "./bridge";
@@ -250,7 +251,7 @@ export default function Desenhos() {
                     <td>{g.aprovada ? <span>Rev. {g.aprovada.revisao || "0"}</span> : <span className="muted">nenhuma aprovada</span>}</td>
                     <td className="r ds-acoes">
                       {u.anexo && u.anexo.id ? <button type="button" className="btn sm" onClick={() => abrir(u)}>Abrir</button> : null}
-                      {ed && u.estado === "estudo" ? <button type="button" className="btn sm primary" onClick={() => aprovar(u)}>Aprovar</button> : null}
+                      {ed && u.estado === "estudo" && podeDecidir(X, X.S.obras[u.obraId], "desenhos") ? <button type="button" className="btn sm primary" onClick={() => aprovar(u)}>Aprovar</button> : null}
                       {ed ? <button type="button" className="btn sm" onClick={() => novaRev(g)}>Nova revisão</button> : null}
                       <button type="button" className="btn sm" aria-expanded={exp} aria-label={`Histórico de ${u.numero}`} onClick={() => setAberto({ ...aberto, [g.k]: !exp })}>
                         {exp ? "Fechar" : `Histórico (${g.revs.length})`}
@@ -288,7 +289,7 @@ export default function Desenhos() {
                               })() : null}
                               <div className="ds-rev-acoes">
                                 {r.anexo && r.anexo.id ? <button type="button" className="btn sm" onClick={() => abrir(r)}>{r.estado === "substituido" ? "Descarregar (marcado como substituído)" : "Abrir ficheiro"}</button> : <span className="muted">sem ficheiro</span>}
-                                {ed && r.estado !== "aprovado" ? <button type="button" className="btn sm" onClick={() => aprovar(r)}>Aprovar esta revisão</button> : null}
+                                {ed && r.estado !== "aprovado" && podeDecidir(X, X.S.obras[r.obraId], "desenhos") ? <button type="button" className="btn sm" onClick={() => aprovar(r)}>Aprovar esta revisão</button> : null}
                                 {ed ? <button type="button" className="btn sm" onClick={() => setForm({ novo: false, d: r })}>Editar</button> : null}
                               </div>
                             </li>

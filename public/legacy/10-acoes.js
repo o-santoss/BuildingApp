@@ -43,6 +43,7 @@ const ACT={
  autoSend(d){const a=S.autos[d.id];put('autos',a.id,Object.assign({},a,{estado:'enviado',dataEnvio:today(),motivo:''}));render();toast('Auto enviado. Fica à espera da aprovação do dono de obra.')},
  autoDel(d){askConfirm('Apagar este auto?','Apagar auto',()=>del('autos',d.id))},
  autoAprov(d){const a=S.autos[d.id];if(!a||a.estado!=='enviado'){toast('Só se aprova um auto que foi enviado ao dono de obra.');return}
+  if(role!=='dono'&&window.LPJ_PODE_DECIDIR&&!window.LPJ_PODE_DECIDIR(window.LPJ,S.obras[a.obraId],'autos')){toast('Nesta obra, a validação dos autos foi entregue a outra pessoa.');return}
   const ob=S.obras[a.obraId]||{},cli=S.clientes[ob.clienteId]||{},portal=role==='dono';
   openForm({title:'Aprovar auto n.º '+a.numero,saveLabel:'Aprovar',intro:portal?'A aprovação fica registada com o seu nome, a data e a hora.':'Registe quem aprovou o auto. Fica guardado com o seu nome, a data e a hora, e não pode ser alterado nem apagado.',
     values:{ent:'dono',por:portal?cliNome(ob):(cli.contacto||cli.nome||''),dataAprov:today(),meio:'email'},
@@ -55,10 +56,11 @@ const ACT={
   openForm({title:'Anular a aprovação do auto n.º '+a.numero,saveLabel:'Anular aprovação',intro:'O auto volta a ficar à espera de aprovação. A aprovação anterior e esta anulação ficam ambas registadas.',fields:[{k:'motivo',l:'Motivo',t:'textarea',req:1}],
     onSave:v=>{autoDecisao(a,{decisao:'anulado',motivo:String(v.motivo).trim()});const o=Object.assign({},a,{estado:'enviado'});delete o.aprovadoPor;delete o.aprovadoEntidade;delete o.dataAprov;delete o.aprovacaoId;put('autos',a.id,o)}})},
  autoDev(d){const a=S.autos[d.id];if(!a||a.estado!=='enviado'){toast('Só se devolve um auto que foi enviado ao dono de obra.');return}
+  if(role!=='dono'&&window.LPJ_PODE_DECIDIR&&!window.LPJ_PODE_DECIDIR(window.LPJ,S.obras[a.obraId],'autos')){toast('Nesta obra, a validação dos autos foi entregue a outra pessoa.');return}
   const ob=S.obras[a.obraId]||{},cli=S.clientes[ob.clienteId]||{},portal=role==='dono';
   openForm({title:'Devolver auto n.º '+a.numero,saveLabel:'Devolver',values:{ent:'dono',por:portal?cliNome(ob):(cli.contacto||cli.nome||'')},
-    fields:portal?[{k:'motivo',l:'Motivo da devolução',t:'textarea',req:1}]:[{k:'ent',l:'Quem devolve',t:'select',o:[['dono','Dono de obra'],['fisc','Fiscalização']]},{k:'por',l:'Nome de quem devolveu',req:1},{k:'motivo',l:'Motivo da devolução',t:'textarea',req:1}],
-    onSave:v=>{autoDecisao(a,{decisao:'devolvido',entidade:portal?'dono':v.ent,nome:portal?cliNome(ob):String(v.por).trim(),motivo:String(v.motivo).trim()});const o=Object.assign({},a,{estado:'devolvido',motivo:v.motivo});if(ehConvidado()){S.autos[a.id]=o;render()}else put('autos',a.id,o)}})},
+    fields:portal?[{k:'motivo',l:'Motivo da devolução',t:'textarea',req:1}]:[{k:'ent',l:'Quem devolve',t:'select',o:[['dono','Dono de obra'],['fisc','Fiscalização']]},{k:'por',l:'Nome de quem devolveu',req:1},{k:'motivo',l:'Motivo da devolução',t:'textarea',req:1},{k:'prazoCorr',l:'Corrigir até',t:'date',hint:'Prazo para a empresa corrigir e voltar a enviar.'}],
+    onSave:v=>{autoDecisao(a,{decisao:'devolvido',entidade:portal?'dono':v.ent,nome:portal?cliNome(ob):String(v.por).trim(),motivo:String(v.motivo).trim(),prazoCorr:v.prazoCorr||''});const o=Object.assign({},a,{estado:'devolvido',motivo:v.motivo,prazoCorr:v.prazoCorr||''});if(ehConvidado()){S.autos[a.id]=o;render()}else put('autos',a.id,o)}})},
  autoReceb(d){const a=S.autos[d.id];openForm({title:'Recebimento do auto n.º '+a.numero,values:{recebido:today()},fields:[{k:'recebido',l:'Recebido em',t:'date',req:1}],onSave:v=>put('autos',a.id,Object.assign({},a,v))})},
  newTma(d){tmaForm(d.ob)},editTma(d){tmaForm(d.ob,d.id)},
  tmaSet(d){const t=S.tma[d.id];put('tma',t.id,Object.assign({},t,{estado:d.s,decididoEm:today()}));render()},

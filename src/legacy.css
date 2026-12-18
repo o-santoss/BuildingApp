@@ -1257,3 +1257,5 @@ th{font:600 12px var(--body);letter-spacing:0;text-transform:none}
 .ob-grupos{grid-template-columns:repeat(3,minmax(0,1fr))}.ob-grupos .sm-q span{white-space:normal;text-align:center;line-height:1.15}
 .est-tit{margin:0 0 12px}
 .vista-cli{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--petroleo);color:#fff;font-weight:600}.vista-cli .btn{background:#fff;color:var(--petroleo);border-color:#fff}
+.qd-l{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:10px 0;border-top:1px solid var(--divisoria)}.qd-l span{display:flex;flex-direction:column;flex:1;min-width:220px}.qd-l small{font-size:12px}.qd-l select{width:auto;max-width:100%}
+.quem-decide{border-top:1px solid var(--borda)}

@@ -1,4 +1,5 @@
 import { Pill, Kpi, Empty } from "./Ui";
+import { podeDecidir } from "./Pessoas";
 
 // Separador "Trabalhos a mais" da ficha da obra (antes vinha da aplicação antiga).
 // Os botões usam as mesmas ações da aplicação (formulário, aprovar, rejeitar), para as regras ficarem num só sítio.
@@ -48,7 +49,7 @@ export default function TrabalhosMais({ X, ob }: { X: any; ob: any }) {
                         {ed ? <button type="button" className="btn sm" data-act="editTma" data-ob={ob.id} data-id={t.id}>Editar</button> : null}
                         {(t.estado === "confirmar" && ed) || (t.estado === "proposto" && decide) ? (
                           <>
-                            <button type="button" className="btn sm primary" data-act="tmaSet" data-id={t.id} data-s="aprovado">{t.estado === "confirmar" ? "Confirmar" : "Aprovar"}</button>
+                            <button type="button" className="btn sm primary" data-act="tmaSet" data-id={t.id} data-s="aprovado" hidden={!podeDecidir(X, ob, "tma")}>{t.estado === "confirmar" ? "Confirmar" : "Aprovar"}</button>
                             <button type="button" className="btn sm" data-act="tmaSet" data-id={t.id} data-s="rejeitado">Rejeitar</button>
                           </>
                         ) : null}
