@@ -47,7 +47,7 @@ const PERFIS: Perfil[] = [
 ];
 
 const PERGUNTAS: [string, string][] = [
-  ["Preciso de instalar alguma coisa?", "Não. O Construction Desk abre no browser, no computador, no tablet ou no telemóvel. Basta entrar com o seu email."],
+  ["Preciso de instalar alguma coisa?", "Não. A Locqui abre no browser, no computador, no tablet ou no telemóvel. Basta entrar com o seu email."],
   ["Posso experimentar antes de decidir?", "Sim. Crie uma conta grátis com o seu email e experimente a app antes de subscrever."],
   ["O que inclui a conta grátis?", "Com a conta grátis entra nos projetos para onde foi convidado. Para criar as suas próprias obras, gerir a equipa e usar todas as funcionalidades, subscreve a app e passa a administrador da sua empresa."],
   ["O encarregado vê os preços e os custos?", "Nunca. Os valores ficam escondidos pela própria base de dados, não apenas pelo ecrã. O encarregado vê só o que precisa para trabalhar."],
@@ -80,7 +80,7 @@ const IC = {
 function Montra() {
   return (
     <div className="lp-montra" aria-hidden="true">
-      <div className="lp-m-topo"><i /><i /><i /><span>Construction Desk · Obras</span></div>
+      <div className="lp-m-topo"><i /><i /><i /><span>Locqui · Obras</span></div>
       <div className="lp-m-corpo">
         <div className="lp-m-cab">
           <div>
@@ -111,9 +111,9 @@ export default function Inicio() {
     <div className="lp">
       <header className="lp-nav">
         <div className="lp-wrap lp-nav-in">
-          <a className="lp-marca" href="./" aria-label="Construction Desk, página inicial">
+          <a className="lp-marca" href="./" aria-label="Locqui, página inicial">
             <img src="/logo.png" alt="" />
-            <span>Construction Desk</span>
+            <span>Locqui</span>
           </a>
           <nav className="lp-links" aria-label="Secções">
             <a href="#funcionalidades">Funcionalidades</a>
@@ -159,7 +159,7 @@ export default function Inicio() {
               <div><b>Desenhos desatualizados em obra</b><p>Alguém constrói pela revisão antiga e o erro paga-se caro.</p></div>
               <div><b>Autos e aprovações perdidos</b><p>Emails, mensagens e papéis espalhados atrasam a faturação.</p></div>
             </div>
-            <p className="lp-dor-sol">O Construction Desk junta tudo numa só ferramenta, pensada para a construção em Portugal.</p>
+            <p className="lp-dor-sol">A Locqui junta tudo numa só ferramenta, pensada para a construção em Portugal.</p>
           </div>
         </section>
 
@@ -286,7 +286,7 @@ export default function Inicio() {
 
       <footer className="lp-rodape">
         <div className="lp-wrap lp-rodape-in">
-          <span>© {new Date().getFullYear()} Construction Desk</span>
+          <span>© {new Date().getFullYear()} Locqui</span>
           <nav aria-label="Ligações do rodapé">
             <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>
             <a href={ENTRAR}>Entrar</a>
