@@ -81,7 +81,7 @@ function Permissoes({ m, emp, fechar, guardar }: { m: Membro; emp: any; fechar: 
         <div className="mh"><h2>O que {m.nome || m.email} vê e escreve</h2><button type="button" className="x" aria-label="Fechar" onClick={fechar}>×</button></div>
         <div className="mb">
           <p className="muted" style={{ marginTop: 0, fontSize: 12.5 }}>
-            Parte do padrão de {nomePapel(m.papel).toLowerCase()}{m.interno ? " definido pelo administrador em Admin › Permissões" : ""}. A mudança vale só para esta pessoa, neste projeto. {enc ? "O encarregado nunca vê valores, mesmo que os marque." : ""}
+            Parte do padrão de {nomePapel(m.papel).toLowerCase()}{m.interno ? " definido pelo administrador em Empresa › Permissões" : ""}. A mudança vale só para esta pessoa, aqui. {enc ? "O encarregado nunca vê valores, mesmo que os marque." : ""}
           </p>
           <div className="tw">
             <table className="pp-tab">
@@ -149,12 +149,13 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
   if (!cloud)
     return (
       <div className="card pessoas">
-        <div className="ch"><h3>Pessoas do projeto</h3></div>
-        <div className="cb muted">Os convites e as permissões por projeto funcionam com contas reais. Neste modo local (só para testes), cada pessoa entra pelo seu perfil.</div>
+        <div className="ch"><h3>Pessoas da obra</h3></div>
+        <div className="cb muted">Os convites e as permissões por obra funcionam com contas reais. Neste modo local (só para testes), cada pessoa entra pelo seu perfil.</div>
       </div>
     );
-  if (!lista) return <div className="card pessoas"><div className="ch"><h3>Pessoas do projeto</h3></div><div className="cb muted">A carregar…</div></div>;
+  if (!lista) return <div className="card pessoas"><div className="ch"><h3>Pessoas da obra</h3></div><div className="cb muted">A carregar…</div></div>;
 
+  const eObra = !!(X.S.obras || {})[refId];
   const euId = X.eu && X.eu.id;
   const admin = X.membro && X.membro.papel === "admin";
   const gere = admin || lista.some((m) => m.user_id === euId && m.papel === "responsavel" && m.interno);
@@ -166,7 +167,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     setAviso("");
     const em = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { setAviso("Escreva um email válido."); return; }
-    if (lista.some((m) => (m.email || "").toLowerCase() === em)) { setAviso("Essa pessoa já está neste projeto."); return; }
+    if (lista.some((m) => (m.email || "").toLowerCase() === em)) { setAviso("Essa pessoa já está " + (eObra ? "nesta obra." : "neste projeto.")); return; }
     const da = membrosEmp.find((m) => (m.email || "").toLowerCase() === em);
     if (papel === "responsavel" && !da) { setAviso("O responsável tem de ser uma pessoa da empresa."); return; }
     const row: any = { empresa_id: X.empId, ref: refId, email: em, nome: nome.trim() || (da && da.nome) || null, papel, interno: !!da };
@@ -189,9 +190,9 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
       const r = await X.sb.from("projeto_membros").insert(row);
       if (r.error) { setAviso(r.error.message); return; }
     }
-    X.toast(da ? `${row.nome || em} foi juntado ao projeto.`
-        : enviado === "email" ? `Convite enviado por email a ${em}. Entra no projeto depois de aceitar.`
-          : `Convite registado para ${em}. Aparece-lhe na app ao entrar; entra no projeto depois de aceitar.`);
+    X.toast(da ? `${row.nome || em} foi juntado ${eObra ? "à obra" : "ao projeto"}.`
+        : enviado === "email" ? `Convite enviado por email a ${em}. Entra ${eObra ? "na obra" : "no projeto"} depois de aceitar.`
+          : `Convite registado para ${em}. Aparece-lhe na app ao entrar; entra ${eObra ? "na obra" : "no projeto"} depois de aceitar.`);
     setEmail(""); setNome("");
     carregar();
   };
@@ -203,17 +204,17 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     carregar();
   };
   const retirar = async (m: Membro) => {
-    if (!confirm(`Retirar ${m.nome || m.email} deste projeto? O que escreveu fica no projeto, com o nome dele como autor.`)) return;
+    if (!confirm(`Retirar ${m.nome || m.email} ${eObra ? "desta obra" : "deste projeto"}? O que escreveu fica ${eObra ? "na obra" : "no projeto"}, com o nome dele como autor.`)) return;
     const r = await X.sb.from("projeto_membros").delete().eq("id", m.id);
     if (r.error) { X.toast(r.error.message); return; }
-    X.toast((m.nome || m.email) + " saiu do projeto.");
+    X.toast((m.nome || m.email) + (eObra ? " saiu da obra." : " saiu do projeto."));
     carregar();
   };
 
   return (
     <div className="card pessoas">
       <div className="ch">
-        <h3>Pessoas do projeto{titulo ? " · " + titulo : ""}</h3>
+        <h3>{eObra ? "Pessoas da obra" : "Pessoas do projeto"}{titulo ? " · " + titulo : ""}</h3>
         <span className="pill" title="O dono de obra não conta">Convidados com edição: {editores}</span>
       </div>
       {erro ? <div className="cb neg">{erro}</div> : null}
@@ -231,13 +232,13 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
                   {gere && m.user_id !== euId ? <button type="button" className="btn sm" onClick={() => retirar(m)}>Retirar</button> : null}
                 </td>
               </tr>
-            )) : <tr><td colSpan={4} className="muted">Ainda ninguém neste projeto.</td></tr>}
+            )) : <tr><td colSpan={4} className="muted">{eObra ? "Ainda ninguém nesta obra." : "Ainda ninguém neste projeto."}</td></tr>}
           </tbody>
         </table>
       </div>
       {gere ? (
         <form className="cb pp-conv" onSubmit={convidar}>
-          <h4 className="fh">Convidar para este projeto</h4>
+          <h4 className="fh">{eObra ? "Convidar para esta obra" : "Convidar para este projeto"}</h4>
           <div className="pp-grid">
             <div className="fld"><label htmlFor={"pp-e-" + refId}>Email</label><input id={"pp-e-" + refId} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
             <div className="fld"><label htmlFor={"pp-n-" + refId}>Nome (opcional)</label><input id={"pp-n-" + refId} value={nome} onChange={(e) => setNome(e.target.value)} /></div>
@@ -249,12 +250,12 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
           </div>
           {aviso ? <div className="merr" role="alert">{aviso}</div> : null}
           <p className="muted" style={{ fontSize: 12.5, margin: "6px 0 10px" }}>
-            Os convidados recebem um email e só entram depois de aceitar o convite. Entram de graça e só veem este projeto. Quem é da empresa entra conforme o seu perfil.
+            Os convidados recebem um email e só entram depois de aceitar o convite. Entram de graça e só veem {eObra ? "esta obra" : "este projeto"}. Quem é da empresa entra conforme o seu perfil.
           </p>
           <button type="submit" className="btn primary big">Convidar</button>
         </form>
       ) : (
-        <div className="cb muted" style={{ fontSize: 12.5 }}>Só o responsável do projeto ou o administrador da empresa convida pessoas.</div>
+        <div className="cb muted" style={{ fontSize: 12.5 }}>Só o responsável {eObra ? "da obra" : "do projeto"} ou o administrador da empresa convida pessoas.</div>
       )}
       {aEditar ? <Permissoes m={aEditar} emp={permEmp} fechar={() => setAEditar(null)} guardar={(v, e) => guardarPerm(aEditar, v, e)} /> : null}
     </div>

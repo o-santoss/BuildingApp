@@ -46,7 +46,7 @@ function PlaneamentoCompleto() {
 
   return (
     <div className="wrap">
-      <Head eyebrow="Pessoas e equipas" title="Planeamento semanal">
+      <Head eyebrow="Pessoas" title="Planeamento semanal">
         <button type="button" className="btn" data-act="semana" data-n="-7">‹ Anterior</button>
         <button type="button" className="btn" data-act="semana" data-n="0">Esta semana</button>
         <button type="button" className="btn" data-act="semana" data-n="7">Seguinte ›</button>

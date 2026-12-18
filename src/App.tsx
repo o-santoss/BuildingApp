@@ -28,7 +28,7 @@ import TemaCard, { TemaSync } from "./react/Tema";
 import EquipasEcra from "./react/EquipasEcra";
 import Agenda from "./react/Agenda";
 import { Documentos, TesourariaGeral, FaturacaoMovel, limparCompleto, pedirCompleto } from "./react/Movel";
-import { SubMenu, TopoIcones, TabelasCartoes } from "./react/Construtor";
+import { SubMenu, TopoIcones, TabelasCartoes, novoMenu } from "./react/Construtor";
 import { Ocorrencias, Materiais, Maquinas, Contactos } from "./react/Estaleiro";
 
 // Pré-visualização de um ramo ligada a uma base de dados (ver vite.config.ts).
@@ -126,6 +126,8 @@ function ReactScreen() {
   const screen = useScreen();
   useLegacy();
   if (L()) limparCompleto(L());
+  // Um só «Hoje» (18/12/2026): o antigo «Painel» do administrador abre o Hoje, que já tem os mesmos números.
+  if (L() && L().route === "painel" && novoMenu(L()) && location.hash === "#painel") location.replace("#resumo");
   const host = typeof document !== "undefined" ? document.getElementById("rx-view") : null;
   if (!screen || !host) return null;
   const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, fichas: <Fichas />, perguntas: <Perguntas />, notificacoes: <CentralAvisos />, perfil: <Perfil /> };

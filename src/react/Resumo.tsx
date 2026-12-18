@@ -73,7 +73,7 @@ export default function Resumo() {
   ) : null;
   const blocoProj = projetos.length ? (
     <section className="card">
-      <div className="ch rs-hdr"><h3>Os meus projetos</h3><a href="#projetos">Ver todos</a></div>
+      <div className="ch rs-hdr"><h3>Projetos de arquitetura</h3><a href="#projetos">Ver todos</a></div>
       <div>
         {projetos.slice(0, 6).map((p: any) => (
           <a key={p.id} className="rs-obra" href={"#projeto-" + p.id}>

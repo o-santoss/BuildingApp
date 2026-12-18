@@ -23,7 +23,7 @@ let meusProjetos=new Set();
 let convProj=[];
 const PAPEL_NOME={responsavel:'responsável',cliente:'dono de obra',arquiteto:'arquiteto',engenheiro:'engenheiro',construtor:'construtor',fiscalizacao:'fiscalização',pm:'gestor de projeto',encarregado:'encarregado',outro:'convidado'};
 async function convProjLer(){try{const q=await sb.rpc('meus_convites_projeto');convProj=(q&&!q.error&&q.data)||[]}catch(e){convProj=[]}return convProj}
-const convProjHtml=()=>convProj.map(c=>`<div class="conv-proj"><div><strong>${esc(c.projeto||'Projeto')}</strong><span class="muted">${esc(c.empresa||'')}${c.convidado_por?' · convite de '+esc(c.convidado_por):''} · como ${esc(PAPEL_NOME[c.papel]||c.papel)}</span></div><div class="conv-proj-bt">${btn('Recusar','convResp',{id:c.id,v:''})}${btn('Aceitar','convResp',{id:c.id,v:'1'},'primary')}</div></div>`).join('');
+const convProjHtml=()=>convProj.map(c=>`<div class="conv-proj"><div><strong>${esc(c.projeto||'Obra')}</strong><span class="muted">${esc(c.empresa||'')}${c.convidado_por?' · convite de '+esc(c.convidado_por):''} · como ${esc(PAPEL_NOME[c.papel]||c.papel)}</span></div><div class="conv-proj-bt">${btn('Recusar','convResp',{id:c.id,v:''})}${btn('Aceitar','convResp',{id:c.id,v:'1'},'primary')}</div></div>`).join('');
 // Papel desta pessoa em cada projeto, como "empresa/ref" → papel (17/12/2026): os papéis só existem dentro dos projetos.
 let meusPapeis=new Map();
 function projetoAbertoId(){const r=route||'';return r.startsWith('obra-')?r.slice(5):r.startsWith('projeto-')?r.slice(8):(window.LPJ_PROJETO_ABERTO?window.LPJ_PROJETO_ABERTO(r):'')}
@@ -121,7 +121,7 @@ function vLogin(){
   <form id="lgf" data-f="criar">${email}
   <div class="fld"><label for="lg-p">Palavra-passe</label><div class="ac-pass"><input id="lg-p" type="password" autocomplete="new-password" minlength="8" required aria-describedby="lg-p-ajuda">${olho}</div><small id="lg-p-ajuda">Pelo menos 8 caracteres.</small></div>
   ${msg}${reenv}<button class="btn primary big ac-largo" type="submit">Criar conta grátis</button>
-  <p class="ac-nota">Foi convidado para uma obra? Use o email do convite: entra logo no projeto. Ao criar conta, confirma que leu a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p></form>
+  <p class="ac-nota">Foi convidado para uma obra? Use o email do convite: entra logo na obra. Ao criar conta, confirma que leu a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p></form>
   <p class="ac-troca">Já tem conta? <button type="button" class="ac-ligacao" data-act="loginTab" data-t="entrar">Entrar</button></p>`);
   return acesso('entrar',`<h1>Entrar</h1><p class="ac-sub">Entre com o email e a palavra-passe da sua conta.</p>
   <form id="lgf" data-f="entrar">${email}
@@ -141,12 +141,12 @@ function vSemEmpresa(){if(!eu)return acesso('geral',`<h1>Locqui</h1><div class="
   return`<div class="conta"><header class="ct-topo"><a class="ct-marca" href="./" aria-label="Página inicial"><img src="logo.png" alt=""><span>Locqui</span></a><span class="ct-sp"></span><span class="ct-plano">Conta grátis</span><span class="ct-email">${em}</span><button type="button" class="btn" data-act="sair">Sair</button></header>
   <main class="ct-corpo">
   ${cloudMsg?`<div class="note">${esc(cloudMsg)}</div>`:''}
-  <section class="ct-ola"><h1>Olá${nome?', '+esc(nome):''}!</h1><p>A sua conta já está criada. Com a conta grátis, vê aqui os projetos para onde for convidado.</p></section>
+  <section class="ct-ola"><h1>Olá${nome?', '+esc(nome):''}!</h1><p>A sua conta já está criada. Com a conta grátis, vê aqui as obras para onde for convidado.</p></section>
   <div class="ct-grelha">
-   <section class="ct-cartao ct-projetos" aria-labelledby="ct-h-proj"><div class="ct-cab"><h2 id="ct-h-proj">Os meus projetos</h2><span class="ct-conta">0</span></div>
-    ${convProj.length?`<p class="ct-conv-txt">${convProj.length===1?'Tem um convite à espera':'Tem '+convProj.length+' convites à espera'}. Só entra no projeto depois de aceitar.</p>${convProjHtml()}`:''}
-    <div class="ct-vazio"${convProj.length?' hidden':''}>${ctIc('pasta')}<h3>Ainda não foi convidado para nenhum projeto</h3><p>Quando um construtor, um gabinete ou um dono de obra o convidar, o projeto aparece aqui sozinho.</p></div>
-    <ol class="ct-passos"><li><b>1</b><span>Dê o seu email a quem gere a obra: <strong>${em}</strong></span></li><li><b>2</b><span>Essa pessoa convida-o na Locqui.</span></li><li><b>3</b><span>Volte a esta página: o projeto já cá está.</span></li></ol>
+   <section class="ct-cartao ct-projetos" aria-labelledby="ct-h-proj"><div class="ct-cab"><h2 id="ct-h-proj">As minhas obras</h2><span class="ct-conta">0</span></div>
+    ${convProj.length?`<p class="ct-conv-txt">${convProj.length===1?'Tem um convite à espera':'Tem '+convProj.length+' convites à espera'}. Só entra na obra depois de aceitar.</p>${convProjHtml()}`:''}
+    <div class="ct-vazio"${convProj.length?' hidden':''}>${ctIc('pasta')}<h3>Ainda não foi convidado para nenhuma obra</h3><p>Quando um construtor, um gabinete ou um dono de obra o convidar, a obra aparece aqui sozinha.</p></div>
+    <ol class="ct-passos"><li><b>1</b><span>Dê o seu email a quem gere a obra: <strong>${em}</strong></span></li><li><b>2</b><span>Essa pessoa convida-o na Locqui.</span></li><li><b>3</b><span>Volte a esta página: a obra já cá está.</span></li></ol>
     <div class="ct-acoes"><button type="button" class="btn" data-act="ctCopiar">Copiar o meu email</button><button type="button" class="btn" data-act="ctRever">Ver se já há convites</button></div>
     <p class="ac-nota">Recebeu um convite e não aparece? Confirme que entrou com o mesmo email para onde o convite foi enviado.</p>
    </section>

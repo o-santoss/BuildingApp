@@ -55,7 +55,7 @@ function itens(X: any): Item[] {
     grupos.filter(([g]) => !["Conta", "Cadastro"].includes(g)).forEach(([g, hs]) => {
       const l = hs.filter((h) => !["resumo", "agenda", "hoje"].includes(h) || (h === "hoje" && home !== "hoje"));
       if (!l.length) return;
-      out.push({ k: g, nome: rotuloCurto(g).replace("Os meus projetos", "Projetos"), href: "#" + l[0], icone: ICONES[g] || iconDe(X, l[0]), on: l.includes(cur) && !r.startsWith("obra-") });
+      out.push({ k: g, nome: rotuloCurto(g).replace("As minhas obras", "Obras"), href: "#" + l[0], icone: ICONES[g] || iconDe(X, l[0]), on: l.includes(cur) && !r.startsWith("obra-") });
     });
   }
   return out.map((i) => ({ ...i, nome: it[i.k] && i.k !== "hoje" ? it[i.k][0] : i.nome }));
@@ -207,7 +207,7 @@ function colunaDe(X: any) {
         {X.can("obras") ? (
           <button type="button" className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] === "pessoas" && "on")} onClick={() => { X.ui.tab[ob.id] = "pessoas"; if (r === "obra-" + ob.id) X.render(); else location.hash = "#obra-" + ob.id; }}>Pessoas e convites</button>
         ) : null}
-        <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Todos os projetos</a>
+        <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Todas as obras</a>
       </div>
     );
   }
@@ -238,7 +238,7 @@ function colunaDe(X: any) {
   if (hs.length < 2) return null;
   return (
     <div className="col2-in">
-      <div className="col2-cab"><strong>{g[0].replace("Os meus projetos", "Projetos")}</strong></div>
+      <div className="col2-cab"><strong>{g[0].replace("As minhas obras", "Obras")}</strong></div>
       {hs.map((h) => (
         <a key={h} href={"#" + h} className={cx("col2-i", cur === h && "on")} aria-current={cur === h ? "page" : undefined}>
           <span>{it[h][0]}</span>{bd[h] ? <b className="badge">{bd[h]}</b> : null}

@@ -53,7 +53,7 @@ export function ObraMovel({ X, ob, completa }: { X: any; ob: any; completa: () =
         <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avanço da obra"><i style={{ width: pct + "%" }} /></div>
         <div className="muted">{pct}% feito{ob.conclusao ? " · fim previsto a " + dm(ob.conclusao) : ""}{c.atrasada ? " · atrasada " + c.diasAtraso + " dia(s)" : ""}</div>
       </div>
-      <h2 className="mv-h2">Neste projeto</h2>
+      <h2 className="mv-h2">Nesta obra</h2>
       <div className="ob-botoes">
         {botoesObra(X).map(([k, nome, href, icone]) => (
           <button key={k} type="button" className="sm-q" onClick={() => {
@@ -226,7 +226,7 @@ export function Documentos() {
   const obras = obrasFiltro(X).filter((o: any) => !f || o.id === f);
   return (
     <div className="wrap">
-      <div className="phead"><div><div className="eyebrow">Operações</div><h1>Documentos</h1></div></div>
+      <div className="phead"><div><div className="eyebrow">Obra</div><h1>Documentos</h1></div></div>
       {obras.map((o: any) => (
         <div key={o.id}>
           {!f ? <h2 className="mv-h2">{nomeCurtoObra(o)}</h2> : null}

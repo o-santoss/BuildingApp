@@ -91,7 +91,7 @@ export function menuDe(X: any) {
     ...(X.perfil === "encarregado" ? ["maquinas"] : []),
     ...(X.perfil === "pm" && !convidado(X) ? ["equipamentos"] : []),
   ];
-  if (participante(X)) grupos = [["Os meus projetos", CONV.filter((h) => pode(h))], ["Equipa", EQ.filter((h) => pode(h))], ["Empresa", EMP.filter((h) => pode(h))], ["Conta", ["ajuda"]]];
+  if (participante(X)) grupos = [["As minhas obras", CONV.filter((h) => pode(h))], ["Equipa", EQ.filter((h) => pode(h))], ["Empresa", EMP.filter((h) => pode(h))], ["Conta", ["ajuda"]]];
   else if (menu) grupos = menu.map(([g, hs]) => [g, hs.filter((h) => pode(h) && (EXTRA[h] || !X.navOn || X.navOn(h)))] as Grupo);
   else {
     // quem vê tudo (administrador): o menu antigo, com "Projeto" junto a "Operação" para ficarem 5 secções
@@ -124,7 +124,7 @@ export function menuDe(X: any) {
 }
 
 // Nome que se vê de cada grupo (a chave interna não muda). «Equipas» era também o nome de uma página.
-const ROTULOS: Record<string, string> = { Equipas: "Pessoas e equipas", Cadastro: "Registos" };
+const ROTULOS: Record<string, string> = { Equipas: "Pessoas", Cadastro: "Registos" };
 export const rotuloGrupo = (g: string) => ROTULOS[g] || g;
 const CURTOS: Record<string, string> = { Equipas: "Pessoas", Cadastro: "Registos" };
 export const rotuloCurto = (g: string) => CURTOS[g] || g;

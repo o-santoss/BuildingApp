@@ -43,6 +43,30 @@ export function useEmpresa(X: any): Empresa | null {
 
 const PAPEL: Record<string, string> = { engenheiro: "editar desenhos", arquiteto: "editar desenhos", cliente: "ver e aprovar", fiscalizacao: "ver e aprovar autos", encarregado: "fotos, diário e tarefas", construtor: "editar", pm: "editar", outro: "ver" };
 
+// Números das obras ativas (vinham do ecrã «Painel»). Os valores só aparecem a quem os pode ver.
+function NumerosObras({ X }: { X: any }) {
+  if (!X.can("obras")) return null;
+  const cs = X.list("obras").filter((o: any) => !o.arquivada && X.ATIVAS.includes(o.estado)).map((o: any) => [o, X.obraCalc(o)]);
+  if (!cs.length) return null;
+  const emc = cs.filter((x: any) => x[0].estado === "em-curso");
+  const atr = cs.filter((x: any) => x[1].atrasada).length;
+  const fin = X.can("custos") || X.can("autos");
+  const soma = (f: (x: any) => number) => cs.reduce((n: number, x: any) => n + (Number(f(x)) || 0), 0);
+  const cart = soma((x) => x[1].adjud), cert = soma((x) => x[1].certificado);
+  const av = emc.length ? emc.reduce((n: number, x: any) => n + (Number(x[1].avanco) || 0), 0) / emc.length : 0;
+  return (
+    <>
+      <div className="hc-sec"><h2 className="mv-h2">Obras em números</h2><a href="#obras">Ver todas</a></div>
+      <div className="mv-kpis ad-num">
+        <div className="mv-kpi"><div className="kl">Obras ativas</div><div className="kv">{cs.length}</div><div className="muted">{emc.length} em curso{atr ? " · " + atr + " com prazo ultrapassado" : ""}</div></div>
+        {fin ? <div className="mv-kpi"><div className="kl">Adjudicado</div><div className="kv">{X.eur(cart)}</div><div className="muted">{X.eur(cart - cert)} por executar</div></div> : null}
+        {fin ? <div className="mv-kpi"><div className="kl">Certificado</div><div className="kv">{X.eur(cert)}</div><div className="muted">autos aprovados</div></div> : null}
+        <div className="mv-kpi"><div className="kl">Avanço médio</div><div className="kv">{X.nf(av, 0)} %</div><div className="muted">das obras em curso</div></div>
+      </div>
+    </>
+  );
+}
+
 export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
   const emp = useEmpresa(X);
   const [retirados, setRetirados] = useState<string[]>([]);
@@ -109,7 +133,9 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
       )) : <div className="card"><div className="cb muted">Não há convites à espera.</div></div>}
 
       <ProximasReunioes X={X} />
-      <h2 className="mv-h2">As tuas obras</h2>
+      {/* O antigo «Painel» (18/12/2026): os números das obras passam a ser um bloco do Hoje. */}
+      <NumerosObras X={X} />
+      <h2 className="mv-h2">As suas obras</h2>
       <div className="hc-obras">
         {top.map((o: any) => (
           <a key={o.id} className="hc-ob" href={"#obra-" + o.id} onClick={() => setFiltroObra(o.id, false)}>

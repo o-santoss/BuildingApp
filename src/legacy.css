@@ -545,6 +545,10 @@ a{color:var(--petroleo)}
 /* submenu: uma linha de quadrados e o filtro de obra a toda a largura */
 .submenu{padding:10px 12px 0;display:flex;flex-direction:column;gap:8px}
 .sm-quadros{display:grid;gap:6px}
+/* secções com muitas entradas (Gestão, Registos): os quadrados deslizam para o lado, com o nome por extenso */
+.sm-quadros.desliza{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px 2px}
+.sm-quadros.desliza::-webkit-scrollbar{display:none}
+.sm-quadros.desliza .sm-q span{white-space:normal;text-align:center;line-height:1.15}
 .sm-q{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 2px;border:1px solid var(--borda);border-radius:10px;background:var(--superficie);color:var(--texto);text-decoration:none;font:inherit;font-size:11px;font-weight:600;line-height:1.15;text-align:center;cursor:pointer;min-width:0}
 .sm-q span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sm-q svg{width:22px;height:22px;fill:none;stroke:var(--petroleo);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
