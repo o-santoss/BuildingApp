@@ -199,8 +199,8 @@ export default function Desenhos() {
 
   return (
     <div className="wrap desenhos">
-      <DesenhosAbas X={X} />
       <Head eyebrow="Projeto" title="Desenhos">{ed ? <button type="button" className="btn primary" onClick={novo}>+ Novo desenho</button> : null}</Head>
+      <DesenhosAbas X={X} />
       <div className="kpis">
         <Kpi l="Desenhos" v={String(grupos.length)} s={todos.length + " revisões no total"} cls="hl" />
         <Kpi l="Em estudo" v={String(emEstudo)} s="última revisão ainda não aprovada" cls={emEstudo ? "warn" : ""} />

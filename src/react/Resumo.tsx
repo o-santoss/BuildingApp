@@ -175,7 +175,7 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb }: any) {
     <div className="wrap resumo hoje-c">
       <h1>{saudacao(X)}</h1>
 
-      <h2 className="mv-h2">As tuas obras</h2>
+      <h2 className="mv-h2">As suas obras</h2>
       <div className="hc-obras" aria-label="Obras mais usadas">
         {top.map((o: any) => (
           <a key={o.id} className="hc-ob" href={"#obra-" + o.id} onClick={() => setFiltroObra(o.id, false)}>

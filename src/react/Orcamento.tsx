@@ -63,7 +63,7 @@ export default function Orcamento({ X, ob }: { X: any; ob: any }) {
       {showC ? (
         <p className="muted orc-formula">
           <strong>Margem de lucro ({X.nf(sel.margem, 1)} %)</strong>: o que se soma ao custo direto mais os encargos de estrutura ({X.nf(sel.encargos, 1)} %).{" "}
-          <strong>Margem bruta ({X.nf(T.margem, 1)} %)</strong>: (total sem IVA − custo direto) ÷ total sem IVA. É maior porque inclui os encargos de estrutura e a margem de lucro.
+          <strong>Margem bruta ({X.nf(T.margem, 1)} %)</strong>: (total sem IVA − custo direto) ÷ total sem IVA.{T.margem > sel.margem ? " É maior porque inclui os encargos de estrutura e a margem de lucro." : ""}
         </p>
       ) : null}
 

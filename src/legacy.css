@@ -1028,7 +1028,7 @@ a{color:var(--petroleo)}
 /* Resultados: nome da obra com espaço */
 .res-tab .res-ob{min-width:240px;position:sticky;left:0;background:var(--surface);z-index:1}
 .res-tab td{white-space:nowrap}.res-tab td.res-ob{white-space:normal}
-.orc-formula{font-size:12.5px;margin:-4px 0 14px;max-width:900px}
+.orc-formula{font-size:12.5px;margin:8px 0 14px;max-width:900px}
 /* Etiquetas dos campos: a mesma letra do texto, legíveis */
 .fld label,.lab{font-family:inherit;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text)}
 .fld small{font-size:12px}
@@ -1208,3 +1208,26 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
 }
 /* O aviso de proteção de dados espera enquanto há uma janela aberta ou o tutorial está a correr, para não tapar os botões */
 body:has(.ov) #rgpd,body.tut-on #rgpd{display:none}
+
+/* 18/12/2026: «Anular» só aparece quando há alguma coisa para desfazer */
+#undo:disabled{display:none}
+/* 18/12/2026: cabeçalhos de tabela e sobretítulos em letra normal (sem maiúsculas pequenas) */
+th{font:600 12px var(--body);letter-spacing:0;text-transform:none}
+.eyebrow{font:600 12px var(--body);letter-spacing:0;text-transform:none}
+.dl div span{font:600 12px var(--body);letter-spacing:0;text-transform:none}
+.ad-v.ad-txt{white-space:normal;overflow:visible;line-height:1.15}
+/* 18/12/2026 (telemóvel): cartão mais arrumado — a primeira célula é o título, sem etiqueta; sem fundo ao tocar */
+@media (max-width:820px){
+  body.novo-menu table.cards tbody td:first-child[data-label]::before{display:none}
+  body.novo-menu table.cards tbody td:first-child{display:block;font-weight:600;font-size:15px;padding-bottom:6px;margin-bottom:4px;border-bottom:1px solid var(--divisoria)}
+  body.novo-menu table.cards tbody td:first-child .ob-label{text-align:left}
+  body.novo-menu table.cards tr td,body.novo-menu table.cards tr:hover td{background:none}
+  /* separadores da Administração numa só fila, que desliza para o lado */
+  .adm-seps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 10px}
+  .adm-seps::-webkit-scrollbar{display:none}
+  .adm-sep{flex:none;white-space:nowrap}
+}
+/* separadores de Desenhos (Desenhos, Fichas, Perguntas): pequenos, por baixo do título */
+.sm-quadros.des-abas{display:flex;gap:6px;margin:0 0 12px}
+.sm-quadros.des-abas .sm-q{flex-direction:row;min-height:36px;padding:6px 14px;border-radius:999px;font-size:13px;gap:6px}
+.sm-quadros.des-abas .sm-q svg{width:16px;height:16px}

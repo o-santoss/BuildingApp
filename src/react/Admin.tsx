@@ -7,7 +7,7 @@ import { ProximasReunioes } from "./Agenda";
 
 // Administrador (PDF de 14/12/2026, secção 4): o Hoje abre com a empresa (utilizadores, plano e convites),
 // depois os avisos, os convites por aceitar e, no fim, as obras.
-type Empresa = { utilizadores: number | null; plano: string; convites: any[]; exemplo: boolean; novos: number };
+type Empresa = { utilizadores: number | null; dias?: number | null; plano: string; convites: any[]; exemplo: boolean; novos: number };
 
 export function useEmpresa(X: any): Empresa | null {
   const t = useLegacy();
@@ -34,7 +34,8 @@ export function useEmpresa(X: any): Empresa | null {
         ...((c.data || []) as any[]).map((x) => ({ id: "e" + x.id, tabela: "convites", rid: x.id, nome: x.nome || x.email, email: x.email, papel: "colega da empresa", obra: null, edita: false, pendente: false })),
         ...((pm.data || []) as any[]).map((x) => ({ id: "p" + x.id, tabela: "projeto_membros", rid: x.id, nome: x.nome || x.email, email: x.email, papel: x.papel, obra: (X.S.obras || {})[x.ref] || (X.S.projetos || {})[x.ref] || null, edita: !x.interno && (x.escrever ? x.escrever.length > 0 : x.papel !== "cliente"), pendente: x.aprovacao === "pendente" })),
       ];
-      setE({ utilizadores: u.data ? u.data.internos : null, plano: u.data ? u.data.nome : "", convites: conv.sort((a, b) => Number(!!b.pendente) - Number(!!a.pendente)), exemplo: false, novos: conv.length });
+      const ate = u.data && u.data.plano === "experimental" && u.data.experimental_ate ? Math.ceil((+new Date(u.data.experimental_ate) - Date.now()) / 86400000) : null;
+      setE({ utilizadores: u.data ? u.data.internos : null, dias: ate, plano: u.data ? u.data.nome : "", convites: conv.sort((a, b) => Number(!!b.pendente) - Number(!!a.pendente)), exemplo: false, novos: conv.length });
     })();
     return () => { ok = false; };
   }, [cloud, X && X.empId, cloud ? 0 : t]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,7 +102,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
         </button>
         <button type="button" className="hc-ob" onClick={() => irDefinicoes(X, "plano")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg>
-          <strong className="ad-v ad-txt">{emp ? String(emp.plano || "—").replace(/^(Período )?experimental$/i, "Teste") : "…"}</strong><span className="hc-nome">Plano</span>
+          <strong className="ad-v ad-txt">{emp ? (/^(Período )?experimental$/i.test(String(emp.plano || "")) ? "Período experimental" + (emp.dias != null ? " · " + (emp.dias > 0 ? emp.dias + (emp.dias === 1 ? " dia" : " dias") : "terminou") : "") : String(emp.plano || "—")) : "…"}</strong><span className="hc-nome">Plano</span>
         </button>
         <button type="button" className="hc-ob" onClick={() => irDefinicoes(X, "utilizadores")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -113,7 +114,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
       <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">Ver os {avisos.length}</a> : null}</div>
       {avisos.length ? avisos.slice(0, 1).map((a) => (
         <section key={a.k} className="atencao-card hc-aviso" aria-label="Aviso">
-          <span className="mv-eyebrow">{a.k === "conv" ? "Convites" : a.quando ? dataCurta(X, a.quando) : ""}</span>
+          <span className="mv-eyebrow">{a.k === "conv" ? "Convites" + (conv.length ? " · " + conv.length : "") : a.quando ? dataCurta(X, a.quando) : ""}</span>
           <strong>{a.txt}</strong>
           {a.k === "conv" ? <button type="button" className="btn" onClick={() => { const el = document.getElementById("ad-convites"); if (el) el.scrollIntoView({ block: "start" }); }}>{a.botao}</button> : <a className="btn" href={a.href}>{a.botao}</a>}
         </section>
