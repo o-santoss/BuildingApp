@@ -30,13 +30,13 @@ export const AREAS: [string, string, string[], boolean][] = [
 const PADRAO_VER: Record<string, string[]> = {
   cliente: ["obras", "projetos", "autos", "aprovacoes", "parcelas", "fotos", "desenhos", "documentos", "docs", "atas", "etapas", "mensagens", "propostas", "pedidos", "escolhas"],
   fiscalizacao: ["obras", "projetos", "desenhos", "vistos", "tarefas", "diario", "fotos", "atas", "etapas", "prazos", "documentos", "docs", "mensagens", "planos", "autos", "aprovacoes"],
-  encarregado: ["obras", "planos", "presencas", "fotos", "diario", "desenhos", "tarefas", "vistos"],
+  encarregado: ["obras", "planos", "presencas", "fotos", "diario", "desenhos", "tarefas", "vistos", "mensagens"],
   _: ["obras", "projetos", "desenhos", "vistos", "tarefas", "diario", "fotos", "atas", "etapas", "prazos", "documentos", "docs", "mensagens", "planos"],
 };
 const PADRAO_ESC: Record<string, string[]> = {
   cliente: ["aprovacoes", "mensagens", "escolhas"],
   fiscalizacao: ["desenhos", "vistos", "tarefas", "diario", "fotos", "atas", "documentos", "docs", "mensagens", "aprovacoes"],
-  encarregado: ["fotos", "diario", "tarefas", "vistos"],
+  encarregado: ["fotos", "diario", "tarefas", "vistos", "mensagens"],
   _: ["desenhos", "vistos", "tarefas", "diario", "fotos", "atas", "documentos", "docs", "mensagens"],
 };
 export const verDe = (m: any): string[] => m.ver || PADRAO_VER[m.papel] || PADRAO_VER._;
@@ -45,10 +45,13 @@ export const escDe = (m: any): string[] => m.escrever || PADRAO_ESC[m.papel] || 
 // Funcionários da empresa (17/12/2026): cada papel tem um padrão (igual a padrao_interno na base de dados),
 // que o administrador pode mudar para toda a empresa (Admin › Permissões) ou por pessoa em cada projeto.
 export const COLECOES_PROJETO = AREAS.flatMap((a) => a[2]);
+export const RESERVADAS = ["custos", "cotacoes"];
 export const VALORES = AREAS.filter((a) => a[3]).flatMap((a) => a[2]);
 export const PAPEIS_EMPRESA: [string, string][] = [["pm", "Gestor de projeto"], ["construtor", "Construtor"], ["arquiteto", "Arquiteto"], ["engenheiro", "Engenheiro"], ["encarregado", "Encarregado"], ["fiscalizacao", "Fiscalização"], ["outro", "Outro"]];
 export function padraoInterno(p: string, escrita: boolean): string[] {
-  if (p === "pm" || p === "construtor" || p === "responsavel") return COLECOES_PROJETO;
+  if (p === "pm" || p === "construtor") return COLECOES_PROJETO;
+  // o responsável vê a obra toda menos os custos (18/12/2026): esses só se o administrador os ligar para ele
+  if (p === "responsavel") return COLECOES_PROJETO.filter((c) => !RESERVADAS.includes(c));
   const base = escrita ? PADRAO_ESC[p] || PADRAO_ESC._ : PADRAO_VER[p] || PADRAO_VER._;
   if (p === "engenheiro") return escrita ? [...base, "autos"] : [...base, "orcamentos", "propostas", "pedidos", "autos", "aprovacoes"];
   return base;
@@ -58,6 +61,7 @@ export function padraoInterno(p: string, escrita: boolean): string[] {
 if (typeof window !== "undefined") (window as any).LPJ_PERMISSOES = (m: any, emp: any, escrita: boolean): string[] => (m.interno ? internoDe(m, emp, escrita) : escrita ? escDe(m) : verDe(m));
 export const internoDe = (m: any, emp: any, escrita: boolean): string[] => {
   const proprio = escrita ? m.escrever : m.ver;
+  if (m.papel === "responsavel") return padraoInterno("responsavel", escrita).concat(RESERVADAS.filter((c) => (proprio || []).includes(c)));
   const e = emp && emp[m.papel];
   const l: string[] = proprio || (e && (escrita ? e.escrever : e.ver)) || padraoInterno(m.papel, escrita);
   return m.papel === "encarregado" ? l.filter((c) => !VALORES.includes(c)) : l;
@@ -226,9 +230,10 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
               <tr key={m.id} data-email={m.email || ""}>
                 <td>{m.nome || ""}<div className="muted" style={{ fontSize: 12 }}>{m.email || ""} · {estado(m)}</div></td>
                 <td>{nomePapel(m.papel)}</td>
-                <td>{m.interno ? <span className="muted">{m.papel === "responsavel" ? "Tudo" : m.ver ? "Escolhido para esta pessoa" : "Conforme o papel"}</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
+                <td>{m.interno ? <span className="muted">{m.papel === "responsavel" ? ((m.ver || []).includes("custos") ? "Tudo, com custos" : "Tudo menos custos") : m.ver ? "Escolhido para esta pessoa" : "Conforme o papel"}</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
                 <td className="r">
                   {gere && m.papel !== "responsavel" && (!m.interno || m.user_id !== euId) ? <button type="button" className="btn sm" onClick={() => setAEditar(m)}>O que vê</button> : null}{" "}
+                  {admin && m.papel === "responsavel" ? <button type="button" className="btn sm" onClick={() => ((m.ver || []).includes("custos") ? guardarPerm(m, null, null) : guardarPerm(m, RESERVADAS, RESERVADAS))}>{(m.ver || []).includes("custos") ? "Tirar os custos" : "Dar os custos"}</button> : null}{" "}
                   {gere && m.user_id !== euId ? <button type="button" className="btn sm" onClick={() => retirar(m)}>Retirar</button> : null}
                 </td>
               </tr>

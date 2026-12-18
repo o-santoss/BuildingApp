@@ -6,6 +6,8 @@ import { dataCurta, nomeCurtoObra, nomePessoa, saudacao } from "./Construtor";
 import { EquipHoje } from "./Equipamentos";
 import { ProximasReunioes } from "./Agenda";
 import { ProgObra } from "./Resumo";
+import Conversa from "./Conversa";
+import { T as TC } from "./AreaCliente";
 
 // Ecrãs do encarregado (PDF de 15/12/2026): Hoje, Ocorrências, Materiais, Máquinas e Contactos.
 // Nada aqui mostra dinheiro: os materiais guardam quantidades e entregas, nunca preços
@@ -422,12 +424,15 @@ export function Contactos({ X }: { X: any }) {
       <section className="card mv-card"><h3>Obra</h3>{pessoas.length ? pessoas.map(([n, p]) => <Linha key={p + n} n={n} papel={p} />) : <div className="muted">Sem contactos.</div>}</section>
       <section className="card mv-card"><h3>Equipa de hoje</h3>{equipa.length ? equipa.map((t: any) => <Linha key={t.id} n={semEx(t.nome)} papel={semEx(t.categoria || "")} tel={t.telefone || t.tel} />) : <div className="muted">Ninguém planeado para hoje.</div>}</section>
       {forn.length ? <section className="card mv-card"><h3>Fornecedores</h3>{forn.map((f) => <Linha key={f} n={f} papel="Materiais desta obra" />)}</section> : null}
+      {X.perfil === "encarregado" ? (
+        <section className="card mv-card est-conversa"><h3>Conversa da equipa</h3><Conversa X={X} ob={ob} lado="equipa" canal="interno" T={TC} ed={true} /></section>
+      ) : null}
       {X.can("obras") && X.perfil !== "encarregado" ? (
         <button type="button" className="mv-link mv-ligacao" onClick={() => {
           X.ui.mCanal = "interno"; X.ui.tab[ob.id] = "mensagens"; location.hash = "#obra-" + ob.id + "/mensagens";
           setTimeout(() => { const t = document.querySelector(".of-msgs textarea") as HTMLTextAreaElement | null; if (t) t.focus(); }, 500);
         }}>Escrever à equipa da obra ›</button>
-      ) : <a className="mv-link" href="#mensagens">Escrever à equipa da obra ›</a>}
+      ) : null}
     </div>
   );
 }

@@ -85,7 +85,7 @@ const AREAS_PROJETO=['obras','orc','autos','custos','fat','pres','proj'],AREAS_V
 const PAPEL_ROLE={pm:'dir',construtor:'dir',arquiteto:'med',engenheiro:'med',fiscalizacao:'med',outro:'med',encarregado:'enc',cliente:'dono'};
 // As áreas com valores seguem as permissões do papel (padrão, da empresa ou desta pessoa neste projeto); as outras, o papel.
 const AREA_COL={orc:'orcamentos',autos:'autos',custos:'custos',fat:'parcelas'};
-const canPapel=(a,l)=>{const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;const p=m&&m.papel;if(!p||p==='responsavel')return null;
+const canPapel=(a,l)=>{const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;const p=m&&m.papel;if(!p)return null;if(p==='responsavel'){if(a!=='custos')return null;const ls=x=>Array.isArray(x)&&x.includes('custos');return ls(m.escrever)?(full[a]||2)>=l:ls(m.ver)?1>=l:false}
   const c=AREA_COL[a],lista=window.LPJ_PERMISSOES;
   if(c&&lista){const v=lista(m,typeof permEmp!=='undefined'?permEmp:{},false),e=lista(m,typeof permEmp!=='undefined'?permEmp:{},true);const n=e.includes(c)?(full[a]||2):v.includes(c)?1:0;return n>=l}
   return((PERM[PAPEL_ROLE[p]]||{})[a]||0)>=l};
