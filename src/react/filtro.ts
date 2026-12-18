@@ -49,7 +49,7 @@ export function usoObras(): Record<string, number> {
 // Projeto aberto (17/12/2026): tudo o que é de um projeto vive dentro dele. Ao abrir uma obra (#obra-<id>)
 // o projeto fica aberto; os ecrãs de projeto (tarefas, fotos, desenhos…) mostram-se dentro dele, filtrados.
 // Ao ir para uma página da empresa (Hoje, Projetos, Agenda, Admin…) o projeto fecha.
-export const ROTAS_PROJETO = ["tarefas", "presencas", "fotos", "diario", "ocorrencias", "materiais", "desenhos", "fichas", "perguntas", "documentos", "hoje"];
+export const ROTAS_PROJETO = ["tarefas", "presencas", "fotos", "diario", "ocorrencias", "materiais", "desenhos", "fichas", "perguntas", "documentos", "contactos", "hoje"];
 const KP = "lpjcdb-projeto-aberto";
 let aberto = "";
 try { aberto = sessionStorage.getItem(KP) || ""; } catch (e) { /* sem armazenamento */ }
@@ -63,6 +63,17 @@ function seguirRota(inicio = false) {
   if (aberto && !inicio) setFiltroObra(aberto, false);
 }
 if (typeof window !== "undefined") { (window as any).LPJ_PROJETO_ABERTO = projetoAberto; seguirRota(true); window.addEventListener("hashchange", () => seguirRota()); }
+// Sair da obra: ao carregar no menu principal (barra do lado ou barra de baixo) a obra fecha, mesmo que o
+// destino seja um ecrã que também existe dentro das obras (Presenças, por exemplo).
+export function fecharProjeto() {
+  if (!aberto) return;
+  aberto = "";
+  try { sessionStorage.setItem(KP, ""); } catch (e) { /* sem armazenamento */ }
+}
+if (typeof document !== "undefined") document.addEventListener("click", (e) => {
+  const el = e.target as HTMLElement | null;
+  if (el && el.closest && el.closest(".rail-i, #barra-baixo a, #barra-baixo button, .mais-coluna a") && !el.closest(".rail-ob") && aberto) { fecharProjeto(); setTimeout(refresh, 0); }
+}, true);
 // O projeto aberto agora (vazio quando se está numa página da empresa).
 export function projetoAberto(route?: string): string {
   const r = String(route || "");

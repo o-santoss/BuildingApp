@@ -1255,3 +1255,4 @@ th{font:600 12px var(--body);letter-spacing:0;text-transform:none}
 .cot-cab{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px}.cot-cab .btn{margin-left:auto}
 .diario-nota{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:12px}.diario-nota span{flex:1;min-width:220px}.ad-regime{margin:14px 0}
 .ob-grupos{grid-template-columns:repeat(3,minmax(0,1fr))}.ob-grupos .sm-q span{white-space:normal;text-align:center;line-height:1.15}
+.est-tit{margin:0 0 12px}

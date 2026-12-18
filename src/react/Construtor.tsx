@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, participante, useLegacy } from "./bridge";
 import { iconDe, menuDe, rotuloGrupo } from "./NavMenu";
-import { filtroObra, prepararFiltro, setFiltroObra, useFiltroObra } from "./filtro";
+import { filtroObra, prepararFiltro, projetoAberto, setFiltroObra, useFiltroObra } from "./filtro";
 import { mudarTema, temaNoite } from "./Tema";
 import Conversa from "./Conversa";
 import { T as TC } from "./AreaCliente";
@@ -29,7 +29,7 @@ export function useMovel() {
 // está dentro de cada projeto (botoesObra, mais abaixo). A empresa fica com as equipas, a gestão e os registos.
 export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
   // 18/12/2026: «Obra» é o nome único da ficha principal (o «Projeto» é só o projeto de arquitetura dentro da obra).
-  "Obras": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "ocorrencias", "materiais", "notificacoes"], filtro: false },
+  "Obras": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "ocorrencias", "materiais", "contactos", "notificacoes"], filtro: false },
   // «Pessoas»: quem trabalha e onde (planeamento, presenças, equipas e máquinas).
   "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: [], filtro: true },
   // «Gestão»: todo o dinheiro, incluindo as despesas, os preços e os prazos de pagamento.
@@ -130,6 +130,8 @@ export function quadrosDe(X: any, g: string) {
 export function secaoDe(X: any): { g: string; q: string[]; cur: string } | null {
   const r: string = X.route || "";
   const cur = r.startsWith("obra-") ? "obras" : r.startsWith("projeto-") ? "projetos" : r.startsWith("equip-") ? "equipamentos" : r;
+  // dentro de uma obra, os ecrãs dela (presenças, contactos…) pertencem a «Obras», não à secção da empresa
+  if (!r.startsWith("obra-") && projetoAberto(r) && X.S.obras[projetoAberto(r)]) return { g: "Obras", q: quadrosDe(X, "Obras"), cur };
   for (const [g, s] of Object.entries(seccoes(X))) {
     if (s.q.includes(cur) || s.extra.includes(cur)) return { g, q: quadrosDe(X, g), cur };
   }
@@ -323,6 +325,7 @@ export function TopoIcones() {
   const s = secaoDe(X);
   const ctx = r === "resumo" ? <span className="tc-txt">{X.perfil === "admin" ? (X.PERFIS.admin || {}).nome + " · " + dataCurta(X, X.today()).toLowerCase() : dataLonga(X)}</span>
     : r.startsWith("obra-") ? <a className="tc-txt tc-volta" href="#resumo">‹ Hoje</a>
+      : projetoAberto(r) && X.S.obras[projetoAberto(r)] ? <a className="tc-txt tc-volta" href={"#obra-" + projetoAberto(r)}>‹ {nomeCurtoObra(X.S.obras[projetoAberto(r)])}</a>
       : s && seccoes(X)[s.g] && seccoes(X)[s.g].filtro ? <span className="tc-txt">{X.perfil === "encarregado" ? nomeCurtoObra(obrasEnc(X).find((o: any) => o.id === f) || obrasEnc(X)[0] || {}) : f && X.S.obras[f] ? nomeCurtoObra(X.S.obras[f]) : "Todas as obras"}</span> : null;
   return (
     <>

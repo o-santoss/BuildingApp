@@ -1,7 +1,7 @@
 import { carregarLivro, livroAgora, porResponder } from "./livro";
 import { useRef, useState } from "react";
 import { cx } from "./bridge";
-import { filtroObra, setFiltroObra, useFiltroObra, usoObras } from "./filtro";
+import { filtroObra, projetoAberto, setFiltroObra, useFiltroObra, usoObras } from "./filtro";
 import { dataCurta, nomeCurtoObra, nomePessoa, saudacao } from "./Construtor";
 import { EquipHoje } from "./Equipamentos";
 import { ProximasReunioes } from "./Agenda";
@@ -36,7 +36,10 @@ function useObraAtual(X: any) {
   const obras = obrasEnc(X);
   return obras.find((o: any) => o.id === f) || obras[0] || null;
 }
+const TIT_EST: Record<string, string> = { ocorrencias: "Ocorrências", materiais: "Materiais", contactos: "Contactos", maquinas: "Máquinas" };
 function EscolhaObra({ X, ob }: { X: any; ob: any }) {
+  // dentro de uma obra já se sabe qual é: em vez do seletor, o nome do ecrã
+  if (X.perfil !== "encarregado" && projetoAberto(String(X.route || ""))) return <h1 className="sm-tit est-tit">{TIT_EST[String(X.route || "")] || ""}</h1>;
   const obras = obrasEnc(X);
   if (obras.length < 2) return <div className="est-obra"><span className="dot" style={{ background: ob.cor || X.CORES[0] }} />{nomeCurtoObra(ob)}</div>;
   return (
