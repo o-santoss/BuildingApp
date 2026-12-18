@@ -1028,7 +1028,7 @@ a{color:var(--petroleo)}
 /* Resultados: nome da obra com espaço */
 .res-tab .res-ob{min-width:240px;position:sticky;left:0;background:var(--surface);z-index:1}
 .res-tab td{white-space:nowrap}.res-tab td.res-ob{white-space:normal}
-.orc-formula{font-size:12.5px;margin:8px 0 14px;max-width:900px}
+.orc-formula{font-size:12.5px;margin:8px 16px 14px;max-width:900px}
 /* Etiquetas dos campos: a mesma letra do texto, legíveis */
 .fld label,.lab{font-family:inherit;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text)}
 .fld small{font-size:12px}

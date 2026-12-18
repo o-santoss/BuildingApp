@@ -15,12 +15,12 @@ const ACT={
  newOrc(d){const C=cfg(),id=uid();put('orcamentos',id,{id,obraId:d.ob,versao:1,estado:'rascunho',encargos:C.encargos,margem:C.margem,iva:C.iva,capitulos:[],criado:today()});ui.orcSel[d.ob]=id;render()},
  selOrc(d){ui.orcSel[d.ob]=d.id;render()},
  dupOrc(d){const s=S.orcamentos[d.o],n=clone(s);n.id=uid();n.versao=Math.max(...list('orcamentos').filter(o=>o.obraId===s.obraId).map(o=>o.versao))+1;n.estado='rascunho';n.criado=today();delete n.aprovadoEm;delete n.exemplo;put('orcamentos',n.id,n);ui.orcSel[s.obraId]=n.id;render();toast('Versão '+n.versao+' criada como rascunho.')},
- aprovOrc(d){const s=S.orcamentos[d.o],T=orcTotais(s);if(!orcArtigos(s).length){toast('Adicione artigos antes de aprovar.');return}
-  askConfirm('Aprovar a versão '+s.versao+' por '+eur(T.venda)+' sem IVA? O valor adjudicado da obra passa a ser este e a versão fica fechada.','Aprovar versão',()=>{const ob=S.obras[s.obraId],old=S.orcamentos[ob.orcAprovadoId];
+ aprovOrc(d){const s=S.orcamentos[d.o],T=orcTotais(s);const vz=orcVazios(s);
+  askConfirm((vz?vz+' Quer mesmo avançar assim?\n\n':'')+'Aprovar a versão '+s.versao+' por '+eur(T.venda)+' sem IVA? O valor adjudicado da obra passa a ser este e a versão fica fechada.','Aprovar versão',()=>{const ob=S.obras[s.obraId],old=S.orcamentos[ob.orcAprovadoId];
    if(old&&old.id!==s.id)put('orcamentos',old.id,Object.assign({},old,{estado:'substituido'}));
    put('orcamentos',s.id,Object.assign({},s,{estado:'aprovado',aprovadoEm:today()}));
    put('obras',ob.id,Object.assign({},ob,{orcAprovadoId:s.id,valorAdjudicado:round2(T.venda),estado:['proposta','contacto'].includes(ob.estado)?'adjudicada':ob.estado}))})},
- orcParams(d){const s=S.orcamentos[d.o];openForm({title:'Parâmetros do orçamento',values:s,fields:[{k:'encargos',l:'Encargos de estrutura (%)',t:'number'},{k:'margem',l:'Margem (%)',t:'number'},{k:'iva',l:'IVA (%)',t:'number'}],onSave:v=>{put('orcamentos',s.id,Object.assign({},s,v));if(tutOn()){tut.f.par=1;tutSave()}}})},
+ orcParams(d){const s=S.orcamentos[d.o];openForm({title:'Parâmetros do orçamento',values:s,fields:[{k:'encargos',l:'Encargos de estrutura (%)',t:'number'},{k:'margem',l:'Acréscimo sobre o custo (%)',t:'number',hint:'Soma-se ao custo direto mais os encargos. Não é a margem sobre o preço de venda.'},{k:'iva',l:'IVA (%)',t:'number'}],onSave:v=>{put('orcamentos',s.id,Object.assign({},s,v));if(tutOn()){tut.f.par=1;tutSave()}}})},
  addCap(d){openForm({title:'Novo capítulo',fields:[{k:'nome',l:'Nome do capítulo',req:1,full:1}],onSave:v=>{const o=clone(S.orcamentos[d.o]);o.capitulos.push({id:uid(),nome:v.nome,artigos:[]});put('orcamentos',o.id,o)}})},
  renCap(d){const c=S.orcamentos[d.o].capitulos.find(x=>x.id===d.cap);openForm({title:'Renomear capítulo',values:c,fields:[{k:'nome',l:'Nome do capítulo',req:1,full:1}],onSave:v=>{const o=clone(S.orcamentos[d.o]);o.capitulos.find(x=>x.id===d.cap).nome=v.nome;put('orcamentos',o.id,o)}})},
  delCap(d){askConfirm('Apagar este capítulo e todos os seus artigos?','Apagar capítulo',()=>withOrc(d.o,o=>{o.capitulos=o.capitulos.filter(x=>x.id!==d.cap)}))},
@@ -30,7 +30,9 @@ const ACT={
  compAdd(){readArt();const r=S.recursos[$('#a-rec').value];if(!r){toast('Escolha um recurso da lista.');return}artD.a.comp=artD.a.comp||[];artD.a.comp.push({recursoId:r.id,desig:r.designacao,nat:r.natureza||NATS[0],un:r.unidade||'',qtd:1,custo:num(r.custo),quebra:num(r.quebra)});paintArt()},
  compFree(){readArt();artD.a.comp=artD.a.comp||[];artD.a.comp.push({desig:'',nat:NATS[0],un:'',qtd:1,custo:0,quebra:0});paintArt()},
  compDel(d){readArt();artD.a.comp.splice(+d.i,1);paintArt()},
- artSave(){readArt();if(!artD.a.desig){$('#merr').textContent='Preencha a designação do artigo.';return}artToOrc();closeModal();render()},
+ artSave(){readArt();if(!artD.a.desig){$('#merr').textContent='Preencha a designação do artigo.';return}
+  if(num(artD.a.qtd)<0&&!artD.negOk){$('#merr').innerHTML='A quantidade é negativa: este artigo vai <strong>descontar</strong> no total. Se for uma dedução, carregue outra vez em Guardar.';artD.negOk=1;return}
+  artToOrc();closeModal();render()},
  artDel(){const d=artD;askConfirm('Apagar este artigo do orçamento?','Apagar artigo',()=>withOrc(d.orcId,o=>{const c=o.capitulos.find(x=>x.id===d.capId);c.artigos=c.artigos.filter(x=>x.id!==d.a.id)}))},
  artTipo(){readArt();const a=artD.a;if(!a.desig){$('#merr').textContent='Preencha a designação do artigo.';return}const id=uid();put('artigostipo',id,{id,codigo:a.codigo,desig:a.desig,un:a.un,custo:a.custo,comp:clone(a.comp||[])});toast('Guardado na base de preços como artigo-tipo.')},
  delTipo(d){askConfirm('Apagar este artigo-tipo? Os orçamentos que já o usaram não são alterados.','Apagar',()=>del('artigostipo',d.id))},

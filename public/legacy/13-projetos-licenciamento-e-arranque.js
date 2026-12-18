@@ -371,7 +371,7 @@ window.LPJ={
  get obraAutos(){return obraAutos},
  get obraTma(){return obraTma},
  get autoValor(){return autoValor},
- get obraOrc(){return obraOrc},
+ get obraOrc(){return obraOrc},get orcVazios(){return orcVazios},
  get byOb(){return byOb},
  get fotosOb(){return fotosOb},
  get msgsOb(){return msgsOb},

@@ -23,6 +23,8 @@ export default function Orcamento({ X, ob }: { X: any; ob: any }) {
   }
   const lock = sel.estado !== "rascunho";
   const T = X.orcTotais(sel);
+  // lucro em euros: o que fica depois do custo direto e dos encargos de estrutura
+  const lucro = T.venda - T.custo * (1 + X.num(sel.encargos) / 100);
   const canEd = ed && !lock;
   const ncol = showC ? 7 : 6;
   const caps: any[] = sel.capitulos || [];
@@ -45,7 +47,7 @@ export default function Orcamento({ X, ob }: { X: any; ob: any }) {
           ))}
         </div>
         <div className="actions">
-          <button type="button" className="btn" data-act="proposta" data-o={sel.id}>Ver proposta</button>
+          <button type="button" className="btn" data-act="proposta" data-o={sel.id}>Ver o que o cliente recebe</button>
           {canEd ? <button type="button" className="btn" data-act="orcParams" data-o={sel.id}>Parâmetros</button> : null}
           {canEd ? <button type="button" className="btn" data-act="addCap" data-o={sel.id}>+ Capítulo</button> : null}
           {ed ? <button type="button" className="btn" data-act="dupOrc" data-o={sel.id}>Nova versão</button> : null}
@@ -56,14 +58,15 @@ export default function Orcamento({ X, ob }: { X: any; ob: any }) {
 
       <div className="kpis orc-kpis">
         {showC ? <Kpi l="Custo direto" v={X.eur(T.custo)} s={`encargos ${X.nf(sel.encargos, 1)} %`} /> : null}
-        <Kpi l="Total sem IVA" v={X.eur(T.venda)} s={`margem de lucro ${X.nf(sel.margem, 1)} %`} cls="acc" />
+        <Kpi l="Total sem IVA" v={X.eur(T.venda)} s={`acréscimo de ${X.nf(sel.margem, 1)} % sobre o custo`} cls="acc" />
         {showC ? <Kpi l="Margem bruta" v={X.nf(T.margem, 1) + " %"} s={X.eur(T.venda - T.custo) + " acima do custo direto"} /> : null}
         <Kpi l="Total com IVA" v={X.eur(T.venda + T.iva)} s={`IVA ${X.nf(sel.iva, 0)} %`} />
       </div>
       {showC ? (
         <p className="muted orc-formula">
-          <strong>Margem de lucro ({X.nf(sel.margem, 1)} %)</strong>: o que se soma ao custo direto mais os encargos de estrutura ({X.nf(sel.encargos, 1)} %).{" "}
-          <strong>Margem bruta ({X.nf(T.margem, 1)} %)</strong>: (total sem IVA − custo direto) ÷ total sem IVA.{T.margem > sel.margem ? " É maior porque inclui os encargos de estrutura e a margem de lucro." : ""}
+          <strong>Acréscimo sobre o custo ({X.nf(sel.margem, 1)} %)</strong>: soma-se ao custo direto mais os encargos de estrutura ({X.nf(sel.encargos, 1)} %).
+          Nesta versão dá <strong>{X.eur(lucro)}</strong> de lucro, ou seja, {X.nf(T.venda ? (lucro / T.venda) * 100 : 0, 1)} % do preço de venda.{" "}
+          <strong>Margem bruta ({X.nf(T.margem, 1)} %)</strong>: (total sem IVA − custo direto) ÷ total sem IVA.
         </p>
       ) : null}
 

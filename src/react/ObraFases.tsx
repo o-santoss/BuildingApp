@@ -52,9 +52,12 @@ export function PropostaEstado({ X, ob }: { X: any; ob: any }) {
   const orcs = X.list("orcamentos").filter((o: any) => o.obraId === ob.id);
   const d = decisaoProposta(X, ob);
   if (!ed && !d) return null;
-  const enviar = () => X.openForm({
+  const ultimo = orcs[orcs.length - 1];
+  const vz = ultimo && X.orcVazios ? X.orcVazios(ultimo) : "";
+  const enviar = () => (vz ? X.askConfirm(vz + " Quer mesmo enviar a proposta assim?", "Continuar", abrirEnvio) : abrirEnvio());
+  const abrirEnvio = () => X.openForm({
     title: "Enviar a proposta ao dono de obra", saveLabel: "Enviar", intro: "O dono de obra passa a ver, na área dele, o valor total da proposta e pode aceitá-la ou pedir alterações. Não vê os custos nem as margens.",
-    values: { propostaValor: ob.propostaValor || "", propostaValidade: ob.propostaValidade || "" },
+    values: { propostaValor: ob.propostaValor || (ultimo ? X.round2(X.orcTotais(ultimo).venda) : ""), propostaValidade: ob.propostaValidade || "" },
     fields: [{ k: "propostaValor", l: "Valor total da proposta, sem IVA (€)", t: "number", req: 1 }, { k: "propostaValidade", l: "Válida até", t: "date" }],
     onSave: (v: any) => { X.put("obras", ob.id, { ...X.S.obras[ob.id], ...v, propostaEnviada: X.today(), estado: ob.estado === "contacto" ? "proposta" : ob.estado }); X.toast("Proposta enviada ao dono de obra."); X.render(); },
   });
