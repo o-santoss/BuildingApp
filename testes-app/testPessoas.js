@@ -15,7 +15,7 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
    d.registos.push({empresa_id:e,colecao:'projetos',id:'pj1',obra_id:'pj1',dados:{id:'pj1',codigo:'P-01',designacao:'Casa na Serra',estado:'em-curso',honorarios:[]}});
    localStorage.setItem('mockdb',JSON.stringify(d))});
  await p.reload();await W(1200);await p.goto('http://localhost:8768/index.html#obra-ob1');await W(900);
- await p.click('button.tab[data-t="pessoas"]');await W(700);
+ await p.click('#col2 [data-t="pessoas"]');await W(700);
  const card=p.locator('.pessoas');ok(await card.count()===1,'a ficha da obra tem o separador Pessoas');
  const conv=async(em,pap)=>{await card.locator('input[type=email]').fill(em);await card.locator('select').last().selectOption(pap);await card.getByRole('button',{name:'Convidar'}).click();await W(600)};
  for(const [em,pap] of [['ana@atelie.pt','arquiteto'],['eng@calc.pt','engenheiro'],['fisc@fis.pt','fiscalizacao']])await conv(em,pap);

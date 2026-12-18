@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));const U='http://localhost:8769/index.html';
  await p.goto(U);await W(1200);await p.locator('[data-act="entrar"][data-k="construtor"]').first().click();await W(1000);
  if(await p.getByRole('button',{name:'Saltar por agora'}).count())await p.getByRole('button',{name:'Saltar por agora'}).click();
- await p.goto(U+'#obra-ob1');await W(800);await p.click('button.tab[data-t="tma"]');await W(500);
+ await p.goto(U+'#obra-ob1');await W(800);await p.click('#col2 [data-t="tma"]');await W(500);
  const n=await p.evaluate(()=>LPJ.obraTma(LPJ.S.obras.ob1).length);
  ok(await p.locator('.tma tr[data-tma]').count()===n&&n>0,'separador em React com os '+n+' trabalhos a mais da obra');
  ok(await p.locator('.tma .kpi').count()===3,'resumo: aprovados, à espera e margem');

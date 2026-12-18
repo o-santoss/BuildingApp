@@ -147,7 +147,7 @@ const ACT={
  // separadores da Administração: só mostra e esconde (sem render), para não perder o que ainda não foi guardado
  defsSep(d){ui.defsSep=d.k;{const dc=document.getElementById('defs-dica');if(dc)dc.hidden=d.k!=='empresa'}document.querySelectorAll('.adm-sec').forEach(x=>{x.hidden=x.dataset.sep!==d.k});document.querySelectorAll('.adm-sep').forEach(x=>{const on=x.dataset.k===d.k;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});const v=$('#view');if(v)v.scrollTop=0},
  saveAtiv(){const C=Object.assign({},S.config.empresa||{}),el=k=>$('#a-'+k);['atividade','regime','irsBase'].forEach(k=>{if(el(k))C[k]=el(k).value});if(el('ssAjuste'))C.ssAjuste=num(el('ssAjuste').value)||1;['irsTaxa','irsJovem','irsJovemLim','ircTaxa'].forEach(k=>{if(el(k))C[k]=el(k).value===''?'':num(el(k).value)});put('config','empresa',C);render();toast(el('regime')?'Regime e taxas guardados.':'Atividade guardada.')},irRegime(){const c=$('#regime-taxas');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});const s=$('#a-regime');if(s)s.focus({preventScroll:true})}},
- obMsgs(d){ui.tab[d.id]='cliente';ui.ctab=ui.ctab||{};ui.ctab[d.id]='msgs';ui.mCanal='cliente';location.hash='#obra-'+d.id},
+ obMsgs(d){ui.tab[d.id]=(window.LPJ_MENU_OBRA?'mensagens':'cliente');ui.ctab=ui.ctab||{};ui.ctab[d.id]='msgs';ui.mCanal='cliente';location.hash='#obra-'+d.id},
  entrar(d){setPerfil(d.k)},
  loginTab(d){ui.loginTab=d.t;cloudMsg='';render()},
  async contaRegistadaOk(){contaRegistadaFim();const s=await sb.auth.getSession();if(s.data.session)await cloudEntrar(s.data.session.user);else render()},

@@ -1,7 +1,7 @@
 import { carregarLivro, livroAgora, porResponder } from "./livro";
 import { useRef, useState } from "react";
 import { cx } from "./bridge";
-import { setFiltroObra, useFiltroObra, usoObras } from "./filtro";
+import { filtroObra, setFiltroObra, useFiltroObra, usoObras } from "./filtro";
 import { dataCurta, nomeCurtoObra, nomePessoa, saudacao } from "./Construtor";
 import { EquipHoje } from "./Equipamentos";
 import { ProximasReunioes } from "./Agenda";
@@ -23,7 +23,7 @@ export function obrasEnc(X: any) {
   const planos = X.planosDia(hj);
   const uso = usoObras();
   return X.list("obras")
-    .filter((o: any) => !o.arquivada && X.ATIVAS.includes(o.estado))
+    .filter((o: any) => (!o.arquivada && X.ATIVAS.includes(o.estado)) || (X.perfil !== "encarregado" && o.id === filtroObra()))
     .sort((a: any, b: any) => {
       const pa = planos.some((p: any) => p.obraId === a.id) ? 0 : 1, pb = planos.some((p: any) => p.obraId === b.id) ? 0 : 1;
       const ea = a.estado === "em-curso" ? 0 : 1, eb = b.estado === "em-curso" ? 0 : 1;

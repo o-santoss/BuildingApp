@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));const U='http://localhost:8769/index.html';
  await p.goto(U);await W(1200);await p.locator('[data-act="entrar"][data-k="construtor"]').first().click();await W(1000);
  if(await p.getByRole('button',{name:'Saltar por agora'}).count())await p.getByRole('button',{name:'Saltar por agora'}).click();
- await p.goto(U+'#obra-ob1');await W(800);await p.click('button.tab[data-t="cliente"]');await W(600);
+ await p.goto(U+'#obra-ob1');await W(800);await p.click('#col2 [data-t="cliente"]');await W(600);
  ok(await p.locator('.area-cli .ac-sub .chip').count()===7,'área do cliente em React com 7 partes');
  const n0=await p.evaluate(()=>LPJ.msgsOb(LPJ.S.obras.ob1,'cliente').length);
  ok(await p.locator('.conversa .msg').count()===n0,'conversa com o cliente: '+n0+' mensagens');

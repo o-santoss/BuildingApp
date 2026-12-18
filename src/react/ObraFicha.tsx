@@ -1,8 +1,10 @@
-import { ObraBotoes, novoMenu, useMovel } from "./Construtor";
-import { ObraMovel, emCompleto, pedirCompleto } from "./Movel";
+import { MENU_OBRA, menuObra, novoMenu, tabObra, useMovel } from "./Construtor";
+import { ObraMovel, emCompleto, pedirCompleto, sairCompleto } from "./Movel";
 import { contarUsoObra } from "./filtro";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { convidado, L, useLegacy, cx } from "./bridge";
+import Conversa from "./Conversa";
+import { T as TC } from "./AreaCliente";
 import { Pill, Kpi, Empty, NoAccess } from "./Ui";
 import Orcamento from "./Orcamento";
 import Autos from "./Autos";
@@ -14,13 +16,9 @@ import Tesouraria from "./Tesouraria";
 import AreaCliente from "./AreaCliente";
 import { EquipObra } from "./Equipamentos";
 
-// Ficha da obra: cabeçalho, indicadores, separadores e "Dados" em React.
-// "Orçamento", "Autos", "Pagamentos" e "Trabalhos a mais" já estão em React. Custos, tesouraria e área do cliente também (a área do cliente ainda usa peças antigas nas fotografias, desenhos, documentos, orçamentos e escolhas).
-const TABS: [string, string, string][] = [
-  ["orcamento", "Orçamento", "orc"], ["autos", "Autos", "autos"], ["pagamentos", "Pagamentos", "fat"],
-  ["tma", "Trabalhos a mais", "autos"], ["custos", "Custos", "custos"], ["tesouraria", "Tesouraria", "custos"],
-  ["cliente", "Área do cliente", "obras"], ["equipamento", "Equipamento", "obras"], ["pessoas", "Pessoas", "obras"], ["dados", "Dados", "obras"],
-];
+// Ficha da obra: cabeçalho, indicadores e as partes da obra (o menu é o da obra, em Construtor.tsx: MENU_OBRA).
+const NOME_TAB: Record<string, string> = { dados: "Resumo" };
+MENU_OBRA.forEach(([, its]) => its.forEach((i) => { if (i.tipo === "tab") NOME_TAB[i.k] = i.nome; }));
 const LEGACY_TAB: Record<string, string> = {
   orcamento: "tabOrc", autos: "tabAutos", pagamentos: "tabPag", tma: "tabTma", custos: "tabCustos", tesouraria: "tabTes", cliente: "tabCli",
 };
@@ -76,6 +74,24 @@ function Dados({ X, ob }: { X: any; ob: any }) {
   );
 }
 
+// Mensagens da obra (18/12/2026): lê-se e responde-se aqui mesmo, sem ir à Área do cliente.
+function Mensagens({ X, ob }: { X: any; ob: any }) {
+  const [canal, setCanal] = useState<"cliente" | "interno">(X.ui.mCanal === "interno" ? "interno" : "cliente");
+  const muda = (c: "cliente" | "interno") => { X.ui.mCanal = c; setCanal(c); };
+  return (
+    <div className="card area-cli of-msgs">
+      <div className="cb">
+        <div className="chips" role="group" aria-label="Conversa">
+          <button type="button" className={cx("chip", canal === "cliente" && "on")} aria-pressed={canal === "cliente"} onClick={() => muda("cliente")}>Conversa com o cliente</button>
+          <button type="button" className={cx("chip", canal === "interno" && "on")} aria-pressed={canal === "interno"} onClick={() => muda("interno")}>Conversa interna da equipa</button>
+        </div>
+        <Conversa key={canal} X={X} ob={ob} lado="equipa" canal={canal} T={TC} ed={X.can("obras", 2)} />
+      </div>
+    </div>
+  );
+}
+
+if (typeof window !== "undefined") (window as any).LPJ_MENU_OBRA = true;
 let contado = "";
 export default function ObraFicha() {
   useLegacy();
@@ -92,13 +108,12 @@ export default function ObraFicha() {
     );
   const c = X.obraCalc(ob);
   const cli = X.S.clientes[ob.clienteId];
-  const conv = convidado(X);
-  const fin = X.can("custos") && !conv;
-  // Convidado: só os separadores com dados que a base de dados lhe deixou ver (nunca as pessoas, a tesouraria nem a área do cliente).
-  const COL: Record<string, string> = { orcamento: "orcamentos", autos: "autos", pagamentos: "parcelas", tma: "tma", custos: "custos" };
-  const tabs = TABS.filter((t) => X.can(t[2]) && (!conv || t[0] === "dados" || (COL[t[0]] && X.list(COL[t[0]]).some((r: any) => r.obraId === ob.id))));
-  let tab: string = X.ui.tab[id] || tabs[0][0];
-  if (!tabs.some((t) => t[0] === tab)) tab = tabs[0][0];
+  const fin = X.can("custos") && !convidado(X);
+  // As partes da ficha que esta pessoa pode abrir (as mesmas do menu da obra), com o Resumo primeiro.
+  const tabs: [string, string][] = [["dados", "Resumo"] as [string, string]].concat(menuObra(X, ob).flatMap(([, its]) => its.filter((i) => i.tipo === "tab").map((i) => [i.k, i.nome] as [string, string])));
+  // Quem tem o menu novo abre no Resumo; os outros perfis abrem como antes, na primeira parte que têm.
+  let tab: string = X.ui.tab[id] || (novoMenu(X) ? "dados" : (tabs[1] || tabs[0])[0]);
+  if (!tabs.some((t) => t[0] === tab)) tab = tabObra(X, ob);
   const pj = X.projDaObra(ob);
   const prazo: [string, string, string] =
     c.diasRestantes == null ? ["—", "sem data de conclusão", ""]
@@ -109,7 +124,8 @@ export default function ObraFicha() {
   if (contado !== ob.id) { contado = ob.id; contarUsoObra(ob.id); }
   if ((movel || X.perfil === "encarregado") && novoMenu(X) && !emCompleto(X)) return <ObraMovel X={X} ob={ob} completa={() => pedirCompleto(X)} />;
   return (
-    <div className="wrap">
+    <div className="wrap obra-ficha">
+      {movel && novoMenu(X) ? <button type="button" className="mv-ligacao of-volta" onClick={() => sairCompleto(X)}>‹ Menu da obra</button> : null}
       <div>
         <a href="#obras">← Obras</a>
         {pj && X.can("proj") ? <> · projeto: <a href={`#projeto-${pj.id}`}>{pj.nome}</a></> : null}
@@ -131,7 +147,6 @@ export default function ObraFicha() {
           ) : <Pill t={X.ESTADOS[ob.estado]} cls={X.ECLS[ob.estado] || ""} />}
         </div>
       </div>
-      <ObraBotoes X={X} ob={ob} irSeparador={(t) => { X.ui.tab[id] = t; X.render(); setTimeout(() => { const el = document.querySelector(".tabs"); if (el) el.scrollIntoView({ block: "start" }); }, 30); }} />
       <div className="kpis">
         {X.can("orc") || fin ? (
           <>
@@ -155,7 +170,8 @@ export default function ObraFicha() {
           <button key={t[0]} type="button" role="tab" aria-selected={t[0] === tab} className={cx("tab", t[0] === tab && "on")} data-act="tab" data-id={id} data-t={t[0]}>{t[1]}</button>
         ))}
       </div>
-      {tab === "dados" ? <Dados X={X} ob={ob} /> : tab === "orcamento" ? <Orcamento X={X} ob={ob} /> : tab === "autos" ? <Autos X={X} ob={ob} /> : tab === "pagamentos" ? <Pagamentos X={X} ob={ob} /> : tab === "tma" ? <TrabalhosMais X={X} ob={ob} /> : tab === "custos" ? <Custos X={X} ob={ob} /> : tab === "tesouraria" ? <Tesouraria X={X} ob={ob} /> : tab === "cliente" ? <AreaCliente X={X} ob={ob} /> : tab === "pessoas" ? <Pessoas refId={ob.id} /> : tab === "equipamento" ? <EquipObra X={X} ob={ob} /> : <LegacyHtml html={X[LEGACY_TAB[tab]](ob, c)} />}
+      <h2 className="of-sec">{NOME_TAB[tab] || ""}</h2>
+      {tab === "dados" ? <Dados X={X} ob={ob} /> : tab === "mensagens" ? <Mensagens X={X} ob={ob} /> : tab === "orcamento" ? <Orcamento X={X} ob={ob} /> : tab === "autos" ? <Autos X={X} ob={ob} /> : tab === "pagamentos" ? <Pagamentos X={X} ob={ob} /> : tab === "tma" ? <TrabalhosMais X={X} ob={ob} /> : tab === "custos" ? <Custos X={X} ob={ob} /> : tab === "tesouraria" ? <Tesouraria X={X} ob={ob} /> : tab === "cliente" ? <AreaCliente X={X} ob={ob} /> : tab === "pessoas" ? <Pessoas refId={ob.id} /> : tab === "equipamento" ? <EquipObra X={X} ob={ob} /> : <LegacyHtml html={X[LEGACY_TAB[tab]](ob, c)} />}
     </div>
   );
 }

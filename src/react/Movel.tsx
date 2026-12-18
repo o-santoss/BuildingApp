@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cx, L, useLegacy } from "./bridge";
 import { useFiltroObra, setFiltroObra } from "./filtro";
-import { botoesObra, dataCurta, nomeCurtoObra, obrasFiltro } from "./Construtor";
+import { abrirItemObra, iconeItemObra, menuObra, dataCurta, nomeCurtoObra, obrasFiltro } from "./Construtor";
 import { conflitosPessoas } from "./EquipasEcra";
 import { Peca } from "./AreaCliente";
 import Tesouraria from "./Tesouraria";
@@ -24,6 +24,8 @@ export function emCompleto(X: any) { return rotaCompleta === String(X.route || "
 // (a faturação é um ecrã antigo: a escolha fica também à vista da app antiga)
 const marcar = () => { (window as any).LPJ_COMPLETO = rotaCompleta === "faturacao"; };
 export function pedirCompleto(X: any) { rotaCompleta = String(X.route || ""); marcar(); X.render(); }
+// Voltar da ficha completa ao ecrã simples (o menu da obra, no telemóvel).
+export function sairCompleto(X: any) { rotaCompleta = ""; marcar(); X.render(); }
 export function limparCompleto(X: any) { if (rotaCompleta && rotaCompleta !== String(X.route || "")) { rotaCompleta = ""; marcar(); } }
 
 function Completo({ onClick, txt }: { onClick: () => void; txt: string }) {
@@ -53,18 +55,21 @@ export function ObraMovel({ X, ob, completa }: { X: any; ob: any; completa: () =
         <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avanço da obra"><i style={{ width: pct + "%" }} /></div>
         <div className="muted">{pct}% feito{ob.conclusao ? " · fim previsto a " + dm(ob.conclusao) : ""}{c.atrasada ? " · atrasada " + c.diasAtraso + " dia(s)" : ""}</div>
       </div>
-      <h2 className="mv-h2">Nesta obra</h2>
-      <div className="ob-botoes">
-        {botoesObra(X).map(([k, nome, href, icone]) => (
-          <button key={k} type="button" className="sm-q" onClick={() => {
-            setFiltroObra(ob.id, false);
-            location.hash = href;
-          }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icone }} />
-            <span>{nome}</span>
-          </button>
-        ))}
-      </div>
+      {menuObra(X, ob).map(([g, its]) => (
+        <section key={g} className="mv-grupo" aria-label={g}>
+          <h2 className="mv-h2">{g}</h2>
+          <div className="ob-botoes">
+            {its.map((i) => (
+              <button key={i.k} type="button" className="sm-q" data-t={i.k} onClick={() => {
+                if (i.tipo === "tab") { setFiltroObra(ob.id, false); X.ui.tab[ob.id] = i.k; completa(); } else abrirItemObra(X, ob, i);
+              }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconeItemObra(X, i.k) }} />
+                <span>{i.nome}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
       {fin || X.can("orc") ? (
         <>
           <h2 className="mv-h2">Resumo desta obra</h2>
@@ -84,7 +89,7 @@ export function ObraMovel({ X, ob, completa }: { X: any; ob: any; completa: () =
             ? <EquipHoje X={X} ob={ob} dia={X.today()} ed={X.can("pres", 2)} />
             : <div className="card"><div className="cb muted">Não há máquinas nesta obra.</div></div>}
         </>
-      ) : <Completo onClick={completa} txt="Ficha completa da obra" />}
+      ) : <Completo onClick={() => { X.ui.tab[ob.id] = "dados"; completa(); }} txt="Resumo e dados da obra" />}
     </div>
   );
 }

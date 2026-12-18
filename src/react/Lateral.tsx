@@ -5,7 +5,7 @@ import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
 import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
-import { barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, botoesObra, useMovel } from "./Construtor";
+import { abrirItemObra, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
 
@@ -197,16 +197,21 @@ function colunaDe(X: any) {
     if (!ob) return null;
     let pct = 0;
     try { pct = Math.max(0, Math.min(100, Math.round(X.obraCalc(ob).avanco || 0))); } catch (e) { pct = 0; }
-    const ir = (href: string) => () => { setFiltroObra(ob.id, false); location.hash = href; };
+    const naFicha = r.startsWith("obra-");
+    const tab = tabObra(X, ob);
     return (
-      <div className="col2-in">
-        <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao).slice(0, 5) : ""}</span></div>
-        <a className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] !== "pessoas" && "on")} href={"#obra-" + ob.id} aria-current={r.startsWith("obra-") ? "page" : undefined}
-          onClick={() => { if (X.ui.tab[ob.id] === "pessoas") X.ui.tab[ob.id] = ""; }}>Resumo</a>
-        {botoesObra(X).map(([k, nome, href]) => <button key={k} type="button" className={cx("col2-i", r === k && "on")} aria-current={r === k ? "page" : undefined} onClick={ir(href)}>{nome}</button>)}
-        {X.can("obras") ? (
-          <button type="button" className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] === "pessoas" && "on")} onClick={() => { X.ui.tab[ob.id] = "pessoas"; if (r === "obra-" + ob.id) X.render(); else location.hash = "#obra-" + ob.id; }}>Pessoas e convites</button>
-        ) : null}
+      <div className="col2-in col2-obra">
+        <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao).slice(0, 5) : ""}</span></div>
+        {X.can("obras") ? <button type="button" data-t="dados" className={cx("col2-i", naFicha && tab === "dados" && "on")} aria-current={naFicha && tab === "dados" ? "page" : undefined} onClick={() => abrirItemObra(X, ob, { k: "dados", tipo: "tab" })}>Resumo</button> : null}
+        {menuObra(X, ob).map(([g, its]) => (
+          <div key={g} className="col2-g" role="group" aria-label={g}>
+            <div className="col2-gt">{g}</div>
+            {its.map((i) => {
+              const on = i.tipo === "tab" ? naFicha && tab === i.k : r === i.k;
+              return <button key={i.k} type="button" data-t={i.k} className={cx("col2-i", on && "on")} aria-current={on ? "page" : undefined} onClick={() => abrirItemObra(X, ob, i)}>{i.nome}</button>;
+            })}
+          </div>
+        ))}
         <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Todas as obras</a>
       </div>
     );

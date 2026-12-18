@@ -23,7 +23,7 @@ export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const obras = X.list("obras")
-    .filter((o: any) => !o.arquivada && ["em-curso", "adjudicada"].includes(o.estado))
+    .filter((o: any) => (!o.arquivada && ["em-curso", "adjudicada"].includes(o.estado)) || o.id === obraSel)
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const planos = X.planosDia(dia);
   const comPlano = obras.find((o: any) => planos.some((p: any) => p.obraId === o.id));

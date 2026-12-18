@@ -99,6 +99,16 @@ export const ICONES: Record<string, string> = {
   diario: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   clientes: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
   colaboradores: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5.5"/>',
+  "ob-orcamento": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/>',
+  "ob-tma": '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>',
+  "ob-autos": '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M9.5 14l2 2 4-4.5"/>',
+  "ob-pagamentos": '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>',
+  "ob-custos": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  "ob-cliente": '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
+  "ob-pessoas": '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M18 8v6M15 11h6"/>',
+  "ob-equipamento": '<path d="M4 18h10"/><circle cx="6" cy="18" r="2"/><circle cx="13" cy="18" r="2"/><path d="M5 16V12h6l2 4"/><path d="M11 12l5-6 4 3-3 3"/>',
+  "ob-documentos": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  "ob-dados": '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/>',
 };
 export const ic = (X: any, h: string) => ICONES[h] || iconDe(X, h);
 const NOVAS = ["documentos", "tesouraria"];
@@ -130,7 +140,9 @@ export function entradaSecao(g: string, hs: string[]) {
 }
 
 export function obrasFiltro(X: any) {
-  return X.list("obras").filter((o: any) => !o.arquivada && X.ATIVAS.includes(o.estado)).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
+  // a obra aberta entra sempre na lista, em qualquer estado (proposta, concluída…), para as suas secções funcionarem
+  const f = filtroObra();
+  return X.list("obras").filter((o: any) => (!o.arquivada && X.ATIVAS.includes(o.estado)) || o.id === f).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
 }
 export const nomeCurtoObra = (o: any) => String((o && (o.designacao || o.codigo)) || "").replace(/\s*\(exemplo\)\s*$/i, "").replace(/^(Remodelação|Reabilitação|Construção) d[oa]s? /, "");
 export function FiltroObra({ X }: { X: any }) {
@@ -443,32 +455,43 @@ export function MaisColuna({ X, fechar, so }: { X: any; fechar: () => void; so?:
   );
 }
 
-// Tudo o que é de um projeto, pela ordem em que aparece dentro dele (17/12/2026). Cada pessoa vê só o que pode abrir.
-const PROJ_ITENS: [string, string, string][] = [
-  ["tarefas", "Tarefas", "*"], ["presencas", "Presenças", "pres"], ["fotos", "Fotos", "pres"], ["diario", "Diário", "pres"],
-  ["ocorrencias", "Ocorrências", "pres|obras"], ["materiais", "Materiais", "pres|obras"], ["desenhos", "Desenhos", "obras|proj"],
-  ["fichas", "Fichas técnicas", "obras|proj"], ["perguntas", "Perguntas", "*"], ["documentos", "Documentos", "obras"],
-  ["contactos", "Contactos", "pres|obras"],
+// O menu de uma obra (18/12/2026): um só menu, igual no computador e no telemóvel, arrumado pelas fases da obra.
+// «tab» é uma parte da ficha da obra; «rota» é um ecrã próprio, que abre já filtrado por esta obra.
+// Cada pessoa vê só o que pode abrir.
+export type ItemObra = { k: string; nome: string; tipo: "tab" | "rota"; pode: string };
+const tb = (k: string, nome: string, pode: string): ItemObra => ({ k, nome, tipo: "tab", pode });
+const rt = (k: string, nome: string, pode: string): ItemObra => ({ k, nome, tipo: "rota", pode });
+export const MENU_OBRA: [string, ItemObra[]][] = [
+  ["Projeto", [rt("desenhos", "Desenhos", "obras|proj"), rt("fichas", "Fichas técnicas", "obras|proj"), rt("perguntas", "Perguntas", "*"), rt("documentos", "Documentos", "obras")]],
+  ["Orçamento e contrato", [tb("orcamento", "Orçamento", "orc"), tb("tma", "Trabalhos a mais", "autos")]],
+  ["Execução", [rt("tarefas", "Tarefas", "*"), rt("presencas", "Presenças", "pres"), rt("diario", "Diário", "pres"), rt("fotos", "Fotos", "pres"), rt("ocorrencias", "Ocorrências", "pres|obras"), rt("materiais", "Materiais", "pres|obras"), tb("equipamento", "Equipamento", "obras")]],
+  ["Dinheiro", [tb("autos", "Autos", "autos"), tb("pagamentos", "Pagamentos", "fat"), tb("custos", "Custos", "custos"), tb("tesouraria", "Tesouraria", "custos")]],
+  ["Cliente e equipa", [tb("cliente", "Área do cliente", "obras"), tb("mensagens", "Mensagens", "obras"), tb("pessoas", "Pessoas e convites", "obras"), rt("contactos", "Contactos", "pres|obras")]],
 ];
-export function botoesObra(X: any): [string, string, string, string][] {
+// O convidado só vê as partes da ficha com dados que a base de dados lhe deixou ver.
+const COL_CONV: Record<string, string> = { orcamento: "orcamentos", autos: "autos", pagamentos: "parcelas", tma: "tma", custos: "custos" };
+export function menuObra(X: any, ob: any): [string, ItemObra[]][] {
+  const conv = convidado(X);
   const pode = (a: string) => a === "*" || a.split("|").some((x) => X.can(x));
-  return PROJ_ITENS.filter(([, , a]) => pode(a)).map(([k, nome]) => [k, nome, "#" + k, ICONES[k] || iconDe(X, k)]);
+  const ve = (i: ItemObra) => pode(i.pode) && (i.tipo === "rota" || (X.can("obras") && (!conv || (!!COL_CONV[i.k] && X.list(COL_CONV[i.k]).some((r: any) => r.obraId === ob.id)))));
+  return MENU_OBRA.map(([g, its]) => [g, its.filter(ve)] as [string, ItemObra[]]).filter((g) => g[1].length);
 }
-export function ObraBotoes({ X, ob }: { X: any; ob: any; irSeparador?: (t: string) => void }) {
-  if (!novoMenu(X)) return null;
-  return (
-    <div className="ob-botoes">
-      {botoesObra(X).map(([k, nome, href, icone]) => (
-        <button key={k} type="button" className="sm-q" onClick={() => {
-          setFiltroObra(ob.id, false);
-          location.hash = href;
-        }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icone }} />
-          <span>{nome}</span>
-        </button>
-      ))}
-    </div>
-  );
+export const iconeItemObra = (X: any, k: string) => ICONES["ob-" + k] || ICONES[k] || iconDe(X, k);
+// A parte da ficha que está aberta («dados» é o Resumo).
+export function tabObra(X: any, ob: any): string {
+  const v = (X.ui.tab && X.ui.tab[ob.id]) || "";
+  if (v === "dados" || menuObra(X, ob).some(([, its]) => its.some((i) => i.tipo === "tab" && i.k === v))) return v;
+  return "dados";
+}
+export function abrirItemObra(X: any, ob: any, i: { k: string; tipo: "tab" | "rota" }) {
+  setFiltroObra(ob.id, false);
+  if (i.tipo === "rota") { location.hash = "#" + i.k; return; }
+  X.ui.tab[ob.id] = i.k;
+  if (X.route === "obra-" + ob.id) X.render(); else location.hash = "#obra-" + ob.id;
+}
+// Os botões soltos da ficha saíram (18/12/2026): o menu da obra está na coluna ao lado (computador) e no ecrã da obra (telemóvel).
+export function botoesObra(X: any, ob?: any): [string, string, string, string][] {
+  return (ob ? menuObra(X, ob) : MENU_OBRA).flatMap(([, its]) => its).filter((i) => i.tipo === "rota").map((i) => [i.k, i.nome, "#" + i.k, iconeItemObra(X, i.k)]);
 }
 
 // No telemóvel as tabelas passam a cartões: cada linha é um cartão e cada célula leva o nome da coluna.
