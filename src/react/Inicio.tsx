@@ -116,7 +116,7 @@ export default function Inicio() {
           </nav>
           <div className="lp-nav-acoes">
             <a className="lp-entrar" href={ENTRAR}>Entrar</a>
-            <a className="lp-btn lp-btn-pri lp-btn-peq" href={REGISTAR}>Cria a tua conta</a>
+            <a className="lp-btn lp-btn-pri lp-btn-peq" href={REGISTAR}>Crie a sua conta</a>
           </div>
         </div>
       </header>
@@ -129,7 +129,7 @@ export default function Inicio() {
             <p className="lp-eyebrow">Gestão de projetos e obras</p>
             <h1>A mesma visão<br />do projeto à obra<br />num clique</h1>
             <p className="lp-lead">Uma app para todos. Toda a comunicação e gestão num só sítio, do projeto à obra.</p>
-            <a className="lp-btn lp-btn-pri lp-btn-largo" href={REGISTAR}>Cria a tua conta</a>
+            <a className="lp-btn lp-btn-pri lp-btn-largo" href={REGISTAR}>Crie a sua conta</a>
             <a className="lp-btn lp-btn-sec lp-btn-largo" href={ENTRAR}>Entrar</a>
           </div>
         </section>
