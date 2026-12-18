@@ -2,6 +2,7 @@ import { convidado, L, useLegacy } from "./bridge";
 import { todosAvisosEquip } from "./equip";
 import { novoMenu, nomeCurtoObra, dataCurta, saudacao } from "./Construtor";
 import { HojeAdmin } from "./Admin";
+import { HojeEncarregado } from "./Estaleiro";
 import { ProximasReunioes } from "./Agenda";
 import { avisosHoje } from "./hoje";
 import { usoObras, setFiltroObra } from "./filtro";
@@ -45,6 +46,8 @@ export default function Resumo() {
   const projetos = X.can("proj") ? X.list("projetos").filter((p: any) => !p.arquivado && !p.arquivada && !["concluido", "cancelado"].includes(p.estado)).sort((a: any, b: any) => String(a.codigo || "").localeCompare(String(b.codigo || ""))) : [];
   const avEq = X.can("obras") && !conv ? todosAvisosEquip(X) : [];
   if (novoMenu(X) && X.perfil === "admin") return <HojeAdmin X={X} obras={obras} />;
+  // O encarregado volta a ter o seu «Hoje»: as suas obras, as tarefas do dia e os avisos do estaleiro.
+  if (X.perfil === "encarregado") return <HojeEncarregado X={X} />;
   if (novoMenu(X)) return <HojeConstrutor X={X} dataTxt={dataTxt} aprov={aprov} autos={autos} tmas={tmas} avEq={avEq} paraHoje={paraHoje} obras={obras} nomeOb={nomeOb} fin={fin} />;
   const nada = !aprov.length && !desEstudo.length && !avEq.length;
 

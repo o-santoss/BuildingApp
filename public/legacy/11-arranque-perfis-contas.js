@@ -266,12 +266,12 @@ const ehConvidado=()=>!!(membro&&membro.convidado);
 // Conta sem administração (17/12/2026): convidados e colegas que não são administradores. Só veem os seus projetos.
 // No modo local dos testes, o construtor e o administrador fazem de administrador.
 const ehParticipante=()=>role!=='dono'&&(mode==='cloud'?!!membro&&membro.papel!=='admin':!['admin','construtor'].includes(perfil));
-function homeDe(){if(!ehParticipante())return PERFIS[perfil].home;return perfil==='encarregado'?'hoje':perfil==='cliente'?'painel':'resumo'}
+function homeDe(){if(!ehParticipante())return PERFIS[perfil].home;return perfil==='cliente'?'painel':'resumo'}
 // O que abre quem só vê os seus projetos: os projetos, o que está dentro deles, a agenda, as mensagens e a conta.
-const CONV_ROTAS=['perfil','resumo','obras','projetos','licenciamento','aprovacoes','mensagens','ajuda','agenda','contactos','notificacoes','avisos','tarefas','presencas','fotos','diario','ocorrencias','materiais','desenhos','fichas','perguntas','documentos','hoje'];
+const CONV_ROTAS=['perfil','resumo','obras','projetos','licenciamento','aprovacoes','mensagens','ajuda','agenda','contactos','notificacoes','avisos','tarefas','presencas','fotos','diario','ocorrencias','materiais','desenhos','fichas','perguntas','documentos','hoje','planeamento','maquinas'];
 // páginas da empresa que o administrador deu a esta pessoa (Admin › Utilizadores › Áreas da empresa)
 const rotaPorArea=r=>NAV.some(([,it])=>it.some(i=>i[0]===r&&i[2].split('|').some(a=>(areaEmp(a)||0)>=1)))||(r==='tesouraria'&&(areaEmp('custos')||0)>=1);
-const convRotaOk=r=>!ehParticipante()||rotaPorArea(r)||r.startsWith('obra-')||r.startsWith('projeto-')||(r.startsWith('equip-')&&!ehConvidado())||CONV_ROTAS.includes(r);
+const convRotaOk=r=>!ehParticipante()||rotaPorArea(r)||r.startsWith('obra-')||r.startsWith('projeto-')||((r.startsWith('equip-')||r==='equipamentos')&&!ehConvidado())||CONV_ROTAS.includes(r);
 // O dono de obra convidado não lê os clientes da empresa: a área do cliente usa um cliente só deste aparelho, com o seu nome (nunca é gravado).
 function convidadoPreparar(){if(perfil!=='cliente')return;let first='';
   list('obras').forEach(o=>{const k=o.clienteId||('cv-'+o.id);if(!o.clienteId)o.clienteId=k;if(!S.clientes[k])S.clientes[k]={id:k,nome:membro.nome||eu.email,idioma:'pt',ativo:true};if(!first)first=k});

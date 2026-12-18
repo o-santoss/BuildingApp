@@ -411,7 +411,9 @@ export function itensMais(X: any): ItemMais[] {
     return [
       { k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" },
       grupo("Cadastro"),
-      grupo("Conta"),
+      // Histórico e Ajuda (18/12/2026): no computador não havia caminho para eles.
+      { k: "historico", nome: "Histórico", icone: ic(X, "historico"), href: "#historico" },
+      { k: "ajuda", nome: "Ajuda", icone: ic(X, "ajuda"), href: "#ajuda" },
       // Administração (17/12/2026): empresa, pessoas, permissões, registos de acessos e plano num só sítio.
       // Fica sempre no fim do menu.
       { k: "admin", nome: "Admin", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
@@ -442,6 +444,7 @@ const PROJ_ITENS: [string, string, string][] = [
   ["tarefas", "Tarefas", "*"], ["presencas", "Presenças", "pres"], ["fotos", "Fotos", "pres"], ["diario", "Diário", "pres"],
   ["ocorrencias", "Ocorrências", "pres|obras"], ["materiais", "Materiais", "pres|obras"], ["desenhos", "Desenhos", "obras|proj"],
   ["fichas", "Fichas técnicas", "obras|proj"], ["perguntas", "Perguntas", "*"], ["documentos", "Documentos", "obras"],
+  ["contactos", "Contactos", "pres|obras"],
 ];
 export function botoesObra(X: any): [string, string, string, string][] {
   const pode = (a: string) => a === "*" || a.split("|").some((x) => X.can(x));
