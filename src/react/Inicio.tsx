@@ -76,45 +76,38 @@ const IC = {
   seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
 
-// Ilustração da app feita em HTML (não é uma captura real; os números são de exemplo).
-function Montra() {
+const FUNCS: [string, string, string][] = [
+  [IC.obra, "Obras", "Ficha de cada obra com cliente, equipa, estado e prazos. Tudo o que é da obra fica dentro da obra."],
+  [IC.auto, "Autos de medição", "Do orçamento ao auto em minutos, com retenção e aprovação do cliente registada."],
+  [IC.custo, "Custos e margem", "Registe custos à medida que acontecem e veja a margem de cada obra sem esperar pelo fim do mês."],
+  [IC.desenho, "Desenhos e vistos", "Revisões organizadas, só a versão em vigor em obra, e cada visto fica registado."],
+  [IC.foto, "Diário e fotografias", "O que aconteceu em cada dia, com fotografias, pronto a consultar mais tarde."],
+  [IC.tarefa, "Tarefas e planeamento", "Quem faz o quê e até quando, com avisos quando algo precisa de atenção."],
+];
+
+// Pontos por baixo de cada carrossel (funcionalidades e perfis).
+function Pontos({ n, i, ir, rotulo }: { n: number; i: number; ir: (k: number) => void; rotulo: string }) {
   return (
-    <div className="lp-montra" aria-hidden="true">
-      <div className="lp-m-topo"><i /><i /><i /><span>Locqui · Obras</span></div>
-      <div className="lp-m-corpo">
-        <div className="lp-m-cab">
-          <div>
-            <small>Obra em curso</small>
-            <strong>Moradia T3 · Braga</strong>
-          </div>
-          <span className="lp-m-estado">Em curso</span>
-        </div>
-        <div className="lp-m-kpis">
-          <div><small>Executado</small><b>62%</b><em className="lp-m-barra"><i style={{ width: "62%" }} /></em></div>
-          <div><small>Margem prevista</small><b>18,4%</b><em className="lp-ok">dentro do previsto</em></div>
-          <div><small>Por faturar</small><b>24 300 €</b><em>auto n.º 4 pronto</em></div>
-        </div>
-        <ul className="lp-m-lista">
-          <li><span className="lp-m-ic ok"><Ic d={IC.visto} /></span>Auto n.º 3 aprovado<small>ontem</small></li>
-          <li><span className="lp-m-ic"><Ic d={IC.desenho} /></span>Planta do piso 1 · revisão C em vigor<small>há 2 h</small></li>
-          <li><span className="lp-m-ic alerta"><Ic d={IC.custo} /></span>Custos de betão acima do orçamento<small>hoje</small></li>
-        </ul>
-      </div>
+    <div className="lp-pontos" role="tablist" aria-label={rotulo}>
+      {Array.from({ length: n }, (_, k) => (
+        <button key={k} type="button" role="tab" aria-selected={k === i} aria-label={rotulo + " " + (k + 1) + " de " + n} className={k === i ? "on" : ""} onClick={() => ir(k)} />
+      ))}
     </div>
   );
 }
 
+// Página inicial segundo o esboço «A mesma visão, do projeto à obra, num clique» (18/12/2026).
+// As fotografias e o logótipo vêm do esboço; os ecrãs dentro dos aparelhos são capturas reais da app (dados de exemplo).
 export default function Inicio() {
-  const [perfil, setPerfil] = useState(PERFIS[0].k);
-  const p = PERFIS.find((x) => x.k === perfil) || PERFIS[0];
+  const [f, setF] = useState(1);
+  const [pi, setPi] = useState(0);
+  const p = PERFIS[pi];
+  const fn = FUNCS[f];
   return (
     <div className="lp">
       <header className="lp-nav">
-        <div className="lp-wrap lp-nav-in">
-          <a className="lp-marca" href="./" aria-label="Locqui, página inicial">
-            <img src="/logo.png" alt="" />
-            <span>Locqui</span>
-          </a>
+        <div className="lp-nav-in">
+          <a className="lp-marca" href="./" aria-label="Locqui, página inicial"><img src="/inicio/locqui-marca.png" alt="Locqui" /></a>
           <nav className="lp-links" aria-label="Secções">
             <a href="#funcionalidades">Funcionalidades</a>
             <a href="#para-quem">Para quem</a>
@@ -122,163 +115,124 @@ export default function Inicio() {
             <a href="#perguntas">Perguntas</a>
           </nav>
           <div className="lp-nav-acoes">
-            <a className="lp-btn lp-btn-texto" href={ENTRAR}>Entrar</a>
-            <a className="lp-btn lp-btn-pri" href={REGISTAR}>Criar conta grátis</a>
+            <a className="lp-entrar" href={ENTRAR}>Entrar</a>
+            <a className="lp-btn lp-btn-pri lp-btn-peq" href={REGISTAR}>Cria a tua conta</a>
           </div>
         </div>
       </header>
 
       <main>
         <section className="lp-hero">
-          <div className="lp-wrap lp-hero-in">
-            <div className="lp-hero-txt">
-              <p className="lp-eyebrow">Gestão de obra, feita em Portugal</p>
-              <h1>Controle cada obra, do orçamento ao último auto.</h1>
-              <p className="lp-lead">
-                Obras, autos de medição, custos e desenhos num só sítio. A equipa toda na mesma página, e cada pessoa vê só o que precisa.
-              </p>
-              <div className="lp-ctas">
-                <a className="lp-btn lp-btn-pri lp-btn-grande" href={REGISTAR}>Criar conta grátis <Ic d={IC.seta} /></a>
-                <a className="lp-btn lp-btn-sec lp-btn-grande" href={ENTRAR}>Entrar</a>
+          <div className="lp-hero-foto"><img src="/inicio/hero-projeto.jpg" alt="Arquiteto a desenhar um projeto" /></div>
+          <div className="lp-hero-foto"><img src="/inicio/hero-obra.jpg" alt="Trabalhador numa obra, visto de cima" /></div>
+          <div className="lp-hero-txt">
+            <p className="lp-eyebrow">Gestão de projetos e obras</p>
+            <h1>A mesma visão<br />do projeto à obra<br />num clique</h1>
+            <p className="lp-lead">Uma app para todos. Toda a comunicação e gestão num só sítio, do projeto à obra.</p>
+            <a className="lp-btn lp-btn-pri lp-btn-largo" href={REGISTAR}>Cria a tua conta</a>
+            <a className="lp-btn lp-btn-sec lp-btn-largo" href={ENTRAR}>Entrar</a>
+          </div>
+        </section>
+
+        <section className="lp-escuro" id="funcionalidades">
+          <div className="lp-wrap">
+            <h2 className="lp-tit">Ainda gere obras entre Excel,<br />WhatsApp e papéis?</h2>
+            <p className="lp-sub">Tudo o que a obra precisa,<br />ligado entre si</p>
+            <div className="lp-duas">
+              <div className="lp-func">
+                <article className="lp-cartao" aria-live="polite">
+                  <div className="lp-cartao-cab"><span className="lp-func-ic"><Ic d={fn[0]} /></span><h3>{fn[1]}</h3></div>
+                  <p>{fn[2]}</p>
+                </article>
+                <Pontos n={FUNCS.length} i={f} ir={setF} rotulo="Funcionalidade" />
+                <p className="lp-nota">Obras, autos de medição, custos e desenhos num só sítio. A equipa toda na mesma página, e cada pessoa vê só o que precisa.</p>
               </div>
-              <ul className="lp-garantias">
-                <li><Ic d={IC.visto} />Sem instalar nada</li>
-                <li><Ic d={IC.visto} />Dados na União Europeia</li>
-                <li><Ic d={IC.visto} />Conta grátis</li>
-              </ul>
-            </div>
-            <Montra />
-          </div>
-        </section>
-
-        <section className="lp-dor">
-          <div className="lp-wrap">
-            <h2>Ainda gere obras entre Excel, WhatsApp e papéis?</h2>
-            <div className="lp-dor-grelha">
-              <div><b>Margens que só se conhecem no fim</b><p>Quando se descobre que a obra deu prejuízo, já não há nada a fazer.</p></div>
-              <div><b>Desenhos desatualizados em obra</b><p>Alguém constrói pela revisão antiga e o erro paga-se caro.</p></div>
-              <div><b>Autos e aprovações perdidos</b><p>Emails, mensagens e papéis espalhados atrasam a faturação.</p></div>
-            </div>
-            <p className="lp-dor-sol">A Locqui junta tudo numa só ferramenta, pensada para a construção em Portugal.</p>
-          </div>
-        </section>
-
-        <section className="lp-sec" id="funcionalidades">
-          <div className="lp-wrap">
-            <p className="lp-eyebrow">Funcionalidades</p>
-            <h2>Tudo o que a obra precisa, ligado entre si</h2>
-            <div className="lp-func">
-              <article><span className="lp-func-ic"><Ic d={IC.obra} /></span><h3>Obras</h3><p>Ficha de cada obra com cliente, equipa, estado e prazos. Veja todas as obras num relance.</p></article>
-              <article><span className="lp-func-ic"><Ic d={IC.auto} /></span><h3>Autos de medição</h3><p>Do orçamento ao auto em minutos, com retenção e aprovação do cliente registada.</p></article>
-              <article><span className="lp-func-ic"><Ic d={IC.custo} /></span><h3>Custos e margem</h3><p>Registe custos à medida que acontecem e acompanhe a margem real de cada obra.</p></article>
-              <article><span className="lp-func-ic"><Ic d={IC.desenho} /></span><h3>Desenhos e vistos</h3><p>Revisões organizadas, só a versão em vigor em obra, e prova de quem viu cada desenho.</p></article>
-              <article><span className="lp-func-ic"><Ic d={IC.foto} /></span><h3>Diário e fotografias</h3><p>O que aconteceu em cada dia, com fotos tiradas em obra pelo telemóvel.</p></article>
-              <article><span className="lp-func-ic"><Ic d={IC.tarefa} /></span><h3>Tarefas e planeamento</h3><p>Quem faz o quê e até quando, com avisos antes de os prazos derraparem.</p></article>
+              <div className="lp-tablet"><img src="/inicio/app-tablet.jpg" alt="Ecrã da Locqui num tablet, com dados de exemplo" loading="lazy" /></div>
             </div>
           </div>
         </section>
 
-        <section className="lp-sec lp-sec-alt" id="para-quem">
+        <section className="lp-escuro lp-escuro-2" id="para-quem">
           <div className="lp-wrap">
-            <p className="lp-eyebrow">Para quem</p>
-            <h2>Uma ferramenta, cada pessoa com a sua vista</h2>
-            <div className="lp-tabs" role="tablist" aria-label="Perfis">
-              {PERFIS.map((x) => (
-                <button key={x.k} type="button" role="tab" id={"tab-" + x.k} aria-selected={x.k === perfil} aria-controls="lp-perfil" className={x.k === perfil ? "on" : ""} onClick={() => setPerfil(x.k)}>
-                  {x.nome}
-                </button>
-              ))}
-            </div>
-            <div className="lp-perfil" id="lp-perfil" role="tabpanel" aria-labelledby={"tab-" + p.k}>
-              <div>
+            <h2 className="lp-tit lp-tit-esq">Uma ferramenta, várias linguagens</h2>
+            <div className="lp-duas lp-duas-inv">
+              <div className="lp-aparelhos">
+                <div className="lp-portatil"><img src="/inicio/app-computador.jpg" alt="Ecrã da Locqui no computador, com dados de exemplo" loading="lazy" /></div>
+                <div className="lp-telemovel"><img src="/inicio/app-telemovel.jpg" alt="Ecrã da Locqui no telemóvel, com dados de exemplo" loading="lazy" /></div>
+              </div>
+              <div className="lp-perfil" aria-live="polite">
+                <p className="lp-perfil-nome">{p.nome}</p>
                 <h3>{p.titulo}</h3>
                 <p>{p.texto}</p>
-                <a className="lp-btn lp-btn-pri" href={REGISTAR}>Começar como {p.nome.toLowerCase()} <Ic d={IC.seta} /></a>
+                <a className="lp-btn lp-btn-pri" href={REGISTAR}>Começar como {p.nome.toLowerCase()}</a>
+                <Pontos n={PERFIS.length} i={pi} ir={setPi} rotulo="Perfil" />
               </div>
-              <ul>
-                {p.pontos.map((t) => (<li key={t}><Ic d={IC.visto} />{t}</li>))}
-              </ul>
             </div>
           </div>
         </section>
 
-        <section className="lp-sec" id="como-funciona">
+        <section className="lp-escuro lp-passos-sec" id="como-funciona">
           <div className="lp-wrap">
-            <p className="lp-eyebrow">Como funciona</p>
-            <h2>A trabalhar em três passos</h2>
+            <h2 className="lp-tit">A trabalhar em três passos</h2>
             <ol className="lp-passos">
               <li><b>1</b><h3>Crie a sua conta grátis</h3><p>Só precisa de um email. Já pode entrar nos projetos para onde o convidarem.</p></li>
               <li><b>2</b><h3>Subscreva e crie a primeira obra</h3><p>Com a subscrição passa a administrador da sua empresa e desbloqueia tudo.</p></li>
               <li><b>3</b><h3>Convide a equipa</h3><p>Cada pessoa entra com o seu perfil e vê só o que lhe diz respeito.</p></li>
             </ol>
+            <div className="lp-centro"><a className="lp-btn lp-btn-pri lp-btn-grande" href={REGISTAR}>Começar grátis</a></div>
           </div>
         </section>
 
-        <section className="lp-sec lp-sec-alt" id="planos">
+        <section className="lp-confianca" aria-label="Os seus dados estão protegidos">
+          <div className="lp-wrap lp-conf-grelha">
+            <div><b>Na União Europeia</b><p>Servidores na UE e tratamento de acordo com o RGPD.</p></div>
+            <div><b>Cada um vê o que deve</b><p>As permissões são garantidas pela base de dados, não só pelo ecrã.</p></div>
+            <div><b>Os dados são seus</b><p>Exporte tudo em Excel, PDF ou ZIP sempre que quiser.</p></div>
+            <div><b>Em qualquer lado</b><p>No escritório ou em obra, no computador ou no telemóvel.</p></div>
+          </div>
+        </section>
+
+        <section className="lp-planos-sec" id="planos">
           <div className="lp-wrap">
-            <p className="lp-eyebrow">Planos</p>
-            <h2>Comece grátis. Subscreva quando precisar de mais.</h2>
-            <div className="lp-planos">
-              <article>
-                <h3>Conta grátis</h3>
-                <p className="lp-muted">Para quem é convidado a trabalhar numa obra.</p>
-                <ul>
-                  <li><Ic d={IC.visto} />Uma conta pessoal, com o seu email</li>
-                  <li><Ic d={IC.visto} />Acesso aos projetos para onde é convidado</li>
-                  <li><Ic d={IC.visto} />Todos os convites num só sítio</li>
-                </ul>
-                <a className="lp-btn lp-btn-sec" href={REGISTAR}>Criar conta grátis</a>
-              </article>
-              <article className="lp-plano-destaque">
-                <span className="lp-selo">Para empresas</span>
-                <h3>Subscrição</h3>
-                <p className="lp-muted">Para quem gere obras e equipas.</p>
-                <ul>
-                  <li><Ic d={IC.visto} />Todas as funcionalidades desbloqueadas</li>
-                  <li><Ic d={IC.visto} />Crie as suas obras, orçamentos e autos</li>
-                  <li><Ic d={IC.visto} />Área de administrador: convide a equipa e decida o que cada um vê</li>
-                </ul>
-                <a className="lp-btn lp-btn-pri" href={REGISTAR}>Começar agora <Ic d={IC.seta} /></a>
-              </article>
+            <div className="lp-painel">
+              <h2>Os nossos planos</h2>
+              <p className="lp-painel-sub">Comece grátis. Subscreva quando precisar de mais.</p>
+              <div className="lp-planos">
+                <article>
+                  <h3>Conta grátis</h3>
+                  <p>Para quem é convidado a trabalhar numa obra.</p>
+                  <ul>
+                    <li>Uma conta pessoal, com o seu email</li>
+                    <li>Acesso aos projetos para onde é convidado</li>
+                    <li>Todos os convites num só sítio</li>
+                  </ul>
+                  <a className="lp-btn lp-btn-claro" href={REGISTAR}>Criar conta grátis</a>
+                </article>
+                <article>
+                  <h3>Subscrição</h3>
+                  <p>Para quem gere obras e equipas.</p>
+                  <ul>
+                    <li>Todas as funcionalidades desbloqueadas</li>
+                    <li>Crie as suas obras, orçamentos e autos</li>
+                    <li>Convide a equipa e decida o que cada um vê</li>
+                  </ul>
+                  <a className="lp-btn lp-btn-pri" href={REGISTAR}>Começar agora</a>
+                </article>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="lp-confianca">
-          <div className="lp-wrap">
-            <h2>Os seus dados estão protegidos</h2>
-            <div className="lp-conf-grelha">
-              <div><Ic d={IC.ue} /><b>Na União Europeia</b><p>Servidores na UE e tratamento de acordo com o RGPD.</p></div>
-              <div><Ic d={IC.cadeado} /><b>Cada um vê o que deve</b><p>As permissões são garantidas pela base de dados, não só pelo ecrã.</p></div>
-              <div><Ic d={IC.exportar} /><b>Os dados são seus</b><p>Exporte tudo em Excel, PDF ou ZIP sempre que quiser.</p></div>
-              <div><Ic d={IC.telemovel} /><b>Em qualquer lado</b><p>No escritório ou em obra, no computador ou no telemóvel.</p></div>
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-sec" id="perguntas">
+        <section className="lp-faq-sec" id="perguntas">
           <div className="lp-wrap lp-faq-wrap">
             <div>
-              <p className="lp-eyebrow">Perguntas frequentes</p>
-              <h2>Ainda com dúvidas?</h2>
+              <h2 className="lp-tit lp-tit-esq lp-tit-escuro">Ainda com dúvidas?</h2>
               <p className="lp-muted">Crie uma conta grátis e experimente a app com o seu email.</p>
-              <a className="lp-btn lp-btn-sec" href={REGISTAR}>Criar conta grátis</a>
             </div>
             <div className="lp-faq">
               {PERGUNTAS.map(([q, r], i) => (
                 <details key={q} open={i === 0}><summary>{q}</summary><p>{r}</p></details>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-final">
-          <div className="lp-wrap">
-            <h2>A próxima obra pode correr melhor.</h2>
-            <p>Crie a sua conta grátis em menos de um minuto. Quando quiser gerir as suas obras, subscreva e desbloqueie tudo.</p>
-            <div className="lp-ctas lp-ctas-centro">
-              <a className="lp-btn lp-btn-pri lp-btn-grande" href={REGISTAR}>Criar conta grátis <Ic d={IC.seta} /></a>
-              <a className="lp-btn lp-btn-claro lp-btn-grande" href={ENTRAR}>Já tenho conta</a>
             </div>
           </div>
         </section>
