@@ -266,6 +266,8 @@ export function irDefinicoes(X: any, alvo: string) {
   if (X.route === "definicoes") ir(); else { location.hash = "#definicoes"; setTimeout(ir, 450); }
 }
 
+// Dono de obra com a área em inglês (revisão de 19/12/2026): o canto e o perfil acompanham o idioma.
+export const cliEn = (X: any) => !!X && X.perfil === "cliente" && !!X.ui && X.ui.portalLang === "en";
 // Menu das iniciais: quem tem vários papéis troca de perfil aqui; a barra e o Hoje mudam para esse perfil.
 function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
   useEffect(() => {
@@ -280,7 +282,7 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
   return (
     <div className="conta-menu" role="menu" aria-label="A sua conta">
       <div className="cm-cab"><strong>{nomeConta(X)}</strong></div>
-      <a role="menuitem" className="cm-op" href="#perfil" onClick={fechar}>O meu perfil</a>
+      <a role="menuitem" className="cm-op" href="#perfil" onClick={fechar}>{cliEn(X) ? "My profile" : "O meu perfil"}</a>
       {/* «Ver a app como» deixou de existir com contas reais (17/12/2026); fica só no modo local dos testes */}
       {cloud ? null : <div className="cm-cab cm-sub"><span className="muted">Ver a app como</span></div>}
       {perfis.map((k) => (
@@ -288,7 +290,7 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
           <span>{(X.PERFIS[k] || {}).nome || k}</span>{k === X.perfil ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg> : null}
         </button>
       ))}
-      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button> : null}
+      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>{cliEn(X) ? "Sign out" : "Sair da conta"}</button> : null}
     </div>
   );
 }
@@ -311,11 +313,11 @@ export function TopoIcones() {
     if (!X || !X.S || document.body.classList.contains("entrar")) return null;
     return (
       <div className="topo-ic so-lua">
-        <button type="button" className="ti" aria-label={noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
+        <button type="button" className="ti" aria-label={cliEn(X) ? (noite ? "Switch to day mode" : "Switch to night mode") : noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
         </button>
         {/* convidados e dono de obra (contas grátis): também têm «O meu perfil» e «Sair da conta» */}
-        {X.mode === "cloud" ? <button type="button" className="ti ini" aria-label="A sua conta" aria-haspopup="menu" aria-expanded={conta} title="A sua conta" onClick={() => setConta(!conta)}>{iniciais(X)}</button> : null}
+        {X.mode === "cloud" ? <button type="button" className="ti ini" aria-label={cliEn(X) ? "Your account" : "A sua conta"} aria-haspopup="menu" aria-expanded={conta} title={cliEn(X) ? "Your account" : "A sua conta"} onClick={() => setConta(!conta)}>{iniciais(X)}</button> : null}
         {conta ? <ContaMenu X={X} fechar={() => setConta(false)} /> : null}
       </div>
     );
@@ -331,7 +333,7 @@ export function TopoIcones() {
     <>
       <div className="topo-ctx">{ctx}</div>
       <div className="topo-ic">
-        <button type="button" className="ti" aria-label={noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
+        <button type="button" className="ti" aria-label={cliEn(X) ? (noite ? "Switch to day mode" : "Switch to night mode") : noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
         </button>
         <button type="button" className="ti" aria-label={"Mensagens" + (naoLidas ? ", " + naoLidas + " por ler" : "")} aria-haspopup="dialog" aria-expanded={msgs} onClick={() => { if (X.perfil === "cliente" && X.setUi) { X.setUi({ pSec: "msgs" }); try { window.scrollTo(0, 0); } catch (e) { /* */ } return; } setMsgs(!msgs); }}>
@@ -491,7 +493,7 @@ export function menuObra(X: any, ob: any): [string, ItemObra[]][] {
   // para quem tem um papel nesta obra, cada ecrã aparece se a ficha de acesso o deixar ver (não pelo perfil geral)
   const COL_ROTA: Record<string, string> = { desenhos: "desenhos", documentos: "documentos", tarefas: "tarefas", presencas: "presencas", diario: "diario", fotos: "fotos", ocorrencias: "ocorrencias", materiais: "materiais" };
   const pelaFicha = (i: ItemObra) => (i.tipo === "rota" && COL_ROTA[i.k] && X.podeCol ? X.podeCol(COL_ROTA[i.k], false) : null);
-  const ve = (i: ItemObra) => (pelaFicha(i) !== null ? !!pelaFicha(i) : pode(i.pode)) && (i.tipo === "rota" || (X.can("obras") && (!conv || (!!COL_CONV[i.k] && X.list(COL_CONV[i.k]).some((r: any) => r.obraId === ob.id)))));
+  const ve = (i: ItemObra) => (pelaFicha(i) !== null ? !!pelaFicha(i) : pode(i.pode)) && (i.tipo === "rota" || (X.can("obras") && (!conv || (i.k === "mensagens" && (!X.podeCol || X.podeCol("mensagens", false) !== false)) || (!!COL_CONV[i.k] && X.list(COL_CONV[i.k]).some((r: any) => r.obraId === ob.id)))));
   return MENU_OBRA.map(([g, its]) => [g, its.filter(ve)] as [string, ItemObra[]]).filter((g) => g[1].length);
 }
 // Simplicidade (18/12/2026): o menu da obra mostra só os grupos; abre-se um de cada vez.

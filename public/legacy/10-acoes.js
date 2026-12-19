@@ -9,7 +9,7 @@ const ACT={
  formDelete(){const f=mctx&&mctx.onDelete;if(f)askConfirm('Apagar este registo? Esta ação não pode ser desfeita.','Apagar',f)},
  copyTxt(){const t=mctx&&mctx.copy;if(t&&navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Copiado.')).catch(()=>toast('Não foi possível copiar. Selecione o texto e copie à mão.'))},
  newEnt(d){entForm(d.e)},editEnt(d){entForm(d.e,d.id)},
- fEstado(d){ui.estado=d.k;render()},newObra(){obraForm()},editObra(d){obraForm(d.id)},
+ fEstado(d){ui.estado=d.k;render()},newObra(){if(typeof ehParticipante==='function'&&ehParticipante()){toast('Só o administrador da empresa cria obras.');return}obraForm()},editObra(d){obraForm(d.id)},
  tab(d){ui.tab[d.id]=d.t;render()},pTab(d){ui.precosTab=d.t;render()},
  arquivar(d){const o=S.obras[d.id];put('obras',o.id,Object.assign({},o,{arquivada:!o.arquivada}));render()},
  newOrc(d){const C=cfg(),id=uid();put('orcamentos',id,{id,obraId:d.ob,versao:1,estado:'rascunho',encargos:C.encargos,margem:C.margem,iva:C.iva,capitulos:[],criado:today()});ui.orcSel[d.ob]=id;render()},

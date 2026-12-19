@@ -86,7 +86,7 @@ function Mensagens({ X, ob }: { X: any; ob: any }) {
           <button type="button" className={cx("chip", canal === "cliente" && "on")} aria-pressed={canal === "cliente"} onClick={() => muda("cliente")}>Conversa com o cliente</button>
           <button type="button" className={cx("chip", canal === "interno" && "on")} aria-pressed={canal === "interno"} onClick={() => muda("interno")}>Conversa interna da equipa</button>
         </div>
-        <Conversa key={canal} X={X} ob={ob} lado="equipa" canal={canal} T={TC} ed={X.can("obras", 2)} />
+        <Conversa key={canal} X={X} ob={ob} lado="equipa" canal={canal} T={TC} ed={X.podeCol && X.podeCol("mensagens", true) !== null ? !!X.podeCol("mensagens", true) : X.can("obras", 2)} />
       </div>
     </div>
   );
@@ -133,7 +133,7 @@ export default function ObraFicha() {
       </div>
       <div className="phead">
         <div>
-          <div className="eyebrow">{ob.codigo} · {cli ? cli.nome : "Sem cliente associado"}</div>
+          <div className="eyebrow">{ob.codigo} · {cli ? cli.nome : ob.clienteId || X.participante ? "Dono de obra: nome não disponível para este perfil" : "Sem cliente associado"}</div>
           <h1><span className="dot" style={{ background: ob.cor || X.CORES[0], width: 14, height: 14 }} />{ob.designacao}</h1>
         </div>
         <div className="actions">

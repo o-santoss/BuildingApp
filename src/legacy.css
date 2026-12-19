@@ -1261,3 +1261,9 @@ th{font:600 12px var(--body);letter-spacing:0;text-transform:none}
 .quem-decide{border-top:1px solid var(--borda)}
 .qd-sem{flex-basis:100%;font-size:12px}
 .pfase{margin:0 0 12px;border-left:4px solid var(--petroleo)}
+
+/* revisão de 19/12/2026 */
+.sm-q:disabled{opacity:1;background:var(--fundo,#f3f5f5);border-style:dashed;color:var(--muted,#6b7a80);cursor:not-allowed}
+.sm-q:disabled svg{stroke:var(--muted,#6b7a80)}
+.sm-q .sm-q-nota{display:block;font-size:10.5px;font-weight:600;line-height:1.1;white-space:normal;text-align:center}
+.est-cab .seg button{white-space:nowrap;padding:0 14px}

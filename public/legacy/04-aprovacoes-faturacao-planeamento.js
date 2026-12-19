@@ -190,7 +190,7 @@ function presCsvTxt(){const vc=verCustoMO(),q=s=>'"'+String(s??'').replace(/"/g,
   return[['data','dia','trabalhador','categoria','obra','estado','entrada','saida','pausa_min','horas','horas_extra','atraso_min'].concat(vc?['custo']:[],['notas']).join(';')].concat(mapaDados().map(p=>{const c=presCalc(p),w=S.trabalhadores[p.trabalhadorId]||{},o=S.obras[p.obraId]||{};
     return[p.data,DIAS[wd(p.data)],q(w.nome),q(w.categoria),q(o.codigo),q(PRES_ST[p.estado][0]),p.entrada||'',p.saida||'',p.estado==='presente'?num(p.pausa):'',n(c.horas),n(c.extra),c.atraso||''].concat(vc?[n(c.custo)]:[],[q(p.notas)]).join(';')})).join('\r\n')}
 function presAddForm(d,ob){const ja=new Set(list('presencas').filter(p=>p.data===d).map(p=>p.trabalhadorId)),ts=trabOpts().filter(([id])=>!ja.has(id));
-  if(!ts.length){toast('Todos os trabalhadores já têm registo neste dia.');return}
+  if(!ts.length){toast(trabOpts().length?'Todos os trabalhadores já têm registo neste dia.':'Ainda não há trabalhadores registados. Registe-os primeiro em Pessoas › Trabalhadores.');return}
   const obs=[['','— Sem obra —']].concat(list('obras').filter(o=>!o.arquivada).map(o=>[o.id,o.codigo+' · '+o.designacao]));
   openForm({title:'Registar trabalhador em '+fdate(d),values:{trabalhadorId:ts[0][0],obraId:ob||'',estado:'presente',entrada:'08:00',saida:d<today()?'17:00':'',pausa:60},
     fields:[{k:'trabalhadorId',l:'Trabalhador',t:'select',o:ts,req:1},{k:'obraId',l:'Obra',t:'select',o:obs},{k:'estado',l:'Estado',t:'select',o:Object.entries(PRES_ST).map(([k,v])=>[k,v[0]])},{k:'entrada',l:'Entrada',t:'time'},{k:'saida',l:'Saída',t:'time'},{k:'pausa',l:'Pausa (minutos)',t:'number'},{k:'notas',l:'Notas',full:1}],

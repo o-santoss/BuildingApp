@@ -235,11 +235,14 @@ export function Documentos() {
   const X = L();
   const f = useFiltroObra();
   if (!X.can("obras")) return <div className="wrap"><div className="empty"><h3>Sem acesso</h3></div></div>;
-  const ed = X.can("obras", 2);
+  // quem tem um papel na obra anexa documentos se a sua ficha de acesso o deixar (revisão de 19/12/2026)
+  const pfDoc = X.podeCol ? X.podeCol("documentos", true) : null;
+  const ed = pfDoc === null ? X.can("obras", 2) : !!pfDoc;
   const obras = obrasFiltro(X).filter((o: any) => !f || o.id === f);
   return (
     <div className="wrap">
       <div className="phead"><div><div className="eyebrow">Obra</div><h1>Documentos</h1></div></div>
+      {!ed ? <p className="muted">Pode consultar os documentos. Só quem tem edição em Documentos nesta obra os pode anexar.</p> : null}
       {obras.map((o: any) => (
         <div key={o.id}>
           {!f ? <h2 className="mv-h2">{nomeCurtoObra(o)}</h2> : null}

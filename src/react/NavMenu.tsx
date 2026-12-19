@@ -76,7 +76,8 @@ export function menuDe(X: any) {
   const pode = (h: string) => {
     const i = itens[h];
     // o menu segue o perfil da pessoa (o que tem a mais como dona de um projeto fica dentro do projeto)
-    const c = X.canBase || X.can;
+    // convidado de fora (revisão de 19/12/2026): só vê no menu o que algum dos seus papéis nas obras deixa
+    const c = convidado(X) ? X.can : X.canBase || X.can;
     return !!i && (i[1] === "*" || i[1].split("|").some((a) => c(a)));
   };
   let grupos: Grupo[];

@@ -76,7 +76,7 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
         <div className="note">{T("prazoMudou")}: {X.fdate(ob.conclusao)} ({T("antes")} {X.fdate(visto.conclusao)}).</div>
       ) : null}
       {/* esboços de 15/12/2026: primeiro os avisos, depois as fotografias, para o dono de obra ver a obra a avançar */}
-      <Card title={T("fotosRec")} action={fs.length ? <button type="button" className="btn sm" onClick={() => go("fotos")}>{T("verTudo")}</button> : null}>
+      {!fs.length && ["proposta", "contacto"].includes(ob.estado) ? null : <Card title={T("fotosRec")} action={fs.length ? <button type="button" className="btn sm" onClick={() => go("fotos")}>{T("verTudo")}</button> : null}>
         {fs.length ? (
           <div className="cb pfotos">
             {fs.map((f: any) => (
@@ -86,7 +86,7 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
             ))}
           </div>
         ) : <div className="cb muted">{T("semFotos")}</div>}
-      </Card>
+      </Card>}
       <div className="card"><div className="cb">
         <div className="eyebrow">{ob.codigo}</div>
         <h2 style={{ margin: "2px 0 6px" }}>{X.txL(ob, "designacao", lang)}</h2>
@@ -380,7 +380,7 @@ function Contas({ X, ob, lang, T }: Ctx) {
       <Card title={T("faturas")}>{fat.length ? <div className="tw"><table><tbody>
         {fat.map((x) => <tr key={x.id}><td className="mono">{x.n}</td><td>{X.fdate(x.d)}</td><td className="r">{X.eur(x.v)}</td><td className="r">{x.ax && x.ax.id ? <button type="button" className="btn sm" onClick={() => X.openAnexo(x.ax)}>PDF</button> : null}</td></tr>)}
       </tbody></table></div> : <div className="cb muted">{T("semFat")}</div>}</Card>
-      <div className="pacts"><button type="button" className="btn big primary" onClick={() => X.ACT.pedido({ ob: ob.id })}>{T("pedPag")}</button></div>
+      {tot - pago > 0.005 && (fat.length || au.length || X.obraParc(ob).length) ? <div className="pacts"><button type="button" className="btn big primary" onClick={() => X.ACT.pedido({ ob: ob.id })}>{T("pedPag")}</button></div> : <div className="note">{lang === "en" ? "No payments pending." : "Sem pagamentos pendentes."}</div>}
     </>
   );
 }
@@ -482,7 +482,7 @@ export default function Portal() {
   const cli = cid ? X.S.clientes[cid] : convCli ? { id: "", nome: (X.membro && X.membro.nome) || "" } : null;
   const lang: string = ui.portalLang || (cli && cli.idioma === "en" ? "en" : "pt");
   const T = (k: string) => (X.P10[lang] || X.P10.pt)[k] || X.tl(lang, k);
-  const obs = cli ? X.list("obras").filter((o: any) => (convCli ? true : o.clienteId === cid && o.estado !== "proposta" && o.estado !== "contacto") && !o.arquivada && o.estado !== "cancelada").sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo))) : [];
+  const obs = cli ? X.list("obras").filter((o: any) => (convCli ? true : o.clienteId === cid && ((ui.vistaCli && o.id === ui.vistaCli.obra) || (o.estado !== "proposta" && o.estado !== "contacto"))) && !o.arquivada && o.estado !== "cancelada").sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo))) : [];
   const ob = obs.find((o: any) => o.id === ui.pObra) || obs[0];
   const sec: Sec = SECS.includes(ui.pSec) ? ui.pSec : "inicio";
 
@@ -513,7 +513,7 @@ export default function Portal() {
   const top = (
     <div className="ptop">
       <div className="toolbar">
-        <strong style={{ fontSize: 15 }}>{cli.nome}</strong>
+        {convCli ? null : <strong style={{ fontSize: 15 }}>{cli.nome}</strong>}
         <select aria-label="Idioma" value={lang} onChange={(e) => setLang(e.target.value)} style={{ width: "auto" }}>
           <option value="pt">PT</option><option value="en">EN</option>
         </select>

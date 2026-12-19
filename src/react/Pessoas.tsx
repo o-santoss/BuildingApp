@@ -227,7 +227,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
   const euId = X.eu && X.eu.id;
   const admin = X.membro && X.membro.papel === "admin";
   const gere = admin || lista.some((m) => m.user_id === euId && m.papel === "responsavel" && m.interno);
-  const editores = lista.filter(editaConta).length;
+  const editores = lista.filter(editaConta).length, edAtivos = lista.filter((m) => editaConta(m) && m.user_id).length;
   const estado = (m: Membro) => (m.user_id ? (m.interno ? "Da empresa" : "Convidado") : "À espera de aceitar");
 
   const convidar = async (e: React.FormEvent) => {
@@ -283,7 +283,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     <div className="card pessoas">
       <div className="ch">
         <h3>{eObra ? "Pessoas da obra" : "Pessoas do projeto"}{titulo ? " · " + titulo : ""}</h3>
-        <span className="pill" title="O dono de obra não conta">Convidados com edição: {editores}</span>
+        <span className="pill" title="O dono de obra não conta">Convidados com edição: {edAtivos === editores ? editores : edAtivos + (edAtivos === 1 ? " ativo" : " ativos") + " · " + (editores - edAtivos) + " por aceitar"}</span>
       </div>
       {erro ? <div className="cb neg">{erro}</div> : null}
       <div className="tw">

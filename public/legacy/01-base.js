@@ -99,7 +99,12 @@ const canPapel=(a,l)=>{const m=typeof membroNoProjetoAberto==='function'?membroN
     if(algum)return mx>=l}
   return null};
 // Esta pessoa vê (ou edita) esta coleção na obra aberta? «null» quando não é um participante com papel nessa obra.
-function podeCol(c,esc){const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;if(!m||!window.LPJ_PERMISSOES)return null;
+function podeCol(c,esc){const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;
+  // convidado fora de uma obra (revisão de 19/12/2026): vale se algum dos seus papéis nas obras o deixar
+  if(!m&&window.LPJ_PERMISSOES&&typeof membro!=='undefined'&&membro&&membro.convidado&&typeof meusPapeis!=='undefined'&&empId){let algum=false,ok=false;
+    meusPapeis.forEach((r,k)=>{if(String(k).indexOf(empId+'/')!==0)return;algum=true;if(r.papel==='responsavel'||window.LPJ_PERMISSOES(r,typeof permEmp!=='undefined'?permEmp:{},!!esc).includes(c))ok=true});
+    if(algum)return ok}
+  if(!m||!window.LPJ_PERMISSOES)return null;
   if(m.papel==='responsavel')return true;return window.LPJ_PERMISSOES(m,typeof permEmp!=='undefined'?permEmp:{},!!esc).includes(c)}
 const can=(a,l=1)=>{const n=areaEmp(a);if(n&&n>=Math.min(l,2))return true;const cp=canPapel(a,l);return cp!==null?cp:canBase(a,l)||(AREAS_PROJETO.includes(a)&&!(perfil==='encarregado'&&AREAS_VALORES.includes(a))&&(full[a]||0)>=l&&typeof donoDoProjetoAberto==='function'&&donoDoProjetoAberto())};
 const ESTADOS={contacto:'Contacto',proposta:'Proposta',adjudicada:'Adjudicada','em-curso':'Em curso',suspensa:'Suspensa',concluida:'Concluída',garantia:'Em garantia',encerrada:'Encerrada',cancelada:'Cancelada'};
@@ -172,7 +177,7 @@ const btn=(label,act,data={},cls='')=>`<button type="button" class="btn ${cls}" 
 const head=(eyebrow,title,actions='')=>`<div class="phead"><div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1></div><div class="actions">${actions}</div></div>`;
 const empty=(t,p,a='')=>`<div class="empty"><h3>${esc(t)}</h3><p>${esc(p)}</p>${a}</div>`;
 const kpi=(l,v,s,cls='')=>`<div class="kpi ${cls}"><div class="kl">${esc(l)}</div><div class="kv">${esc(v)}</div><div class="ks">${esc(s)}</div></div>`;
-const noAccess=()=>`<div class="wrap">${empty('Sem acesso','O perfil '+ROLES[role]+' não tem acesso a esta área. Mude de perfil em "Trocar de perfil", no topo.')}</div>`;
+const noAccess=()=>`<div class="wrap">${empty('Sem acesso',typeof mode!=='undefined'&&mode==='cloud'?'A sua conta não tem acesso a esta área. Se precisar, peça ao administrador ou ao responsável da obra.':'O perfil '+ROLES[role]+' não tem acesso a esta área. Mude de perfil em "Trocar de perfil", no topo.',typeof mode!=='undefined'&&mode==='cloud'?'<a class="btn" href="#resumo">Voltar ao início</a>':'')}</div>`;
 const obLabel=o=>`<span class="dot" style="background:${esc(o.cor||CORES[0])}"></span><span class="mono">${esc(o.codigo)}</span> ${esc(o.designacao)}`;
 let tt=null;function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3800)}
 function paintSync(){const s=$('#sync');if(!s)return;let c='',t='Sincronizado';

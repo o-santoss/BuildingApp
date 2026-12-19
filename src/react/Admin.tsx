@@ -72,7 +72,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
   const emp = useEmpresa(X);
   const [retirados, setRetirados] = useState<string[]>([]);
   const avisos = avisosHoje(X);
-  if (emp && emp.novos) avisos.push({ k: "conv", quando: "", txt: emp.novos + (emp.novos === 1 ? " convite à espera de resposta." : " convites à espera de resposta.") + " Estão na lista «Convites», mais abaixo.", href: "#", botao: "Ver convites" });
+  // um só aviso de convites (revisão de 19/12/2026): ficam o cartão «Convites» e a lista; a faixa repetida saiu
   const uso = usoObras();
   const todas = X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida"].includes(o.estado));
   const top = [...(todas.length ? todas : obras)].sort((a: any, b: any) => (uso[b.id] || 0) - (uso[a.id] || 0) || String(a.codigo).localeCompare(String(b.codigo))).slice(0, 3);
@@ -105,7 +105,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg>
           <strong className="ad-v ad-txt">{emp ? (/^(Período )?experimental$/i.test(String(emp.plano || "")) ? "Período experimental" + (emp.dias != null ? " · " + (emp.dias > 0 ? emp.dias + (emp.dias === 1 ? " dia" : " dias") : "terminou") : "") : String(emp.plano || "—")) : "…"}</strong><span className="hc-nome">Plano</span>
         </button>
-        <button type="button" className="hc-ob" onClick={() => irDefinicoes(X, "utilizadores")}>
+        <button type="button" className="hc-ob" onClick={() => { const el = document.getElementById("ad-convites"); if (el) el.scrollIntoView({ block: "start" }); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           <strong className="ad-v">{emp ? conv.length : "…"}</strong><span className="hc-nome">Convites</span>
         </button>

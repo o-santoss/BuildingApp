@@ -167,7 +167,7 @@ export default function Desenhos() {
       const oa = (X.S.obras[a.ultima.obraId] || {}).codigo || "", ob = (X.S.obras[b.ultima.obraId] || {}).codigo || "";
       return String(oa).localeCompare(String(ob)) || String(a.ultima.numero).localeCompare(String(b.ultima.numero), "pt", { numeric: true });
     });
-  const obrasCom = X.list("obras").filter((o: any) => grupos.some((g) => g.ultima.obraId === o.id) || (!o.arquivada && X.ATIVAS.includes(o.estado)))
+  const obrasCom = X.list("obras").filter((o: any) => grupos.some((g) => g.ultima.obraId === o.id) || o.id === vista.obra || (!o.arquivada && X.ATIVAS.includes(o.estado)))
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const emEstudo = grupos.filter((g) => g.ultima.estado === "estudo").length;
   const hoje = X.today(), h30 = X.addDays(hoje, -30);

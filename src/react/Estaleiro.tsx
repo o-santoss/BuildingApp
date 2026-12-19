@@ -407,7 +407,7 @@ export function Contactos({ X }: { X: any }) {
   if (ob.diretor) pessoas.push([semEx(ob.diretor), "Diretor de obra", ""]);
   let cli = "";
   try { cli = X.cliNome(ob) || ""; } catch (e) { cli = ""; }
-  if (cli) pessoas.push([semEx(cli), "Dono de obra", ""]);
+  if (cli) pessoas.push([/^dono de obra$/i.test(semEx(cli)) ? "Nome não disponível para este perfil" : semEx(cli), "Dono de obra", ""]);
   const ids = new Set<string>();
   X.planosDia(X.today()).filter((p: any) => p.obraId === ob.id).forEach((p: any) => (p.trabalhadores || []).forEach((t: string) => ids.add(t)));
   const equipa = Array.from(ids).map((t) => X.S.trabalhadores[t]).filter(Boolean);
