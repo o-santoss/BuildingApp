@@ -153,7 +153,9 @@ export default function Desenhos() {
     });
   }, [todos]);
   if (!(X.can("obras") || X.can("proj"))) return <NoAccess X={X} />;
-  const ed = X.can("obras", 2) || X.can("proj", 2);
+  // quem tem um papel nesta obra edita os desenhos se a sua ficha de acesso o deixar (auditoria de 19/12/2026)
+  const pfDes = X.podeCol ? X.podeCol("desenhos", true) : null;
+  const ed = pfDes === null ? X.can("obras", 2) || X.can("proj", 2) : !!pfDes;
   const q = vista.q.trim().toLowerCase();
   const vis = grupos
     .filter((g) => !vista.obra || g.ultima.obraId === vista.obra)
@@ -229,7 +231,7 @@ export default function Desenhos() {
       </div>
       {!vis.length ? (
         <div className="card">
-          <Empty t={todos.length ? "Nenhum desenho com estes filtros" : "Ainda não há desenhos"} p={todos.length ? "Mude os filtros." : "Carregue o primeiro desenho de uma obra. Cada nova revisão fica guardada com o que mudou, e só a aprovada vai para obra e para o cliente."}>
+          <Empty t={todos.length ? "Nenhum desenho com estes filtros" : "Ainda não há desenhos"} p={todos.length ? "Mude os filtros." : (ed ? "Carregue o primeiro desenho de uma obra, no botão «+ Novo desenho». Cada nova revisão fica guardada com o que mudou, e só a aprovada vai para obra e para o cliente." : "Quando a equipa de projeto carregar desenhos, aparecem aqui. Só quem tem edição nesta parte os pode carregar.")}>
             {ed && !todos.length ? <button type="button" className="btn primary" onClick={novo}>Novo desenho</button> : null}
           </Empty>
         </div>

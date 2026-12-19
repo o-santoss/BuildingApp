@@ -77,6 +77,7 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
   const todas = X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida"].includes(o.estado));
   const top = [...(todas.length ? todas : obras)].sort((a: any, b: any) => (uso[b.id] || 0) - (uso[a.id] || 0) || String(a.codigo).localeCompare(String(b.codigo))).slice(0, 3);
   const conv = emp ? emp.convites.filter((c) => !retirados.includes(c.id)) : [];
+  const [todosConv, setTodosConv] = useState(false);
   const decidir = async (c: any, sim: boolean) => {
     if (emp && emp.exemplo) { setRetirados([...retirados, c.id]); X.toast("Com dados de exemplo os convites não se gravam."); return; }
     const r = await X.sb.rpc("aprovar_convite", { p_id: c.rid, p_aprovar: sim });
@@ -120,8 +121,8 @@ export function HojeAdmin({ X, obras }: { X: any; obras: any[] }) {
         </section>
       )) : <div className="card"><div className="cb muted">Sem avisos.</div></div>}
 
-      <div className="hc-sec" id="ad-convites"><h2 className="mv-h2">Convites</h2>{conv.length ? <button type="button" className="mv-ligacao" onClick={() => irDefinicoes(X, "utilizadores")}>{conv.length === 1 ? "Ver convite" : "Ver os " + conv.length}</button> : null}</div>
-      {conv.length ? conv.slice(0, 2).map((c) => (
+      <div className="hc-sec" id="ad-convites"><h2 className="mv-h2">Convites{conv.length ? " · " + conv.length : ""}</h2>{conv.length > 2 ? <button type="button" className="mv-ligacao" aria-expanded={todosConv} onClick={() => setTodosConv(!todosConv)}>{todosConv ? "Mostrar menos" : "Ver os " + conv.length}</button> : null}</div>
+      {conv.length ? conv.slice(0, todosConv ? conv.length : 2).map((c) => (
         <section key={c.id} className="card hc-aprov">
           <div className="hc-a1"><strong>Convite: {String(c.nome || "").replace(/\s*\(exemplo\)\s*$/i, "")}</strong>{c.pendente ? <span className="pill warn">Acima do limite</span> : null}</div>
           <div className="muted">{c.obra ? nomeCurtoObra(c.obra) + " · " : ""}{c.pendente ? "pede para " + (PAPEL[c.papel] || "editar") + " · já há 3 convidados com edição; até decidir, só lê" : (PAPEL[c.papel] || c.papel) + " · ainda não aceitou"}</div>

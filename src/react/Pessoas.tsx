@@ -138,7 +138,12 @@ if (typeof window !== "undefined") (window as any).LPJ_PODE_DECIDIR = podeDecidi
 function QuemDecide({ X, obraId, lista, admin, emp, dar }: { X: any; obraId: string; lista: Membro[]; admin: boolean; emp: any; dar: (m: Membro, ver: string[] | null, esc: string[] | null) => void }) {
   const ob = X.S.obras[obraId];
   if (!ob) return null;
-  const pessoas = lista.filter((m) => m.user_id && m.papel !== "cliente" && m.papel !== "encarregado");
+  const ativos = lista.filter((m) => m.user_id && m.papel !== "cliente" && m.papel !== "encarregado" && (m.interno || !!(m as any).aceite_em));
+  // só entra na lista quem já pode mexer nessa parte da obra (a nomeação não dá acessos novos)
+  const escreve = (m: Membro, col: string) => (m.interno ? internoDe(m, emp, true) : (m.escrever || PADRAO_ESC[m.papel] || PADRAO_ESC._)).includes(col);
+  const COL: Record<string, string> = { tma: "tma", desenhos: "desenhos", autos: "aprovacoes" };
+  const pessoasDe = (k: string) => ativos.filter((m) => escreve(m, COL[k]));
+  const pessoas = ativos;
   const dec = ob.decide || {};
   const mudar = (k: string, v: string) => { const n = { ...dec }; if (v) n[k] = v; else delete n[k]; X.put("obras", ob.id, { ...ob, decide: n }); X.toast("Guardado."); X.render(); };
   // cotações: quem já vê custos vê cotações; aqui dá-se a mais uma pessoa da empresa
@@ -154,14 +159,16 @@ function QuemDecide({ X, obraId, lista, admin, emp, dar }: { X: any; obraId: str
     <div className="quem-decide">
       <div className="ch"><h3>Quem decide nesta obra</h3></div>
       <div className="cb">
-        <p className="muted" style={{ margin: "0 0 10px", fontSize: 13 }}>Sem nome escolhido, decide quem tem acesso a essa parte, como até aqui. O administrador decide sempre.</p>
+        <p className="muted" style={{ margin: "0 0 10px", fontSize: 13 }}>Sem nome escolhido, decide quem tem acesso a essa parte, como até aqui. O administrador decide sempre. Em cada linha só aparece quem já aceitou o convite e já tem acesso a essa parte: nomear alguém não lhe dá acessos novos.</p>
         {DECISOES.map(([k, nome, dica]) => (
           <label key={k} className="qd-l">
             <span><strong>{nome}</strong><small className="muted">{dica}</small></span>
             <select aria-label={nome} value={dec[k] || ""} onChange={(e) => mudar(k, e.target.value)}>
               <option value="">Quem tem acesso</option>
-              {pessoas.map((m) => <option key={m.id} value={m.user_id || ""}>{m.nome || m.email} · {nomePapel(m.papel)}</option>)}
+              {pessoasDe(k).map((m) => <option key={m.id} value={m.user_id || ""}>{m.nome || m.email} · {nomePapel(m.papel)}</option>)}
+              {dec[k] && !pessoasDe(k).some((m) => m.user_id === dec[k]) ? <option value={dec[k]}>(pessoa sem acesso a esta parte)</option> : null}
             </select>
+            {!pessoasDe(k).length ? <small className="muted qd-sem">Ninguém nesta obra tem acesso a esta parte. Dê primeiro o acesso em «O que vê».</small> : null}
           </label>
         ))}
         <label className="qd-l">
@@ -183,6 +190,8 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [membrosEmp, setMembrosEmp] = useState<any[]>([]);
+  // quem é administrador da empresa vê tudo, seja qual for o papel na obra
+  const ehAdminEmp = (m: Membro) => !!m.user_id && membrosEmp.some((x) => x.user_id === m.user_id && x.papel === "admin");
   const [email, setEmail] = useState("");
   const [nome, setNome] = useState("");
   const [papel, setPapel] = useState("arquiteto");
@@ -285,10 +294,10 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
               <tr key={m.id} data-email={m.email || ""}>
                 <td>{m.nome || ""}<div className="muted" style={{ fontSize: 12 }}>{m.email || ""} · {estado(m)}</div></td>
                 <td>{nomePapel(m.papel)}</td>
-                <td>{m.interno ? <span className="muted">{m.papel === "responsavel" ? ((m.ver || []).includes("custos") ? "Tudo, com custos" : "Tudo menos custos") : m.ver ? "Escolhido para esta pessoa" : "Conforme o papel"}</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
+                <td>{m.interno ? <span className="muted">{m.interno && ehAdminEmp(m) ? "Tudo (vê custos por ser administrador)" : m.papel === "responsavel" ? ((m.ver || []).includes("custos") ? "Tudo, com custos" : "Tudo menos custos") : m.ver ? "Escolhido para esta pessoa" : "Conforme o papel"}</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
                 <td className="r">
                   {gere && m.papel !== "responsavel" && (!m.interno || m.user_id !== euId) ? <button type="button" className="btn sm" onClick={() => setAEditar(m)}>O que vê</button> : null}{" "}
-                  {admin && m.papel === "responsavel" ? <button type="button" className="btn sm" onClick={() => ((m.ver || []).includes("custos") ? guardarPerm(m, null, null) : guardarPerm(m, RESERVADAS, RESERVADAS))}>{(m.ver || []).includes("custos") ? "Tirar os custos" : "Dar os custos"}</button> : null}{" "}
+                  {admin && m.papel === "responsavel" && !ehAdminEmp(m) ? <button type="button" className="btn sm" onClick={() => ((m.ver || []).includes("custos") ? guardarPerm(m, null, null) : guardarPerm(m, RESERVADAS, RESERVADAS))}>{(m.ver || []).includes("custos") ? "Tirar os custos" : "Dar os custos"}</button> : null}{" "}
                   {gere && m.user_id !== euId ? <button type="button" className="btn sm" onClick={() => retirar(m)}>Retirar</button> : null}
                 </td>
               </tr>

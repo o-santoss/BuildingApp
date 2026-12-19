@@ -334,7 +334,7 @@ export function TopoIcones() {
         <button type="button" className="ti" aria-label={noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
         </button>
-        <button type="button" className="ti" aria-label={"Mensagens" + (naoLidas ? ", " + naoLidas + " por ler" : "")} aria-haspopup="dialog" aria-expanded={msgs} onClick={() => setMsgs(!msgs)}>
+        <button type="button" className="ti" aria-label={"Mensagens" + (naoLidas ? ", " + naoLidas + " por ler" : "")} aria-haspopup="dialog" aria-expanded={msgs} onClick={() => { if (X.perfil === "cliente" && X.setUi) { X.setUi({ pSec: "msgs" }); try { window.scrollTo(0, 0); } catch (e) { /* */ } return; } setMsgs(!msgs); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
           {naoLidas ? <b className="badge">{naoLidas}</b> : null}
         </button>
@@ -464,6 +464,11 @@ export function MaisColuna({ X, fechar, so }: { X: any; fechar: () => void; so?:
   );
 }
 
+// Gerir a obra (editar os dados, mudar o estado, arquivar): administrador, responsável e gestor de projeto
+// (auditoria de perfis, 19/12/2026). Os outros papéis editam registos da obra, não a obra em si.
+export function podeGerirObra(X: any): boolean {
+  return X.can("obras", 2) && (!X.participante || ["responsavel", "pm"].includes(String(X.papelProjeto || "")));
+}
 // O menu de uma obra (18/12/2026): um só menu, igual no computador e no telemóvel, arrumado pelas fases da obra.
 // «tab» é uma parte da ficha da obra; «rota» é um ecrã próprio, que abre já filtrado por esta obra.
 // Cada pessoa vê só o que pode abrir.
@@ -483,7 +488,10 @@ const COL_CONV: Record<string, string> = { orcamento: "orcamentos", autos: "auto
 export function menuObra(X: any, ob: any): [string, ItemObra[]][] {
   const conv = convidado(X);
   const pode = (a: string) => a === "*" || a.split("|").some((x) => X.can(x));
-  const ve = (i: ItemObra) => pode(i.pode) && (i.tipo === "rota" || (X.can("obras") && (!conv || (!!COL_CONV[i.k] && X.list(COL_CONV[i.k]).some((r: any) => r.obraId === ob.id)))));
+  // para quem tem um papel nesta obra, cada ecrã aparece se a ficha de acesso o deixar ver (não pelo perfil geral)
+  const COL_ROTA: Record<string, string> = { desenhos: "desenhos", documentos: "documentos", tarefas: "tarefas", presencas: "presencas", diario: "diario", fotos: "fotos", ocorrencias: "ocorrencias", materiais: "materiais" };
+  const pelaFicha = (i: ItemObra) => (i.tipo === "rota" && COL_ROTA[i.k] && X.podeCol ? X.podeCol(COL_ROTA[i.k], false) : null);
+  const ve = (i: ItemObra) => (pelaFicha(i) !== null ? !!pelaFicha(i) : pode(i.pode)) && (i.tipo === "rota" || (X.can("obras") && (!conv || (!!COL_CONV[i.k] && X.list(COL_CONV[i.k]).some((r: any) => r.obraId === ob.id)))));
   return MENU_OBRA.map(([g, its]) => [g, its.filter(ve)] as [string, ItemObra[]]).filter((g) => g[1].length);
 }
 // Simplicidade (18/12/2026): o menu da obra mostra só os grupos; abre-se um de cada vez.

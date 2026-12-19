@@ -134,7 +134,7 @@ function TarefasCompleto() {
   const hoje = X.today();
   const obrasComTarefas = X.list("obras").filter((o: any) => todas.some((t: any) => t.obraId === o.id) || (!o.arquivada && X.ATIVAS.includes(o.estado)) || o.id === vista.obra)
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
-  const nova = () => setAberta({ id: X.uid(), titulo: "", estado: "por-fazer", area: X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId: vista.obra && vista.obra !== "-" ? vista.obra : "", fase: "", criadoPor: me, criado: X.nowIso() });
+  const nova = () => setAberta({ id: X.uid(), titulo: "", estado: "por-fazer", area: AREAS.includes(String(X.papelProjeto || "")) ? String(X.papelProjeto) : X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId: vista.obra && vista.obra !== "-" ? vista.obra : "", fase: "", criadoPor: me, criado: X.nowIso() });
   const mover = (t: any, estado: string) => {
     const o = { ...t, estado, atualizado: X.nowIso() };
     if (estado === "feita") o.feitaEm = X.today(); else delete o.feitaEm;

@@ -476,10 +476,13 @@ export default function Portal() {
   const [mais, setMais] = useState(false);
   const cls = X.list("clientes").filter((c: any) => c.ativo !== false).sort((a: any, b: any) => a.nome.localeCompare(b.nome, "pt"));
   const cid = X.S.clientes[ui.portalCliente] ? ui.portalCliente : cls[0] && cls[0].id;
-  const cli = cid ? X.S.clientes[cid] : null;
+  // Dono de obra convidado (auditoria de 19/12/2026): as obras dele são as dos convites que aceitou, mesmo em Proposta
+  // e mesmo que a obra ainda não tenha a ficha de cliente associada.
+  const convCli = !!(X.membro && X.membro.convidado) && !ui.vistaCli;
+  const cli = cid ? X.S.clientes[cid] : convCli ? { id: "", nome: (X.membro && X.membro.nome) || "" } : null;
   const lang: string = ui.portalLang || (cli && cli.idioma === "en" ? "en" : "pt");
   const T = (k: string) => (X.P10[lang] || X.P10.pt)[k] || X.tl(lang, k);
-  const obs = cli ? X.list("obras").filter((o: any) => o.clienteId === cid && !o.arquivada && o.estado !== "proposta" && o.estado !== "cancelada").sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo))) : [];
+  const obs = cli ? X.list("obras").filter((o: any) => (convCli ? true : o.clienteId === cid && o.estado !== "proposta" && o.estado !== "contacto") && !o.arquivada && o.estado !== "cancelada").sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo))) : [];
   const ob = obs.find((o: any) => o.id === ui.pObra) || obs[0];
   const sec: Sec = SECS.includes(ui.pSec) ? ui.pSec : "inicio";
 
@@ -556,6 +559,16 @@ export default function Portal() {
     <div className="wrap pwrap" lang={lang}>
       {faixa}
       {top}
+      {["proposta", "contacto"].includes(ob.estado) ? (
+        <div className="card pfase" role="status">
+          <div className="cb">
+            <strong>{ob.designacao} · {lang === "en" ? "Proposal" : "Proposta"}</strong>
+            <p className="muted" style={{ margin: "6px 0 0" }}>{ob.propostaEnviada
+              ? (lang === "en" ? "The proposal is ready for your answer, under Approvals." : "A proposta está pronta para a sua resposta, em Aprovações.")
+              : (lang === "en" ? "The team is still preparing the proposal. When it is sent, it appears here for you to accept. Meanwhile you can write to the team under Messages." : "A equipa ainda está a preparar a proposta. Quando for enviada, aparece aqui para aceitar. Entretanto pode escrever à equipa em Mensagens.")}</p>
+          </div>
+        </div>
+      ) : null}
       <div className="pgrid">
         <nav className="pside" aria-label={T("obra")}>{SECS.map((s) => <Item key={s} s={s} />)}</nav>
         <div className="pmain">{body}</div>

@@ -1,4 +1,4 @@
-import { MENU_OBRA, menuObra, novoMenu, tabObra, useMovel } from "./Construtor";
+import { MENU_OBRA, menuObra, novoMenu, podeGerirObra, tabObra, useMovel } from "./Construtor";
 import { ObraMovel, emCompleto, pedirCompleto, sairCompleto } from "./Movel";
 import { contarUsoObra } from "./filtro";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -65,7 +65,7 @@ function Dados({ X, ob }: { X: any; ob: any }) {
         <div className="dl">{linhas.map(([l, x]) => <div key={l}><span>{l}</span>{v(x)}</div>)}</div>
         {ob.descricao ? <p>{ob.descricao}</p> : null}
       </div>
-      {X.can("obras", 2) ? (
+      {podeGerirObra(X) ? (
         <div className="mf">
           <button type="button" className="btn" data-act="editObra" data-id={ob.id}>Editar dados</button>
           <button type="button" className="btn" data-act="arquivar" data-id={ob.id}>{ob.arquivada ? "Retirar do arquivo" : "Arquivar obra"}</button>
@@ -138,7 +138,7 @@ export default function ObraFicha() {
         </div>
         <div className="actions">
           {fin ? <button type="button" className="btn" data-act="exportObra" data-id={id}>Exportar</button> : null}
-          {X.can("obras", 2) ? (
+          {podeGerirObra(X) ? (
             <>
               <select id="ob-estado" aria-label="Estado da obra" style={{ width: "auto" }} value={ob.estado} onChange={(e) => mudarEstado(e.target.value)}>
                 {(Object.entries(X.ESTADOS) as [string, string][]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}

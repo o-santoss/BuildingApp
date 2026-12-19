@@ -55,7 +55,10 @@ export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
     setMeteo(diario ? diario.meteo || "" : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dId]);
-  if (!X.can("pres"))
+  // Diário e Fotos seguem a ficha de acesso da pessoa nesta obra (auditoria de 19/12/2026)
+  const colSo = so === "diario" ? "diario" : so === "fotos" ? "fotos" : "";
+  const pfVer = colSo && X.podeCol ? X.podeCol(colSo, false) : null, pfEsc = colSo && X.podeCol ? X.podeCol(colSo, true) : null;
+  if (pfVer === null ? !X.can("pres") : !pfVer)
     return (
       <div className="wrap hoje">
         <div className="empty"><h3>Sem acesso</h3><p>Este perfil não tem acesso à obra do dia.</p></div>
@@ -69,7 +72,7 @@ export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
       </div>
     );
 
-  const ed = X.can("pres", 2);
+  const ed = pfEsc === null ? X.can("pres", 2) : !!pfEsc;
   // Equipa: planeados para esta obra neste dia, mais quem já tem presença registada aqui.
   const ids: string[] = [];
   planos.filter((p: any) => p.obraId === ob.id).forEach((p: any) => (p.trabalhadores || []).forEach((t: string) => X.S.trabalhadores[t] && !ids.includes(t) && ids.push(t)));

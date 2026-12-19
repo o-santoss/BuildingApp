@@ -85,10 +85,22 @@ const AREAS_PROJETO=['obras','orc','autos','custos','fat','pres','proj'],AREAS_V
 const PAPEL_ROLE={pm:'dir',construtor:'dir',arquiteto:'med',engenheiro:'med',fiscalizacao:'med',outro:'med',encarregado:'enc',cliente:'dono'};
 // As áreas com valores seguem as permissões do papel (padrão, da empresa ou desta pessoa neste projeto); as outras, o papel.
 const AREA_COL={orc:'orcamentos',autos:'autos',custos:'custos',fat:'parcelas'};
-const canPapel=(a,l)=>{const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;const p=m&&m.papel;if(!p)return null;if(p==='responsavel'){if(a!=='custos')return null;const ls=x=>Array.isArray(x)&&x.includes('custos');return ls(m.escrever)?(full[a]||2)>=l:ls(m.ver)?1>=l:false}
+// Nível (0 não vê, 1 vê, 2+ edita) que um papel de projeto dá numa área. «null» = sem regra própria.
+const nivelPapel=(m,a)=>{const p=m&&m.papel;if(!p)return null;
+  if(p==='responsavel'){if(a!=='custos')return null;const ls=x=>Array.isArray(x)&&x.includes('custos');return ls(m.escrever)?(full[a]||2):ls(m.ver)?1:0}
   const c=AREA_COL[a],lista=window.LPJ_PERMISSOES;
-  if(c&&lista){const v=lista(m,typeof permEmp!=='undefined'?permEmp:{},false),e=lista(m,typeof permEmp!=='undefined'?permEmp:{},true);const n=e.includes(c)?(full[a]||2):v.includes(c)?1:0;return n>=l}
-  return((PERM[PAPEL_ROLE[p]]||{})[a]||0)>=l};
+  if(c&&lista){const pe=typeof permEmp!=='undefined'?permEmp:{},v=lista(m,pe,false),e=lista(m,pe,true);return e.includes(c)?(full[a]||2):v.includes(c)?1:0}
+  return(PERM[PAPEL_ROLE[p]]||{})[a]||0};
+const canPapel=(a,l)=>{const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;
+  if(m){const n=nivelPapel(m,a);return n===null?null:n>=l}
+  // convidado de fora, fora de uma obra (auditoria de 19/12/2026): vale o máximo dos seus papéis nas obras, nunca o perfil «cheio»
+  if(typeof membro!=='undefined'&&membro&&membro.convidado&&typeof meusPapeis!=='undefined'&&empId){let mx=0,algum=false;
+    meusPapeis.forEach((r,k)=>{if(String(k).indexOf(empId+'/')!==0)return;const n=nivelPapel(r,a);if(n!==null){algum=true;if(n>mx)mx=n}});
+    if(algum)return mx>=l}
+  return null};
+// Esta pessoa vê (ou edita) esta coleção na obra aberta? «null» quando não é um participante com papel nessa obra.
+function podeCol(c,esc){const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;if(!m||!window.LPJ_PERMISSOES)return null;
+  if(m.papel==='responsavel')return true;return window.LPJ_PERMISSOES(m,typeof permEmp!=='undefined'?permEmp:{},!!esc).includes(c)}
 const can=(a,l=1)=>{const n=areaEmp(a);if(n&&n>=Math.min(l,2))return true;const cp=canPapel(a,l);return cp!==null?cp:canBase(a,l)||(AREAS_PROJETO.includes(a)&&!(perfil==='encarregado'&&AREAS_VALORES.includes(a))&&(full[a]||0)>=l&&typeof donoDoProjetoAberto==='function'&&donoDoProjetoAberto())};
 const ESTADOS={contacto:'Contacto',proposta:'Proposta',adjudicada:'Adjudicada','em-curso':'Em curso',suspensa:'Suspensa',concluida:'Concluída',garantia:'Em garantia',encerrada:'Encerrada',cancelada:'Cancelada'};
 const ECLS={'em-curso':'ok',adjudicada:'acc',suspensa:'warn',cancelada:'bad'};
