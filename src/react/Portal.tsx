@@ -1,4 +1,5 @@
 import { escreverLivro, niveisObra, paraMim, perguntas, quemDecide, useLivro } from "./livro";
+import { PropostaDono, propostaPorResponder } from "./ObraFases";
 import { CartaoPergunta } from "./DesenhosObra";
 import { useEffect, useRef, useState } from "react";
 import { ProximasReunioes } from "./Agenda";
@@ -75,7 +76,7 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
         <div className="note">{T("prazoMudou")}: {X.fdate(ob.conclusao)} ({T("antes")} {X.fdate(visto.conclusao)}).</div>
       ) : null}
       {/* esboços de 15/12/2026: primeiro os avisos, depois as fotografias, para o dono de obra ver a obra a avançar */}
-      <Card title={T("fotosRec")} action={fs.length ? <button type="button" className="btn sm" onClick={() => go("fotos")}>{T("verTudo")}</button> : null}>
+      {!fs.length && ["proposta", "contacto"].includes(ob.estado) ? null : <Card title={T("fotosRec")} action={fs.length ? <button type="button" className="btn sm" onClick={() => go("fotos")}>{T("verTudo")}</button> : null}>
         {fs.length ? (
           <div className="cb pfotos">
             {fs.map((f: any) => (
@@ -85,7 +86,7 @@ function Inicio({ X, ob, lang, T, go }: Ctx) {
             ))}
           </div>
         ) : <div className="cb muted">{T("semFotos")}</div>}
-      </Card>
+      </Card>}
       <div className="card"><div className="cb">
         <div className="eyebrow">{ob.codigo}</div>
         <h2 style={{ margin: "2px 0 6px" }}>{X.txL(ob, "designacao", lang)}</h2>
@@ -163,7 +164,7 @@ function PerguntasDono({ X, ob, lang }: { X: any; ob: any; lang: string }) {
 }
 function Aprovacoes({ X, ob, lang, T, openItem }: Ctx & { openItem: (t: string, id: string) => void }) {
   const ps = X.pendCli(ob);
-  const extra = <><PerguntasDono X={X} ob={ob} lang={lang} /><FichasDono X={X} ob={ob} lang={lang} /></>;
+  const extra = <><PropostaDono X={X} ob={ob} lang={lang} /><PerguntasDono X={X} ob={ob} lang={lang} /><FichasDono X={X} ob={ob} lang={lang} /></>;
   if (!ps.length) return <><h2 className="ptit">{T("aprov")}</h2>{extra}<Card title={T("aprov")}><div className="cb muted">{T("semAprov")}</div></Card></>;
   return (
     <>
@@ -379,7 +380,7 @@ function Contas({ X, ob, lang, T }: Ctx) {
       <Card title={T("faturas")}>{fat.length ? <div className="tw"><table><tbody>
         {fat.map((x) => <tr key={x.id}><td className="mono">{x.n}</td><td>{X.fdate(x.d)}</td><td className="r">{X.eur(x.v)}</td><td className="r">{x.ax && x.ax.id ? <button type="button" className="btn sm" onClick={() => X.openAnexo(x.ax)}>PDF</button> : null}</td></tr>)}
       </tbody></table></div> : <div className="cb muted">{T("semFat")}</div>}</Card>
-      <div className="pacts"><button type="button" className="btn big primary" onClick={() => X.ACT.pedido({ ob: ob.id })}>{T("pedPag")}</button></div>
+      {tot - pago > 0.005 && (fat.length || au.length || X.obraParc(ob).length) ? <div className="pacts"><button type="button" className="btn big primary" onClick={() => X.ACT.pedido({ ob: ob.id })}>{T("pedPag")}</button></div> : <div className="note">{lang === "en" ? "No payments pending." : "Sem pagamentos pendentes."}</div>}
     </>
   );
 }
@@ -475,10 +476,13 @@ export default function Portal() {
   const [mais, setMais] = useState(false);
   const cls = X.list("clientes").filter((c: any) => c.ativo !== false).sort((a: any, b: any) => a.nome.localeCompare(b.nome, "pt"));
   const cid = X.S.clientes[ui.portalCliente] ? ui.portalCliente : cls[0] && cls[0].id;
-  const cli = cid ? X.S.clientes[cid] : null;
+  // Dono de obra convidado (auditoria de 19/12/2026): as obras dele são as dos convites que aceitou, mesmo em Proposta
+  // e mesmo que a obra ainda não tenha a ficha de cliente associada.
+  const convCli = !!(X.membro && X.membro.convidado) && !ui.vistaCli;
+  const cli = cid ? X.S.clientes[cid] : convCli ? { id: "", nome: (X.membro && X.membro.nome) || "" } : null;
   const lang: string = ui.portalLang || (cli && cli.idioma === "en" ? "en" : "pt");
   const T = (k: string) => (X.P10[lang] || X.P10.pt)[k] || X.tl(lang, k);
-  const obs = cli ? X.list("obras").filter((o: any) => o.clienteId === cid && !o.arquivada && o.estado !== "proposta" && o.estado !== "cancelada").sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo))) : [];
+  const obs = cli ? X.list("obras").filter((o: any) => (convCli ? true : o.clienteId === cid && ((ui.vistaCli && o.id === ui.vistaCli.obra) || (o.estado !== "proposta" && o.estado !== "contacto"))) && !o.arquivada && o.estado !== "cancelada").sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo))) : [];
   const ob = obs.find((o: any) => o.id === ui.pObra) || obs[0];
   const sec: Sec = SECS.includes(ui.pSec) ? ui.pSec : "inicio";
 
@@ -493,7 +497,14 @@ export default function Portal() {
     return () => clearTimeout(t);
   }, [ob && ob.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!cli) return <div className="wrap pwrap"><div className="empty"><h3>Sem clientes</h3><p>Ainda não há donos de obra registados.</p></div></div>;
+  // Pré-visualização pela equipa («Ver como o cliente»): faixa fixa com a saída num clique.
+  const faixa = ui.vistaCli ? (
+    <div className="vista-cli" role="status">
+      <span>Está a ver esta obra como o cliente a vê.</span>
+      <button type="button" className="btn sm" data-act="sairVistaCli">Sair da pré-visualização</button>
+    </div>
+  ) : null;
+  if (!cli) return <div className="wrap pwrap">{faixa}<div className="empty"><h3>Sem clientes</h3><p>Ainda não há donos de obra registados.</p></div></div>;
 
   const go = (s: Sec) => { setMais(false); X.setUi({ pSec: s, pPed: "" }); try { window.scrollTo(0, 0); } catch (e) { /* */ } };
   const openItem = (t: string, id: string) => (t === "pedido" ? X.setUi({ pSec: "orcs", pPed: id }) : X.pEscolhaView(id));
@@ -502,7 +513,7 @@ export default function Portal() {
   const top = (
     <div className="ptop">
       <div className="toolbar">
-        <strong style={{ fontSize: 15 }}>{cli.nome}</strong>
+        {convCli ? null : <strong style={{ fontSize: 15 }}>{cli.nome}</strong>}
         <select aria-label="Idioma" value={lang} onChange={(e) => setLang(e.target.value)} style={{ width: "auto" }}>
           <option value="pt">PT</option><option value="en">EN</option>
         </select>
@@ -518,9 +529,9 @@ export default function Portal() {
       ) : null}
     </div>
   );
-  if (!ob) return <div className="wrap pwrap" lang={lang}>{top}<div className="empty"><h3>{cli.nome}</h3><p>{T("semObra")}</p></div></div>;
+  if (!ob) return <div className="wrap pwrap" lang={lang}>{faixa}{top}<div className="empty"><h3>{cli.nome}</h3><p>{T("semObra")}</p>{ui.vistaCli ? <p className="muted">O cliente só passa a ver a obra depois de a proposta lhe ser enviada ou de a obra ser adjudicada.</p> : null}</div></div>;
 
-  const cnt: Partial<Record<Sec, number>> = { aprov: X.pendCli(ob).length, msgs: X.naoLidasCli(ob) };
+  const cnt: Partial<Record<Sec, number>> = { aprov: X.pendCli(ob).length + (propostaPorResponder(X, ob) ? 1 : 0), msgs: X.naoLidasCli(ob) };
   const ctx: Ctx = { X, ob, cli, lang, T, go };
   // Barra de baixo (telemóvel, esboços de 15/12/2026): A minha obra · Fotos · Pagamentos · Decisões · Mais.
   // As mensagens ficam no balão do canto superior; o resto abre numa coluna de quadrados por cima do Mais.
@@ -546,7 +557,18 @@ export default function Portal() {
   }
   return (
     <div className="wrap pwrap" lang={lang}>
+      {faixa}
       {top}
+      {["proposta", "contacto"].includes(ob.estado) ? (
+        <div className="card pfase" role="status">
+          <div className="cb">
+            <strong>{ob.designacao} · {lang === "en" ? "Proposal" : "Proposta"}</strong>
+            <p className="muted" style={{ margin: "6px 0 0" }}>{ob.propostaEnviada
+              ? (lang === "en" ? "The proposal is ready for your answer, under Approvals." : "A proposta está pronta para a sua resposta, em Aprovações.")
+              : (lang === "en" ? "The team is still preparing the proposal. When it is sent, it appears here for you to accept. Meanwhile you can write to the team under Messages." : "A equipa ainda está a preparar a proposta. Quando for enviada, aparece aqui para aceitar. Entretanto pode escrever à equipa em Mensagens.")}</p>
+          </div>
+        </div>
+      ) : null}
       <div className="pgrid">
         <nav className="pside" aria-label={T("obra")}>{SECS.map((s) => <Item key={s} s={s} />)}</nav>
         <div className="pmain">{body}</div>

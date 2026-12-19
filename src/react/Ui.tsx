@@ -36,7 +36,9 @@ export function Empty({ t, p, children }: { t: string; p: string; children?: Rea
 export function NoAccess({ X }: { X: any }) {
   return (
     <div className="wrap">
-      <Empty t="Sem acesso" p={`O perfil ${X.ROLES[X.role]} não tem acesso a esta área.`} />
+      {X.mode === "cloud"
+        ? <Empty t="Sem acesso" p="A sua conta não tem acesso a esta área. Se precisar, peça ao administrador ou ao responsável da obra."><a className="btn" href="#resumo">Voltar ao início</a></Empty>
+        : <Empty t="Sem acesso" p={`O perfil ${X.ROLES[X.role]} não tem acesso a esta área.`} />}
     </div>
   );
 }

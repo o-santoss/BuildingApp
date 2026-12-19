@@ -545,6 +545,10 @@ a{color:var(--petroleo)}
 /* submenu: uma linha de quadrados e o filtro de obra a toda a largura */
 .submenu{padding:10px 12px 0;display:flex;flex-direction:column;gap:8px}
 .sm-quadros{display:grid;gap:6px}
+/* secções com muitas entradas (Gestão, Registos): os quadrados deslizam para o lado, com o nome por extenso */
+.sm-quadros.desliza{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px 2px}
+.sm-quadros.desliza::-webkit-scrollbar{display:none}
+.sm-quadros.desliza .sm-q span{white-space:normal;text-align:center;line-height:1.15}
 .sm-q{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 2px;border:1px solid var(--borda);border-radius:10px;background:var(--superficie);color:var(--texto);text-decoration:none;font:inherit;font-size:11px;font-weight:600;line-height:1.15;text-align:center;cursor:pointer;min-width:0}
 .sm-q span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sm-q svg{width:22px;height:22px;fill:none;stroke:var(--petroleo);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -1024,7 +1028,7 @@ a{color:var(--petroleo)}
 /* Resultados: nome da obra com espaço */
 .res-tab .res-ob{min-width:240px;position:sticky;left:0;background:var(--surface);z-index:1}
 .res-tab td{white-space:nowrap}.res-tab td.res-ob{white-space:normal}
-.orc-formula{font-size:12.5px;margin:-4px 0 14px;max-width:900px}
+.orc-formula{font-size:12.5px;margin:8px 16px 14px;max-width:900px}
 /* Etiquetas dos campos: a mesma letra do texto, legíveis */
 .fld label,.lab{font-family:inherit;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text)}
 .fld small{font-size:12px}
@@ -1110,7 +1114,7 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
   .ac-voltar{top:18px;left:20px}
 }
 
-/* Logótipo Construction Desk (quadrado, fundo transparente) */
+/* Logótipo Locqui (quadrado, fundo transparente) */
 .brand img{width:48px!important;height:48px;border-radius:0!important}
 .entrar .elogo{width:72px!important;border-radius:0!important}
 #toplogo img{border-radius:0!important}
@@ -1204,3 +1208,62 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
 }
 /* O aviso de proteção de dados espera enquanto há uma janela aberta ou o tutorial está a correr, para não tapar os botões */
 body:has(.ov) #rgpd,body.tut-on #rgpd{display:none}
+
+/* 18/12/2026: «Anular» só aparece quando há alguma coisa para desfazer */
+#undo:disabled{display:none}
+/* 18/12/2026: cabeçalhos de tabela e sobretítulos em letra normal (sem maiúsculas pequenas) */
+th{font:600 12px var(--body);letter-spacing:0;text-transform:none}
+.eyebrow{font:600 12px var(--body);letter-spacing:0;text-transform:none}
+.dl div span{font:600 12px var(--body);letter-spacing:0;text-transform:none}
+.ad-v.ad-txt{white-space:normal;overflow:visible;line-height:1.15}
+/* 18/12/2026 (telemóvel): cartão mais arrumado — a primeira célula é o título, sem etiqueta; sem fundo ao tocar */
+@media (max-width:820px){
+  body.novo-menu table.cards tbody td:first-child[data-label]::before{display:none}
+  body.novo-menu table.cards tbody td:first-child{display:block;font-weight:600;font-size:15px;padding-bottom:6px;margin-bottom:4px;border-bottom:1px solid var(--divisoria)}
+  body.novo-menu table.cards tbody td:first-child .ob-label{text-align:left}
+  body.novo-menu table.cards tr td,body.novo-menu table.cards tr:hover td{background:none}
+  /* separadores da Administração numa só fila, que desliza para o lado */
+  .adm-seps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 10px}
+  .adm-seps::-webkit-scrollbar{display:none}
+  .adm-sep{flex:none;white-space:nowrap}
+}
+/* separadores de Desenhos (Desenhos, Fichas, Perguntas): pequenos, por baixo do título */
+.sm-quadros.des-abas{display:flex;gap:6px;margin:0 0 12px}
+.sm-quadros.des-abas .sm-q{flex-direction:row;min-height:36px;padding:6px 14px;border-radius:999px;font-size:13px;gap:6px}
+.sm-quadros.des-abas .sm-q svg{width:16px;height:16px}
+/* ---------- Menu único da obra (18/12/2026) ---------- */
+.col2-g{display:flex;flex-direction:column;gap:2px}
+.col2-i.col2-gt{font-weight:600}.col2-gt svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;flex:none;transition:transform .15s}.col2-gt.ab svg{transform:rotate(90deg)}.col2-gt.tem{color:var(--petroleo)}
+.col2-i.col2-sub{padding-left:22px;font-size:13px}
+.col2-obra .col2-i{min-height:32px;padding:5px 10px}
+.of-sec{display:none;font-size:18px;margin:6px 0 12px;text-transform:none;letter-spacing:0}
+.of-volta{display:inline-flex;align-items:center;min-height:44px;margin-bottom:4px}
+.of-msgs .chips{margin-bottom:12px}
+/* com o menu da obra ao lado, os separadores da ficha deixam de ser precisos */
+@media (min-width:821px){body.com-col2 .obra-ficha>.tabs{display:none}body.com-col2 .obra-ficha .of-sec{display:block}}
+@media (max-width:820px){body.novo-menu .obra-ficha>.tabs{display:none}body.novo-menu .obra-ficha .of-sec{display:block}.mv-grupo .mv-h2{margin-top:14px}}
+/* ---------- Cronograma e cotações (18/12/2026) ---------- */
+.crono-eixo{display:flex;justify-content:space-between;font-size:12px;color:var(--texto2);margin:0 0 6px 34%}
+.crono-l{display:flex;align-items:center;gap:8px;min-height:34px;border-top:1px solid var(--divisoria)}
+.crono-n{flex:none;width:calc(34% - 8px);text-align:left;background:none;border:0;padding:4px 0;font:inherit;font-size:13.5px;color:var(--texto);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crono-n:disabled{cursor:default}
+.crono-t{position:relative;flex:1;height:18px;background:var(--divisoria);border-radius:9px}
+.crono-t b{position:absolute;top:3px;height:12px;border-radius:6px}
+.crono-hoje{position:absolute;top:-8px;bottom:-8px;width:2px;background:var(--laranja)}
+.crono-sd{position:absolute;left:8px;top:1px;font-size:11.5px}
+.cot{border-top:1px solid var(--divisoria)}
+.cot-cab{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px}.cot-cab .btn{margin-left:auto}
+.diario-nota{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:12px}.diario-nota span{flex:1;min-width:220px}.ad-regime{margin:14px 0}
+.ob-grupos{grid-template-columns:repeat(3,minmax(0,1fr))}.ob-grupos .sm-q span{white-space:normal;text-align:center;line-height:1.15}
+.est-tit{margin:0 0 12px}
+.vista-cli{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--petroleo);color:#fff;font-weight:600}.vista-cli .btn{background:#fff;color:var(--petroleo);border-color:#fff}
+.qd-l{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:10px 0;border-top:1px solid var(--divisoria)}.qd-l span{display:flex;flex-direction:column;flex:1;min-width:220px}.qd-l small{font-size:12px}.qd-l select{width:auto;max-width:100%}
+.quem-decide{border-top:1px solid var(--borda)}
+.qd-sem{flex-basis:100%;font-size:12px}
+.pfase{margin:0 0 12px;border-left:4px solid var(--petroleo)}
+
+/* revisão de 19/12/2026 */
+.sm-q:disabled{opacity:1;background:var(--fundo,#f3f5f5);border-style:dashed;color:var(--muted,#6b7a80);cursor:not-allowed}
+.sm-q:disabled svg{stroke:var(--muted,#6b7a80)}
+.sm-q .sm-q-nota{display:block;font-size:10.5px;font-weight:600;line-height:1.1;white-space:normal;text-align:center}
+.est-cab .seg button{white-space:nowrap;padding:0 14px}

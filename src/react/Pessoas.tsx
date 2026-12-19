@@ -30,13 +30,13 @@ export const AREAS: [string, string, string[], boolean][] = [
 const PADRAO_VER: Record<string, string[]> = {
   cliente: ["obras", "projetos", "autos", "aprovacoes", "parcelas", "fotos", "desenhos", "documentos", "docs", "atas", "etapas", "mensagens", "propostas", "pedidos", "escolhas"],
   fiscalizacao: ["obras", "projetos", "desenhos", "vistos", "tarefas", "diario", "fotos", "atas", "etapas", "prazos", "documentos", "docs", "mensagens", "planos", "autos", "aprovacoes"],
-  encarregado: ["obras", "planos", "presencas", "fotos", "diario", "desenhos", "tarefas", "vistos"],
+  encarregado: ["obras", "planos", "presencas", "fotos", "diario", "desenhos", "tarefas", "vistos", "mensagens"],
   _: ["obras", "projetos", "desenhos", "vistos", "tarefas", "diario", "fotos", "atas", "etapas", "prazos", "documentos", "docs", "mensagens", "planos"],
 };
 const PADRAO_ESC: Record<string, string[]> = {
   cliente: ["aprovacoes", "mensagens", "escolhas"],
   fiscalizacao: ["desenhos", "vistos", "tarefas", "diario", "fotos", "atas", "documentos", "docs", "mensagens", "aprovacoes"],
-  encarregado: ["fotos", "diario", "tarefas", "vistos"],
+  encarregado: ["fotos", "diario", "tarefas", "vistos", "mensagens"],
   _: ["desenhos", "vistos", "tarefas", "diario", "fotos", "atas", "documentos", "docs", "mensagens"],
 };
 export const verDe = (m: any): string[] => m.ver || PADRAO_VER[m.papel] || PADRAO_VER._;
@@ -45,10 +45,13 @@ export const escDe = (m: any): string[] => m.escrever || PADRAO_ESC[m.papel] || 
 // Funcionários da empresa (17/12/2026): cada papel tem um padrão (igual a padrao_interno na base de dados),
 // que o administrador pode mudar para toda a empresa (Admin › Permissões) ou por pessoa em cada projeto.
 export const COLECOES_PROJETO = AREAS.flatMap((a) => a[2]);
+export const RESERVADAS = ["custos", "cotacoes"];
 export const VALORES = AREAS.filter((a) => a[3]).flatMap((a) => a[2]);
 export const PAPEIS_EMPRESA: [string, string][] = [["pm", "Gestor de projeto"], ["construtor", "Construtor"], ["arquiteto", "Arquiteto"], ["engenheiro", "Engenheiro"], ["encarregado", "Encarregado"], ["fiscalizacao", "Fiscalização"], ["outro", "Outro"]];
 export function padraoInterno(p: string, escrita: boolean): string[] {
-  if (p === "pm" || p === "construtor" || p === "responsavel") return COLECOES_PROJETO;
+  if (p === "pm" || p === "construtor") return COLECOES_PROJETO;
+  // o responsável vê a obra toda menos os custos (18/12/2026): esses só se o administrador os ligar para ele
+  if (p === "responsavel") return COLECOES_PROJETO.filter((c) => !RESERVADAS.includes(c));
   const base = escrita ? PADRAO_ESC[p] || PADRAO_ESC._ : PADRAO_VER[p] || PADRAO_VER._;
   if (p === "engenheiro") return escrita ? [...base, "autos"] : [...base, "orcamentos", "propostas", "pedidos", "autos", "aprovacoes"];
   return base;
@@ -58,6 +61,7 @@ export function padraoInterno(p: string, escrita: boolean): string[] {
 if (typeof window !== "undefined") (window as any).LPJ_PERMISSOES = (m: any, emp: any, escrita: boolean): string[] => (m.interno ? internoDe(m, emp, escrita) : escrita ? escDe(m) : verDe(m));
 export const internoDe = (m: any, emp: any, escrita: boolean): string[] => {
   const proprio = escrita ? m.escrever : m.ver;
+  if (m.papel === "responsavel") return padraoInterno("responsavel", escrita).concat(RESERVADAS.filter((c) => (proprio || []).includes(c)));
   const e = emp && emp[m.papel];
   const l: string[] = proprio || (e && (escrita ? e.escrever : e.ver)) || padraoInterno(m.papel, escrita);
   return m.papel === "encarregado" ? l.filter((c) => !VALORES.includes(c)) : l;
@@ -81,7 +85,7 @@ function Permissoes({ m, emp, fechar, guardar }: { m: Membro; emp: any; fechar: 
         <div className="mh"><h2>O que {m.nome || m.email} vê e escreve</h2><button type="button" className="x" aria-label="Fechar" onClick={fechar}>×</button></div>
         <div className="mb">
           <p className="muted" style={{ marginTop: 0, fontSize: 12.5 }}>
-            Parte do padrão de {nomePapel(m.papel).toLowerCase()}{m.interno ? " definido pelo administrador em Admin › Permissões" : ""}. A mudança vale só para esta pessoa, neste projeto. {enc ? "O encarregado nunca vê valores, mesmo que os marque." : ""}
+            Parte do padrão de {nomePapel(m.papel).toLowerCase()}{m.interno ? " definido pelo administrador em Empresa › Permissões" : ""}. A mudança vale só para esta pessoa, aqui. {enc ? "O encarregado nunca vê valores, mesmo que os marque." : ""}
           </p>
           <div className="tw">
             <table className="pp-tab">
@@ -117,6 +121,68 @@ function Permissoes({ m, emp, fechar, guardar }: { m: Membro; emp: any; fechar: 
   );
 }
 
+// «Quem decide» nesta obra (18/12/2026): uma só caixa, com um nome em cada linha. Vazio = como sempre foi.
+// A base de dados faz cumprir as três primeiras linhas (migração 20261218220000); as cotações seguem as permissões da pessoa.
+const DECISOES: [string, string, string][] = [
+  ["tma", "Aprovar trabalhos a mais", "Quem aprova em nome da empresa. O dono de obra continua a aprovar na área dele."],
+  ["desenhos", "Publicar desenhos para obra", "Quem passa uma revisão a «aprovada», pronta para executar."],
+  ["autos", "Validar ou devolver autos", "Normalmente a fiscalização. Uma devolução leva motivo e prazo."],
+];
+// Esta pessoa pode tomar esta decisão nesta obra? (o administrador pode sempre)
+export function podeDecidir(X: any, ob: any, k: string): boolean {
+  const q = ob && ob.decide && ob.decide[k];
+  if (!q || X.mode !== "cloud") return true;
+  return !!(X.membro && X.membro.papel === "admin") || !!(X.eu && X.eu.id === q);
+}
+if (typeof window !== "undefined") (window as any).LPJ_PODE_DECIDIR = podeDecidir;
+function QuemDecide({ X, obraId, lista, admin, emp, dar }: { X: any; obraId: string; lista: Membro[]; admin: boolean; emp: any; dar: (m: Membro, ver: string[] | null, esc: string[] | null) => void }) {
+  const ob = X.S.obras[obraId];
+  if (!ob) return null;
+  const ativos = lista.filter((m) => m.user_id && m.papel !== "cliente" && m.papel !== "encarregado" && (m.interno || !!(m as any).aceite_em));
+  // só entra na lista quem já pode mexer nessa parte da obra (a nomeação não dá acessos novos)
+  const escreve = (m: Membro, col: string) => (m.interno ? internoDe(m, emp, true) : (m.escrever || PADRAO_ESC[m.papel] || PADRAO_ESC._)).includes(col);
+  const COL: Record<string, string> = { tma: "tma", desenhos: "desenhos", autos: "aprovacoes" };
+  const pessoasDe = (k: string) => ativos.filter((m) => escreve(m, COL[k]));
+  const pessoas = ativos;
+  const dec = ob.decide || {};
+  const mudar = (k: string, v: string) => { const n = { ...dec }; if (v) n[k] = v; else delete n[k]; X.put("obras", ob.id, { ...ob, decide: n }); X.toast("Guardado."); X.render(); };
+  // cotações: quem já vê custos vê cotações; aqui dá-se a mais uma pessoa da empresa
+  const veCot = (m: Membro) => internoDe(m, emp, false).includes("cotacoes");
+  const candidatos = pessoas.filter((m) => m.interno && (admin || m.papel !== "responsavel"));
+  const extra = candidatos.find((m) => (m.ver || []).includes("cotacoes") && !(m.ver || []).includes("custos"));
+  const darCot = (id: string) => {
+    if (extra) dar(extra, (extra.ver || []).filter((c) => c !== "cotacoes").length && extra.papel !== "responsavel" ? (extra.ver || []).filter((c) => c !== "cotacoes") : null, extra.escrever);
+    const m = candidatos.find((x) => x.id === id);
+    if (m) dar(m, m.papel === "responsavel" ? ["cotacoes"] : [...new Set([...internoDe(m, emp, false), "cotacoes"])], m.escrever);
+  };
+  return (
+    <div className="quem-decide">
+      <div className="ch"><h3>Quem decide nesta obra</h3></div>
+      <div className="cb">
+        <p className="muted" style={{ margin: "0 0 10px", fontSize: 13 }}>Sem nome escolhido, decide quem tem acesso a essa parte, como até aqui. O administrador decide sempre. Em cada linha só aparece quem já aceitou o convite e já tem acesso a essa parte: nomear alguém não lhe dá acessos novos.</p>
+        {DECISOES.map(([k, nome, dica]) => (
+          <label key={k} className="qd-l">
+            <span><strong>{nome}</strong><small className="muted">{dica}</small></span>
+            <select aria-label={nome} value={dec[k] || ""} onChange={(e) => mudar(k, e.target.value)}>
+              <option value="">Quem tem acesso</option>
+              {pessoasDe(k).map((m) => <option key={m.id} value={m.user_id || ""}>{m.nome || m.email} · {nomePapel(m.papel)}</option>)}
+              {dec[k] && !pessoasDe(k).some((m) => m.user_id === dec[k]) ? <option value={dec[k]}>(pessoa sem acesso a esta parte)</option> : null}
+            </select>
+            {!pessoasDe(k).length ? <small className="muted qd-sem">Ninguém nesta obra tem acesso a esta parte. Dê primeiro o acesso em «O que vê».</small> : null}
+          </label>
+        ))}
+        <label className="qd-l">
+          <span><strong>Ver cotações</strong><small className="muted">Preços dos fornecedores. Quem vê os custos já as vê{candidatos.filter(veCot).length ? " (" + candidatos.filter(veCot).map((m) => m.nome || m.email).join(", ") + ")" : ""}. O encarregado nunca.</small></span>
+          <select aria-label="Ver cotações" value={extra ? extra.id : ""} onChange={(e) => darCot(e.target.value)}>
+            <option value="">Só quem vê os custos</option>
+            {candidatos.filter((m) => !veCot(m) || (extra && extra.id === m.id)).map((m) => <option key={m.id} value={m.id}>{m.nome || m.email} · {nomePapel(m.papel)}</option>)}
+          </select>
+        </label>
+      </div>
+    </div>
+  );
+}
+
 export default function Pessoas({ refId, titulo }: { refId: string; titulo?: string }) {
   useLegacy();
   const X = L();
@@ -124,6 +190,8 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [membrosEmp, setMembrosEmp] = useState<any[]>([]);
+  // quem é administrador da empresa vê tudo, seja qual for o papel na obra
+  const ehAdminEmp = (m: Membro) => !!m.user_id && membrosEmp.some((x) => x.user_id === m.user_id && x.papel === "admin");
   const [email, setEmail] = useState("");
   const [nome, setNome] = useState("");
   const [papel, setPapel] = useState("arquiteto");
@@ -149,16 +217,17 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
   if (!cloud)
     return (
       <div className="card pessoas">
-        <div className="ch"><h3>Pessoas do projeto</h3></div>
-        <div className="cb muted">Os convites e as permissões por projeto funcionam com contas reais. Neste modo local (só para testes), cada pessoa entra pelo seu perfil.</div>
+        <div className="ch"><h3>Pessoas da obra</h3></div>
+        <div className="cb muted">Os convites e as permissões por obra funcionam com contas reais. Neste modo local (só para testes), cada pessoa entra pelo seu perfil.</div>
       </div>
     );
-  if (!lista) return <div className="card pessoas"><div className="ch"><h3>Pessoas do projeto</h3></div><div className="cb muted">A carregar…</div></div>;
+  if (!lista) return <div className="card pessoas"><div className="ch"><h3>Pessoas da obra</h3></div><div className="cb muted">A carregar…</div></div>;
 
+  const eObra = !!(X.S.obras || {})[refId];
   const euId = X.eu && X.eu.id;
   const admin = X.membro && X.membro.papel === "admin";
   const gere = admin || lista.some((m) => m.user_id === euId && m.papel === "responsavel" && m.interno);
-  const editores = lista.filter(editaConta).length;
+  const editores = lista.filter(editaConta).length, edAtivos = lista.filter((m) => editaConta(m) && m.user_id).length;
   const estado = (m: Membro) => (m.user_id ? (m.interno ? "Da empresa" : "Convidado") : "À espera de aceitar");
 
   const convidar = async (e: React.FormEvent) => {
@@ -166,7 +235,7 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     setAviso("");
     const em = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { setAviso("Escreva um email válido."); return; }
-    if (lista.some((m) => (m.email || "").toLowerCase() === em)) { setAviso("Essa pessoa já está neste projeto."); return; }
+    if (lista.some((m) => (m.email || "").toLowerCase() === em)) { setAviso("Essa pessoa já está " + (eObra ? "nesta obra." : "neste projeto.")); return; }
     const da = membrosEmp.find((m) => (m.email || "").toLowerCase() === em);
     if (papel === "responsavel" && !da) { setAviso("O responsável tem de ser uma pessoa da empresa."); return; }
     const row: any = { empresa_id: X.empId, ref: refId, email: em, nome: nome.trim() || (da && da.nome) || null, papel, interno: !!da };
@@ -189,9 +258,9 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
       const r = await X.sb.from("projeto_membros").insert(row);
       if (r.error) { setAviso(r.error.message); return; }
     }
-    X.toast(da ? `${row.nome || em} foi juntado ao projeto.`
-        : enviado === "email" ? `Convite enviado por email a ${em}. Entra no projeto depois de aceitar.`
-          : `Convite registado para ${em}. Aparece-lhe na app ao entrar; entra no projeto depois de aceitar.`);
+    X.toast(da ? `${row.nome || em} foi juntado ${eObra ? "à obra" : "ao projeto"}.`
+        : enviado === "email" ? `Convite enviado por email a ${em}. Entra ${eObra ? "na obra" : "no projeto"} depois de aceitar.`
+          : `Convite registado para ${em}. Aparece-lhe na app ao entrar; entra ${eObra ? "na obra" : "no projeto"} depois de aceitar.`);
     setEmail(""); setNome("");
     carregar();
   };
@@ -203,18 +272,18 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
     carregar();
   };
   const retirar = async (m: Membro) => {
-    if (!confirm(`Retirar ${m.nome || m.email} deste projeto? O que escreveu fica no projeto, com o nome dele como autor.`)) return;
+    if (!confirm(`Retirar ${m.nome || m.email} ${eObra ? "desta obra" : "deste projeto"}? O que escreveu fica ${eObra ? "na obra" : "no projeto"}, com o nome dele como autor.`)) return;
     const r = await X.sb.from("projeto_membros").delete().eq("id", m.id);
     if (r.error) { X.toast(r.error.message); return; }
-    X.toast((m.nome || m.email) + " saiu do projeto.");
+    X.toast((m.nome || m.email) + (eObra ? " saiu da obra." : " saiu do projeto."));
     carregar();
   };
 
   return (
     <div className="card pessoas">
       <div className="ch">
-        <h3>Pessoas do projeto{titulo ? " · " + titulo : ""}</h3>
-        <span className="pill" title="O dono de obra não conta">Convidados com edição: {editores}</span>
+        <h3>{eObra ? "Pessoas da obra" : "Pessoas do projeto"}{titulo ? " · " + titulo : ""}</h3>
+        <span className="pill" title="O dono de obra não conta">Convidados com edição: {edAtivos === editores ? editores : edAtivos + (edAtivos === 1 ? " ativo" : " ativos") + " · " + (editores - edAtivos) + " por aceitar"}</span>
       </div>
       {erro ? <div className="cb neg">{erro}</div> : null}
       <div className="tw">
@@ -225,19 +294,21 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
               <tr key={m.id} data-email={m.email || ""}>
                 <td>{m.nome || ""}<div className="muted" style={{ fontSize: 12 }}>{m.email || ""} · {estado(m)}</div></td>
                 <td>{nomePapel(m.papel)}</td>
-                <td>{m.interno ? <span className="muted">{m.papel === "responsavel" ? "Tudo" : m.ver ? "Escolhido para esta pessoa" : "Conforme o papel"}</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
+                <td>{m.interno ? <span className="muted">{m.interno && ehAdminEmp(m) ? "Tudo (vê custos por ser administrador)" : m.papel === "responsavel" ? ((m.ver || []).includes("custos") ? "Tudo, com custos" : "Tudo menos custos") : m.ver ? "Escolhido para esta pessoa" : "Conforme o papel"}</span> : m.papel === "cliente" ? "Aprova e comenta" : editaConta(m) ? "Edita" : "Só lê"}</td>
                 <td className="r">
                   {gere && m.papel !== "responsavel" && (!m.interno || m.user_id !== euId) ? <button type="button" className="btn sm" onClick={() => setAEditar(m)}>O que vê</button> : null}{" "}
+                  {admin && m.papel === "responsavel" && !ehAdminEmp(m) ? <button type="button" className="btn sm" onClick={() => ((m.ver || []).includes("custos") ? guardarPerm(m, null, null) : guardarPerm(m, RESERVADAS, RESERVADAS))}>{(m.ver || []).includes("custos") ? "Tirar os custos" : "Dar os custos"}</button> : null}{" "}
                   {gere && m.user_id !== euId ? <button type="button" className="btn sm" onClick={() => retirar(m)}>Retirar</button> : null}
                 </td>
               </tr>
-            )) : <tr><td colSpan={4} className="muted">Ainda ninguém neste projeto.</td></tr>}
+            )) : <tr><td colSpan={4} className="muted">{eObra ? "Ainda ninguém nesta obra." : "Ainda ninguém neste projeto."}</td></tr>}
           </tbody>
         </table>
       </div>
+      {eObra && gere ? <QuemDecide X={X} obraId={refId} lista={lista} admin={!!admin} emp={permEmp} dar={guardarPerm} /> : null}
       {gere ? (
         <form className="cb pp-conv" onSubmit={convidar}>
-          <h4 className="fh">Convidar para este projeto</h4>
+          <h4 className="fh">{eObra ? "Convidar para esta obra" : "Convidar para este projeto"}</h4>
           <div className="pp-grid">
             <div className="fld"><label htmlFor={"pp-e-" + refId}>Email</label><input id={"pp-e-" + refId} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
             <div className="fld"><label htmlFor={"pp-n-" + refId}>Nome (opcional)</label><input id={"pp-n-" + refId} value={nome} onChange={(e) => setNome(e.target.value)} /></div>
@@ -249,12 +320,12 @@ export default function Pessoas({ refId, titulo }: { refId: string; titulo?: str
           </div>
           {aviso ? <div className="merr" role="alert">{aviso}</div> : null}
           <p className="muted" style={{ fontSize: 12.5, margin: "6px 0 10px" }}>
-            Os convidados recebem um email e só entram depois de aceitar o convite. Entram de graça e só veem este projeto. Quem é da empresa entra conforme o seu perfil.
+            Os convidados recebem um email e só entram depois de aceitar o convite. Entram de graça e só veem {eObra ? "esta obra" : "este projeto"}. Quem é da empresa entra conforme o seu perfil.
           </p>
           <button type="submit" className="btn primary big">Convidar</button>
         </form>
       ) : (
-        <div className="cb muted" style={{ fontSize: 12.5 }}>Só o responsável do projeto ou o administrador da empresa convida pessoas.</div>
+        <div className="cb muted" style={{ fontSize: 12.5 }}>Só o responsável {eObra ? "da obra" : "do projeto"} ou o administrador da empresa convida pessoas.</div>
       )}
       {aEditar ? <Permissoes m={aEditar} emp={permEmp} fechar={() => setAEditar(null)} guardar={(v, e) => guardarPerm(aEditar, v, e)} /> : null}
     </div>

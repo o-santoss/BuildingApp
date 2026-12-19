@@ -21,9 +21,12 @@ const traduzir = (e: string) => {
   return "Não foi possível guardar (" + t + ").";
 };
 
+const PERFIL_EN: Record<string, string> = {"Mostrar as palavras-passe": "Show passwords", "Apagar a minha conta": "Delete my account", "Dados pessoais": "Personal details", "Descarregar os meus dados": "Download my data", "Email de entrada": "Sign-in email", "Email novo": "New email", "Empresa com que está a trabalhar": "Company you are working with", "Empresa": "Company", "Nome": "Name", "Não sabe? Saia da conta e use «Esqueci-me da palavra-passe».": "Don't know it? Sign out and use “Forgot my password”.", "Os seus dados": "Your data", "Palavra-passe atual": "Current password", "Palavra-passe nova": "New password", "Palavra-passe": "Password", "Pelo menos 8 caracteres.": "At least 8 characters.", "Pode descarregar o que a aplicação guarda sobre si ou apagar a sua conta. Os registos das obras pertencem à empresa e ficam nela.": "You can download what the app stores about you or delete your account. Project records belong to the company and stay with it.", "Política de privacidade": "Privacy policy", "Repetir a palavra-passe": "Repeat the password", "Saia da conta neste dispositivo. Os dados ficam guardados.": "Sign out on this device. Your data stays saved.", "Sair da conta": "Sign out", "Sessão": "Session", "Telemóvel": "Mobile phone", "‹ Voltar à obra": "‹ Back to the project", "O meu perfil": "My profile", "A sua conta": "Your account", "Guardar": "Save"};
 export default function Perfil() {
   useLegacy();
   const X = L();
+  // dono de obra com a área em inglês (revisão de 19/12/2026)
+  const tx = (t: string) => (X && X.perfil === "cliente" && X.ui && X.ui.portalLang === "en" && PERFIL_EN[t]) || t;
   const cloud = !!(X && X.mode === "cloud" && X.sb && X.eu);
   const eu = (X && X.eu) || {};
   const meta = eu.user_metadata || {};
@@ -97,8 +100,8 @@ export default function Perfil() {
   const ini = (nome || eu.email || "?").trim().split(/\s+/).map((w: string) => w.charAt(0)).slice(0, 2).join("").toUpperCase();
   return (
     <div className="wrap perfil">
-      {X.role === "dono" ? <p style={{ margin: "0 0 8px" }}><a href="#">‹ Voltar à obra</a></p> : null}
-      <Head eyebrow="A sua conta" title="O meu perfil" />
+      {X.role === "dono" ? <p style={{ margin: "0 0 8px" }}><a href="#">{tx("‹ Voltar à obra")}</a></p> : null}
+      <Head eyebrow={tx("A sua conta")} title={tx("O meu perfil")} />
       <div className="card">
         <div className="cb perfil-cab">
           <span className="perfil-ini" aria-hidden="true">{ini}</span>
@@ -110,11 +113,11 @@ export default function Perfil() {
       </div>
 
       <form className="card" noValidate onSubmit={guardarDados}>
-        <div className="ch"><h3>Dados pessoais</h3></div>
+        <div className="ch"><h3>{tx("Dados pessoais")}</h3></div>
         <div className="cb">
           <div className="grid2">
-            <div className="fld"><label htmlFor="pf-nome">Nome</label><input id="pf-nome" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-            <div className="fld"><label htmlFor="pf-tel">Telemóvel</label><input id="pf-tel" type="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Opcional" /></div>
+            <div className="fld"><label htmlFor="pf-nome">{tx("Nome")}</label><input id="pf-nome" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
+            <div className="fld"><label htmlFor="pf-tel">{tx("Telemóvel")}</label><input id="pf-tel" type="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Opcional" /></div>
           </div>
           <button type="submit" className="btn primary" disabled={aGuardar === "dados"}>{aGuardar === "dados" ? "A guardar…" : "Guardar dados"}</button>
           <Aviso m={mDados} />
@@ -122,11 +125,11 @@ export default function Perfil() {
       </form>
 
       <form className="card" noValidate onSubmit={mudarEmail}>
-        <div className="ch"><h3>Email de entrada</h3></div>
+        <div className="ch"><h3>{tx("Email de entrada")}</h3></div>
         <div className="cb">
           <p className="muted" style={{ marginTop: 0 }}>Email atual: <strong>{eu.email || "—"}</strong>. Para o mudar, escreva o novo. Enviamos um link de confirmação para esse endereço.</p>
           <div className="grid2">
-            <div className="fld"><label htmlFor="pf-email">Email novo</label><input id="pf-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            <div className="fld"><label htmlFor="pf-email">{tx("Email novo")}</label><input id="pf-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           </div>
           <button type="submit" className="btn" disabled={aGuardar === "email" || !email.trim()}>{aGuardar === "email" ? "A enviar…" : "Mudar email"}</button>
           <Aviso m={mEmail} />
@@ -134,13 +137,13 @@ export default function Perfil() {
       </form>
 
       <form className="card" noValidate onSubmit={mudarPass}>
-        <div className="ch"><h3>Palavra-passe</h3></div>
+        <div className="ch"><h3>{tx("Palavra-passe")}</h3></div>
         <div className="cb">
           <div className="grid2">
-            <div className="fld"><label htmlFor="pf-p0">Palavra-passe atual</label><input id="pf-p0" type={ver ? "text" : "password"} autoComplete="current-password" value={p0} onChange={(e) => setP0(e.target.value)} aria-describedby="pf-p0-ajuda" /><small id="pf-p0-ajuda">Não sabe? Saia da conta e use «Esqueci-me da palavra-passe».</small></div>
+            <div className="fld"><label htmlFor="pf-p0">{tx("Palavra-passe atual")}</label><input id="pf-p0" type={ver ? "text" : "password"} autoComplete="current-password" value={p0} onChange={(e) => setP0(e.target.value)} aria-describedby="pf-p0-ajuda" /><small id="pf-p0-ajuda">{tx("Não sabe? Saia da conta e use «Esqueci-me da palavra-passe».")}</small></div>
             <div className="fld" aria-hidden="true" />
-            <div className="fld"><label htmlFor="pf-p1">Palavra-passe nova</label><input id="pf-p1" type={ver ? "text" : "password"} autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} aria-describedby="pf-p-ajuda" /><small id="pf-p-ajuda">Pelo menos 8 caracteres.</small></div>
-            <div className="fld"><label htmlFor="pf-p2">Repetir a palavra-passe</label><input id="pf-p2" type={ver ? "text" : "password"} autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} /></div>
+            <div className="fld"><label htmlFor="pf-p1">{tx("Palavra-passe nova")}</label><input id="pf-p1" type={ver ? "text" : "password"} autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} aria-describedby="pf-p-ajuda" /><small id="pf-p-ajuda">{tx("Pelo menos 8 caracteres.")}</small></div>
+            <div className="fld"><label htmlFor="pf-p2">{tx("Repetir a palavra-passe")}</label><input id="pf-p2" type={ver ? "text" : "password"} autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} /></div>
           </div>
           <label className="perfil-ver"><input type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Mostrar as palavras-passe</label>
           <button type="submit" className="btn primary" disabled={aGuardar === "pass" || !p0 || !p1}>{aGuardar === "pass" ? "A guardar…" : "Mudar palavra-passe"}</button>
@@ -150,9 +153,9 @@ export default function Perfil() {
 
       {cloud && membros.length > 1 ? (
         <div className="card">
-          <div className="ch"><h3>Empresa</h3></div>
+          <div className="ch"><h3>{tx("Empresa")}</h3></div>
           <div className="cb">
-            <div className="fld" style={{ maxWidth: 360 }}><label htmlFor="pf-emp">Empresa com que está a trabalhar</label>
+            <div className="fld" style={{ maxWidth: 360 }}><label htmlFor="pf-emp">{tx("Empresa com que está a trabalhar")}</label>
               <select id="pf-emp" value={X.empId || ""} onChange={(e) => { try { localStorage.setItem("lpjcd-empresa", e.target.value); } catch (er) { /* sem armazenamento */ } location.reload(); }}>
                 {membros.map((m: any) => <option key={m.empresa_id} value={m.empresa_id}>{(m.empresas && m.empresas.nome) || m.empresa_id}</option>)}
               </select>
@@ -164,13 +167,13 @@ export default function Perfil() {
       {/* Os seus dados (17/12/2026): saíram da janela «A sua conta», que deixou de existir */}
       {cloud ? (
         <div className="card">
-          <div className="ch"><h3>Os seus dados</h3></div>
+          <div className="ch"><h3>{tx("Os seus dados")}</h3></div>
           <div className="cb">
-            <p className="muted" style={{ marginTop: 0 }}>Pode descarregar o que a aplicação guarda sobre si ou apagar a sua conta. Os registos das obras pertencem à empresa e ficam nela.</p>
+            <p className="muted" style={{ marginTop: 0 }}>{tx("Pode descarregar o que a aplicação guarda sobre si ou apagar a sua conta. Os registos das obras pertencem à empresa e ficam nela.")}</p>
             <div className="toolbar">
-              <button type="button" className="btn" data-act="meusDados">Descarregar os meus dados</button>
-              <a className="btn" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>
-              <button type="button" className="btn danger" data-act="apagarConta">Apagar a minha conta</button>
+              <button type="button" className="btn" data-act="meusDados">{tx("Descarregar os meus dados")}</button>
+              <a className="btn" href="privacidade.html" target="_blank" rel="noopener">{tx("Política de privacidade")}</a>
+              <button type="button" className="btn danger" data-act="apagarConta">{tx("Apagar a minha conta")}</button>
             </div>
           </div>
         </div>
@@ -178,10 +181,10 @@ export default function Perfil() {
 
       {cloud ? (
         <div className="card">
-          <div className="ch"><h3>Sessão</h3></div>
+          <div className="ch"><h3>{tx("Sessão")}</h3></div>
           <div className="cb perfil-sessao">
-            <p className="muted" style={{ margin: 0 }}>Saia da conta neste dispositivo. Os dados ficam guardados.</p>
-            <button type="button" className="btn danger" data-act="sair">Sair da conta</button>
+            <p className="muted" style={{ margin: 0 }}>{tx("Saia da conta neste dispositivo. Os dados ficam guardados.")}</p>
+            <button type="button" className="btn danger" data-act="sair">{tx("Sair da conta")}</button>
           </div>
         </div>
       ) : null}

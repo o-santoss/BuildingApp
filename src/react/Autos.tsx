@@ -127,7 +127,7 @@ export default function Autos({ X, ob }: { X: any; ob: any }) {
                       <td className="r">{X.eur(r)}</td>
                       <td>
                         <Pill t={X.AUTO_ST[a.estado] || a.estado} cls={X.ACLS[a.estado] || ""} />
-                        {a.estado === "devolvido" && a.motivo ? <div className="autos-nota neg">Motivo: {a.motivo}</div> : null}
+                        {a.estado === "devolvido" && a.motivo ? <div className="autos-nota neg">Motivo: {a.motivo}{a.prazoCorr ? " · corrigir até " + X.fdate(a.prazoCorr) : ""}</div> : null}
                         <Decisao X={X} a={a} />
                         {a.faturaNum ? <div className="autos-nota muted">Fatura {a.faturaNum}, {X.fdate(a.faturaData)}</div> : null}
                       </td>

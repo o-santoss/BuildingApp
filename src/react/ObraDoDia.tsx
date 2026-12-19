@@ -12,6 +12,19 @@ const agora = () => {
 };
 
 // "so": no telemóvel, os botões Fotos e Diário abrem só essa parte do dia.
+// Diário de uma obra num ficheiro que o Excel abre (para passar ao livro de obra).
+function exportarDiario(X: any, ob: any) {
+  const ds = X.list("diario").filter((d: any) => d.obraId === ob.id).sort((a: any, b: any) => String(a.data).localeCompare(String(b.data)));
+  if (!ds.length) { X.toast("Esta obra ainda não tem registos no diário."); return; }
+  const c = (v: any) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const linhas = [["Data", "Tempo", "Registo", "Escrito por"].map(c).join(";")].concat(ds.map((d: any) => [X.fdate(d.data), d.meteo || "", d.texto || "", d.autor || d.por || ""].map(c).join(";")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = "diario-" + String(ob.codigo || ob.id) + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
   useLegacy();
   const X = L();
@@ -23,7 +36,7 @@ export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const obras = X.list("obras")
-    .filter((o: any) => !o.arquivada && ["em-curso", "adjudicada"].includes(o.estado))
+    .filter((o: any) => (!o.arquivada && ["em-curso", "adjudicada"].includes(o.estado)) || o.id === obraSel)
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const planos = X.planosDia(dia);
   const comPlano = obras.find((o: any) => planos.some((p: any) => p.obraId === o.id));
@@ -42,7 +55,10 @@ export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
     setMeteo(diario ? diario.meteo || "" : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dId]);
-  if (!X.can("pres"))
+  // Diário e Fotos seguem a ficha de acesso da pessoa nesta obra (auditoria de 19/12/2026)
+  const colSo = so === "diario" ? "diario" : so === "fotos" ? "fotos" : "";
+  const pfVer = colSo && X.podeCol ? X.podeCol(colSo, false) : null, pfEsc = colSo && X.podeCol ? X.podeCol(colSo, true) : null;
+  if (pfVer === null ? !X.can("pres") : !pfVer)
     return (
       <div className="wrap hoje">
         <div className="empty"><h3>Sem acesso</h3><p>Este perfil não tem acesso à obra do dia.</p></div>
@@ -56,7 +72,7 @@ export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
       </div>
     );
 
-  const ed = X.can("pres", 2);
+  const ed = pfEsc === null ? X.can("pres", 2) : !!pfEsc;
   // Equipa: planeados para esta obra neste dia, mais quem já tem presença registada aqui.
   const ids: string[] = [];
   planos.filter((p: any) => p.obraId === ob.id).forEach((p: any) => (p.trabalhadores || []).forEach((t: string) => X.S.trabalhadores[t] && !ids.includes(t) && ids.push(t)));
@@ -138,6 +154,12 @@ export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
         <div className="note hoje-rede" role="status">
           <strong>Sem rede:</strong> {X.filaN} registo(s) guardados neste aparelho. São enviados sozinhos quando a rede voltar.{" "}
           <button type="button" className="btn sm" onClick={() => X.filaEnviar()}>Tentar agora</button>
+        </div>
+      ) : null}
+      {so === "diario" ? (
+        <div className="note diario-nota">
+          <span>O Diário ajuda no dia a dia, mas não substitui o livro de obra que a lei exige. Pode exportar o que escreveu aqui para o passar ao livro de obra.</span>
+          <button type="button" className="btn sm" onClick={() => exportarDiario(X, ob)}>Exportar o diário desta obra</button>
         </div>
       ) : null}
       <div className="hoje-top">

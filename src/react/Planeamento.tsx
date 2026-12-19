@@ -10,7 +10,7 @@ function PlaneamentoCompleto() {
   const X = L();
   if (!X.can("plan")) return <NoAccess X={X} />;
   const w: string = X.ui.semana || X.seg(X.today());
-  const fim: string = X.addDays(w, 6), hoje: string = X.today(), ed = X.can("plan", 2), vc = X.verCustoMO();
+  const fim: string = X.addDays(w, 6), hoje: string = X.today(), pfPl = X.podeCol ? X.podeCol("planos", true) : null, ed = pfPl === null ? X.can("plan", 2) : !!pfPl && X.can("plan", 2), vc = X.verCustoMO();
   const pls = X.list("planos").filter((p: any) => p.data >= w && p.data <= fim);
   const dias: string[] = [0, 1, 2, 3, 4, 5].map((i) => X.addDays(w, i));
   if (pls.some((p: any) => p.data === fim)) dias.push(fim);
@@ -46,7 +46,7 @@ function PlaneamentoCompleto() {
 
   return (
     <div className="wrap">
-      <Head eyebrow="Pessoas e equipas" title="Planeamento semanal">
+      <Head eyebrow="Pessoas" title="Planeamento semanal">
         <button type="button" className="btn" data-act="semana" data-n="-7">‹ Anterior</button>
         <button type="button" className="btn" data-act="semana" data-n="0">Esta semana</button>
         <button type="button" className="btn" data-act="semana" data-n="7">Seguinte ›</button>
@@ -132,7 +132,7 @@ function PlaneamentoCompleto() {
             </table>
           </div>
         ) : (
-          <Empty t="Sem trabalhadores" p="Registe os trabalhadores e as equipas para os poder planear."><a className="btn" href="#trabalhadores">Trabalhadores</a></Empty>
+          X.participante && !X.can("pres", 2) ? <Empty t="Sem trabalhadores" p="Ainda não há trabalhadores registados. Só o administrador da empresa os pode registar." /> : <Empty t="Sem trabalhadores" p="Registe os trabalhadores e as equipas para os poder planear."><a className="btn" href="#trabalhadores">Trabalhadores</a></Empty>
         )}
       </div>
     </div>
