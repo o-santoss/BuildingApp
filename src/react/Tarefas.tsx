@@ -84,7 +84,7 @@ function Formulario({ X, t, fechar, me }: { X: any; t: any; fechar: () => void; 
               </div>
               <div className="fld"><label htmlFor="t-prazo">Prazo</label><input id="t-prazo" type="date" value={v.prazo || ""} onChange={(e) => set("prazo", e.target.value)} /></div>
               <div className="fld"><label htmlFor="t-est">Tempo estimado (horas)</label><input id="t-est" type="number" step="any" min="0" inputMode="decimal" value={v.estimativaH ?? ""} onChange={(e) => set("estimativaH", e.target.value)} /></div>
-              {convidado(X) ? null : <div className="fld"><label htmlFor="t-gas">Tempo gasto (horas)</label><input id="t-gas" type="number" step="any" min="0" inputMode="decimal" value={v.gastasH ?? ""} onChange={(e) => set("gastasH", e.target.value)} /></div>}
+              {convidado(X) ? null : <div className="fld"><label htmlFor="t-gas">Tempo gasto (horas){v.cronoInicio ? " · cronómetro a contar" : ""}</label><input id="t-gas" type="number" step="any" min="0" inputMode="decimal" value={v.gastasH ?? ""} onChange={(e) => set("gastasH", e.target.value)} /></div>}
             </div>
             <div className="fld" style={{ marginTop: 9 }}><label htmlFor="t-desc">Notas</label><textarea id="t-desc" rows={3} value={v.descricao || ""} onChange={(e) => set("descricao", e.target.value)} /></div>
             <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>Criada por {v.criadoPor ? v.criadoPor.nome : me.nome}.</p>
@@ -97,6 +97,81 @@ function Formulario({ X, t, fechar, me }: { X: any; t: any; fechar: () => void; 
           </div>
         </form>
       </div>
+    </div>
+  );
+}
+
+// Tempo das tarefas: cronómetro (guardado na tarefa, por isso continua a contar se a pessoa fechar a app
+// ou mudar de aparelho) e tempo acrescentado à mão. Cada registo fica na lista "tempos" da tarefa.
+export const fmtTempo = (h: number) => {
+  const m = Math.round(h * 60);
+  return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+};
+const relogio = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const d = (n: number) => String(n).padStart(2, "0");
+  return (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + d(Math.floor((s % 3600) / 60)) + ":" + d(s % 60);
+};
+function somarTempo(X: any, t: any, horas: number, registo: any) {
+  const gastas = Math.round((X.num(t.gastasH) + horas) * 100) / 100;
+  const o = { ...t, gastasH: gastas, tempos: [...(Array.isArray(t.tempos) ? t.tempos : []), registo], atualizado: X.nowIso() };
+  delete o.cronoInicio; delete o.cronoPor;
+  return o;
+}
+export function pararCronometro(X: any, t: any) {
+  if (!t.cronoInicio) return t;
+  const ate = new Date();
+  const horas = Math.max(0, (ate.getTime() - new Date(t.cronoInicio).getTime()) / 3600000);
+  return somarTempo(X, t, horas, { de: t.cronoInicio, ate: ate.toISOString(), min: Math.round(horas * 60), por: (t.cronoPor && t.cronoPor.nome) || "", modo: "cronometro" });
+}
+function Relogio({ desde }: { desde: string }) {
+  const [, setT] = useState(0);
+  useEffect(() => { const i = setInterval(() => setT((n) => n + 1), 1000); return () => clearInterval(i); }, []);
+  return <span className="tc-relogio" aria-live="off">{relogio(Date.now() - new Date(desde).getTime())}</span>;
+}
+function TempoTarefa({ X, t, me }: { X: any; t: any; me: { id: string; nome: string } }) {
+  const [mao, setMao] = useState(false);
+  const [hh, setHh] = useState("");
+  const [mm, setMm] = useState("");
+  const iniciar = () => {
+    // só um cronómetro de cada vez por pessoa: o que estava a contar para e guarda o tempo
+    X.list("tarefas").filter((x: any) => x.cronoInicio && x.id !== t.id && x.cronoPor && x.cronoPor.id === me.id)
+      .forEach((x: any) => X.put("tarefas", x.id, pararCronometro(X, x)));
+    const o = { ...t, cronoInicio: new Date().toISOString(), cronoPor: me, atualizado: X.nowIso() };
+    if ((o.estado || "por-fazer") === "por-fazer") o.estado = "em-curso";
+    X.put("tarefas", t.id, o); X.render();
+  };
+  const parar = () => {
+    const o = pararCronometro(X, t);
+    X.put("tarefas", t.id, o); X.render();
+    X.toast("Guardado: " + fmtTempo(X.num(o.gastasH) - X.num(t.gastasH)) + " nesta tarefa.");
+  };
+  const juntar = () => {
+    const h = (X.num(hh) || 0) + (X.num(mm) || 0) / 60;
+    if (!(h > 0)) { X.toast("Escreva as horas ou os minutos."); return; }
+    X.put("tarefas", t.id, somarTempo(X, t, h, { ate: new Date().toISOString(), min: Math.round(h * 60), por: me.nome, modo: "manual" }));
+    X.render(); X.toast("Acrescentado: " + fmtTempo(h) + ".");
+    setMao(false); setHh(""); setMm("");
+  };
+  const apagar = () => X.askConfirm("Apagar a tarefa \"" + (t.titulo || "") + "\"? Não se pode desfazer.", "Apagar", () => { X.del("tarefas", t.id); X.render(); });
+  const comTempo = !convidado(X);
+  return (
+    <div className="tc-tempo">
+      {comTempo ? (t.cronoInicio ? (
+        <button type="button" className="btn sm tc-parar" onClick={parar} aria-label={"Parar o cronómetro de " + t.titulo}>■ Parar <Relogio desde={t.cronoInicio} /></button>
+      ) : (
+        <button type="button" className="btn sm" onClick={iniciar} aria-label={"Iniciar o cronómetro de " + t.titulo}>▶ Iniciar</button>
+      )) : null}
+      {comTempo ? <button type="button" className="btn sm" aria-expanded={mao} onClick={() => setMao(!mao)}>+ Tempo</button> : null}
+      <span className="sp" />
+      <button type="button" className="btn sm tc-apagar" onClick={apagar} aria-label={"Apagar a tarefa " + t.titulo}>Apagar</button>
+      {mao ? (
+        <div className="tc-mao">
+          <label>Horas<input type="number" min="0" step="1" inputMode="numeric" value={hh} onChange={(e) => setHh(e.target.value)} autoFocus /></label>
+          <label>Minutos<input type="number" min="0" max="59" step="5" inputMode="numeric" value={mm} onChange={(e) => setMm(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") juntar(); }} /></label>
+          <button type="button" className="btn sm primary" onClick={juntar}>Acrescentar</button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -136,7 +211,7 @@ function TarefasCompleto() {
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const nova = () => setAberta({ id: X.uid(), titulo: "", estado: "por-fazer", area: X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId: vista.obra && vista.obra !== "-" ? vista.obra : "", fase: "", criadoPor: me, criado: X.nowIso() });
   const mover = (t: any, estado: string) => {
-    const o = { ...t, estado, atualizado: X.nowIso() };
+    const o = { ...(estado === "feita" ? pararCronometro(X, t) : t), estado, atualizado: X.nowIso() };
     if (estado === "feita") o.feitaEm = X.today(); else delete o.feitaEm;
     X.put("tarefas", t.id, o); X.render();
   };
@@ -170,13 +245,14 @@ function TarefasCompleto() {
           <span className="tc-meta">
             <span>{t.responsavel || "Sem responsável"}</span>
             {t.prazo ? <span className={late ? "neg" : "muted"}>{late ? "Atrasada · " : ""}{X.fdate(t.prazo)}</span> : null}
-            {!X.blank(t.estimativaH) ? <span className="muted">{X.nf(t.estimativaH, 1)} h est.{!X.blank(t.gastasH) ? " · " + X.nf(t.gastasH, 1) + " h gastas" : ""}</span> : null}
+            {!X.blank(t.estimativaH) || X.num(t.gastasH) > 0 ? <span className="muted">{[!X.blank(t.estimativaH) ? X.nf(t.estimativaH, 1) + " h est." : "", !convidado(X) && X.num(t.gastasH) > 0 ? fmtTempo(X.num(t.gastasH)) + " gastas" : ""].filter(Boolean).join(" · ")}</span> : null}
           </span>
         </button>
         <div className="tc-acoes">
           {i > 0 ? <button type="button" className="btn sm" onClick={() => mover(t, ESTADOS[i - 1][0])} aria-label={"Voltar a " + ESTADOS[i - 1][1]}>‹ {ESTADOS[i - 1][1]}</button> : null}
           {i < ESTADOS.length - 1 ? <button type="button" className="btn sm" onClick={() => mover(t, ESTADOS[i + 1][0])} aria-label={"Passar a " + ESTADOS[i + 1][1]}>{ESTADOS[i + 1][1]} ›</button> : null}
         </div>
+        <TempoTarefa X={X} t={t} me={me} />
       </li>
     );
   };

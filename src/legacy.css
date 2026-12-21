@@ -1204,3 +1204,13 @@ tr.tem-cf>td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
 }
 /* O aviso de proteção de dados espera enquanto há uma janela aberta ou o tutorial está a correr, para não tapar os botões */
 body:has(.ov) #rgpd,body.tut-on #rgpd{display:none}
+
+/* Tarefas: cronómetro, tempo à mão e apagar */
+.tc-tempo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 10px 9px}
+.tc-tempo .sp{flex:1}
+.tc-parar{background:var(--laranja,#A8472D);border-color:var(--laranja,#A8472D);color:#fff}
+.tc-relogio{font-variant-numeric:tabular-nums;margin-left:4px}
+.tc-apagar{color:var(--bad,#A8472D)}
+.tc-mao{display:flex;align-items:flex-end;gap:6px;width:100%;margin-top:2px}
+.tc-mao label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted);flex:1;min-width:0}
+.tc-mao input{width:100%}

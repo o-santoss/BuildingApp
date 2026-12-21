@@ -100,7 +100,7 @@ export function TarefasMovel({ X, completo }: { X: any; completo: () => void }) 
   const Linha = ({ t }: { t: any }) => (
     <button type="button" className="mv-linha" onClick={completo}>
       <span className="mv-l1"><strong>{semEx(t.titulo)}</strong><span className="muted">{[t.obraId && X.S.obras[t.obraId] ? nomeCurtoObra(X.S.obras[t.obraId]) : "", t.responsavel ? primeiro(t.responsavel) : ""].filter(Boolean).join(" · ")}</span></span>
-      <span className={cx("mv-lado", lado(t) === "Atrasada" && "warn")}>{lado(t)}</span>
+      <span className={cx("mv-lado", (lado(t) === "Atrasada" || t.cronoInicio) && "warn")}>{t.cronoInicio ? "⏱ a contar" : lado(t)}</span>
     </button>
   );
   return (
