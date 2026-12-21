@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { convidado, L, useLegacy, cx } from "./bridge";
+import { convidado, L, participante, useLegacy, cx } from "./bridge";
 import { todosAvisosEquip } from "./equip";
 
 // Menu por perfil: cada perfil vê só as suas entradas, por esta ordem.
@@ -51,7 +51,7 @@ const MENUS: Record<string, Grupo[]> = {
 // Entradas que não estão no menu antigo.
 const EXTRA: Record<string, [string, string]> = {
   resumo: ["Hoje", "*"], agenda: ["Agenda", "*"], equipas: ["Equipas", "pres"], documentos: ["Documentos", "obras"], tesouraria: ["Tesouraria", "custos"], equipamentos: ["Equipamentos", "obras"], hoje: ["Obra do dia", "pres"], ocorrencias: ["Ocorrências", "pres|obras"], materiais: ["Materiais", "pres|obras"], maquinas: ["Máquinas", "pres"], contactos: ["Contactos", "pres|obras"], fotos: ["Fotos", "pres"], diario: ["Diário", "pres"], tarefas: ["Tarefas", "*"], desenhos: ["Desenhos", "obras|proj"],
-  mapas: ["Mapas", "obras|proj"], fichas: ["Fichas técnicas", "obras|proj"], media3d: ["3D e vídeos", "obras|proj"], ifc: ["IFC", "obras|proj"], perguntas: ["Perguntas", "*"],
+  fichas: ["Fichas técnicas", "obras|proj"], perguntas: ["Perguntas", "*"],
 };
 const ICON_EXTRA: Record<string, string> = {
   desenhos: '<path d="M4 20h16"/><path d="M6 16l8-8 3 3-8 8H6z"/><path d="M13 7l3-3 3 3-3 3"/>',
@@ -75,12 +75,23 @@ export function menuDe(X: any) {
   (X.NAV as [string, [string, string, string][]][]).forEach(([, it]) => it.forEach(([h, l, a]) => (itens[h] = [l, a])));
   const pode = (h: string) => {
     const i = itens[h];
-    return !!i && (i[1] === "*" || i[1].split("|").some((a) => X.can(a)));
+    // o menu segue o perfil da pessoa (o que tem a mais como dona de um projeto fica dentro do projeto)
+    const c = X.canBase || X.can;
+    return !!i && (i[1] === "*" || i[1].split("|").some((a) => c(a)));
   };
   let grupos: Grupo[];
   const menu: Grupo[] | undefined = X.perfil ? MENUS[X.perfil] : undefined;
   const CONV = ["resumo", "obras", "projetos", "licenciamento", "tarefas", "agenda", "desenhos", "aprovacoes", "mensagens", ...(X.perfil === "encarregado" ? ["hoje", "fotos", "diario"] : [])];
-  if (convidado(X)) grupos = [["Os meus projetos", CONV.filter((h) => !(X.perfil === "encarregado" && h === "resumo") && pode(h))], ["Conta", ["ajuda"]]];
+  // Áreas da empresa que o administrador deu a esta pessoa (17/12/2026): aparecem no grupo «Empresa».
+  const EMP = ["faturacao", "faturas", "tesouraria", "resultados", "despesas", "estado", "precos", "clientes", "fornecedores", "subempreiteiros", "trabalhadores", "equipas"];
+  // Equipa (18/12/2026): o planeamento semanal volta ao encarregado e ao gestor de projeto, as máquinas ao
+  // encarregado e os equipamentos ao gestor de projeto (só colegas da empresa, não convidados de fora).
+  const EQ = [
+    ...(["pm", "encarregado"].includes(X.perfil) ? ["planeamento"] : []),
+    ...(X.perfil === "encarregado" ? ["maquinas"] : []),
+    ...(X.perfil === "pm" && !convidado(X) ? ["equipamentos"] : []),
+  ];
+  if (participante(X)) grupos = [["Os meus projetos", CONV.filter((h) => pode(h))], ["Equipa", EQ.filter((h) => pode(h))], ["Empresa", EMP.filter((h) => pode(h))], ["Conta", ["ajuda"]]];
   else if (menu) grupos = menu.map(([g, hs]) => [g, hs.filter((h) => pode(h) && (EXTRA[h] || !X.navOn || X.navOn(h)))] as Grupo);
   else {
     // quem vê tudo (administrador): o menu antigo, com "Projeto" junto a "Operação" para ficarem 5 secções
@@ -112,6 +123,23 @@ export function menuDe(X: any) {
   return { grupos, itens, bd, cur };
 }
 
+// Nome que se vê de cada grupo (a chave interna não muda). «Equipas» era também o nome de uma página.
+const ROTULOS: Record<string, string> = { Equipas: "Pessoas e equipas", Cadastro: "Registos" };
+export const rotuloGrupo = (g: string) => ROTULOS[g] || g;
+const CURTOS: Record<string, string> = { Equipas: "Pessoas", Cadastro: "Registos" };
+export const rotuloCurto = (g: string) => CURTOS[g] || g;
+// O que quer dizer o número ao lado de cada página.
+const DICAS: Record<string, [string, string]> = {
+  hoje: ["aviso para tratar hoje", "avisos para tratar hoje"],
+  mensagens: ["mensagem por ler", "mensagens por ler"],
+  aprovacoes: ["auto ou trabalho a mais à espera de aprovação", "autos e trabalhos a mais à espera de aprovação"],
+  faturas: ["fatura de fornecedor vencida por pagar", "faturas de fornecedores vencidas por pagar"],
+  avisos: ["aviso por tratar", "avisos por tratar"],
+  equipamentos: ["equipamento com revisão, seguro ou inspeção a tratar", "equipamentos com revisão, seguro ou inspeção a tratar"],
+};
+export const dicaBadge = (h: string, n: number) => { const d = DICAS[h]; return n + " " + (d ? (n === 1 ? d[0] : d[1]) : n === 1 ? "aviso" : "avisos"); };
+const LF = "lpjcdb-favoritos";
+const lerFav = (): string[] => { try { return JSON.parse(localStorage.getItem(LF) || "[]"); } catch (e) { return []; } };
 const LS = "lpjcdb-nav-fechado";
 const lerFechados = (): string[] => { try { return JSON.parse(localStorage.getItem(LS) || "[]"); } catch (e) { return []; } };
 
@@ -120,7 +148,7 @@ export function Ligacao({ X, h, nome, bd, on, className }: { X: any; h: string; 
     <a href={"#" + h} className={cx(className, on && "on")} aria-current={on ? "page" : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconDe(X, h) }} />
       <span>{nome}</span>
-      {bd ? <span className="badge">{bd}</span> : null}
+      {bd ? <span className="badge" title={dicaBadge(h, bd)} aria-label={dicaBadge(h, bd)}>{bd}</span> : null}
     </a>
   );
 }
@@ -129,6 +157,7 @@ export default function NavMenu() {
   useLegacy();
   const X = L();
   const [fechados, setFechados] = useState<string[]>(lerFechados);
+  const [fav, setFav] = useState<string[]>(lerFav);
   if (!X || !X.S) return null;
   if (X.role === "dono") return null;
   const { grupos, itens, bd, cur } = menuDe(X);
@@ -137,19 +166,36 @@ export default function NavMenu() {
     setFechados(n);
     try { localStorage.setItem(LS, JSON.stringify(n)); } catch (e) { /* sem armazenamento */ }
   };
+  const trocaFav = (h: string) => {
+    const n = fav.includes(h) ? fav.filter((x) => x !== h) : [...fav, h];
+    setFav(n);
+    try { localStorage.setItem(LF, JSON.stringify(n)); } catch (e) { /* sem armazenamento */ }
+  };
+  const favs = fav.filter((h) => itens[h] && grupos.some(([, hs]) => hs.includes(h)));
+  const estrela = (h: string) => (
+    <button type="button" className={cx("nav-fav", fav.includes(h) && "on")} aria-pressed={fav.includes(h)} title={fav.includes(h) ? "Tirar dos favoritos" : "Pôr nos favoritos"} aria-label={(fav.includes(h) ? "Tirar dos favoritos: " : "Pôr nos favoritos: ") + itens[h][0]} onClick={() => trocaFav(h)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
+    </button>
+  );
   return (
     <>
+      {favs.length ? (
+        <div className="ngrp nav-favs">
+          <div className="ng">Favoritos</div>
+          {favs.map((h) => <div key={h} className="nav-li"><Ligacao X={X} h={h} nome={itens[h][0]} bd={bd[h]} on={cur === h} />{estrela(h)}</div>)}
+        </div>
+      ) : null}
       {grupos.map(([g, hs]) => {
         const aberto = !fechados.includes(g) || hs.includes(cur);
         const id = "ng-" + g.toLowerCase().replace(/[^a-z]/g, "");
         return (
           <div key={g} className="ngrp">
             <button type="button" className="ng ngb" aria-expanded={aberto} aria-controls={id} onClick={() => troca(g)}>
-              <span>{g}</span>
+              <span>{rotuloGrupo(g)}</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
             </button>
             <div id={id} hidden={!aberto}>
-              {hs.map((h) => <Ligacao key={h} X={X} h={h} nome={itens[h][0]} bd={bd[h]} on={cur === h} />)}
+              {hs.map((h) => <div key={h} className="nav-li"><Ligacao X={X} h={h} nome={itens[h][0]} bd={bd[h]} on={cur === h} />{estrela(h)}</div>)}
             </div>
           </div>
         );

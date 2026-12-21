@@ -1,9 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, useLegacy } from "./bridge";
-import { iconDe, menuDe } from "./NavMenu";
+import { iconDe, menuDe, dicaBadge, rotuloCurto, rotuloGrupo } from "./NavMenu";
+import { useEmpresa } from "./Admin";
+import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
-import { setFiltroObra, usoObras } from "./filtro";
-import { barraSec, entradaSecao, FiltroObra, ic, ICONES, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, BOTOES_OBRA, useMovel } from "./Construtor";
+import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
+import { barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, botoesObra, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
 
@@ -12,10 +14,10 @@ import { obrasEnc } from "./Estaleiro";
 // Uma secção com opções (uma obra, Operações, Equipas, Gestão…) abre ao lado uma coluna estreita com elas.
 // O botão de cima abre e fecha o menu completo à mão.
 const KA = "lpjcdb-menu-aberto";
-let aberto = false;
-try { aberto = localStorage.getItem(KA) === "1"; } catch (e) { /* sem armazenamento */ }
+// Um só menu no computador (15/12/2026): o menu completo antigo deixou de existir; limpa a escolha guardada.
+const aberto = false;
+try { localStorage.removeItem(KA); } catch (e) { /* sem armazenamento */ }
 const subsA = new Set<() => void>();
-const setAberto = (v: boolean) => { aberto = v; try { localStorage.setItem(KA, v ? "1" : "0"); } catch (e) { /* sem armazenamento */ } subsA.forEach((f) => f()); };
 const useAberto = () => useSyncExternalStore((f) => { subsA.add(f); return () => subsA.delete(f); }, () => aberto);
 
 export function railAtivo(X: any) {
@@ -42,18 +44,18 @@ function itens(X: any): Item[] {
   const todos = grupos.flatMap((g) => g[1]);
   const home = todos.includes("resumo") ? "resumo" : todos.includes("hoje") ? "hoje" : todos[0];
   out.push({ k: "hoje", nome: "Hoje", href: "#" + home, icone: ICONES.resumo, on: r === home, badge: novoMenu(X) ? avisosHoje(X).length : 0 });
-  if (todos.includes("agenda") || novoMenu(X)) out.push({ k: "agenda", nome: "Agenda", href: "#agenda", icone: ICONES.agenda, on: r === "agenda" });
+  if (todos.includes("agenda") && !novoMenu(X)) out.push({ k: "agenda", nome: "Agenda", href: "#agenda", icone: ICONES.agenda, on: r === "agenda" });
   if (novoMenu(X)) {
     const s = secaoDe(X);
     barraSec(X).forEach((g) => {
       const q = quadrosDe(X, g);
-      if (q.length) out.push({ k: g, nome: g, href: "#" + entradaSecao(g, q), icone: ICONES[g] || ic(X, q[0]), on: !!s && s.g === g && !r.startsWith("obra-") });
+      if (q.length) out.push({ k: g, nome: rotuloCurto(g), href: "#" + entradaSecao(g, q), icone: ICONES[g] || ic(X, q[0]), on: !!s && s.g === g });
     });
   } else {
     grupos.filter(([g]) => !["Conta", "Cadastro"].includes(g)).forEach(([g, hs]) => {
       const l = hs.filter((h) => !["resumo", "agenda", "hoje"].includes(h) || (h === "hoje" && home !== "hoje"));
       if (!l.length) return;
-      out.push({ k: g, nome: g.replace("Os meus projetos", "Projetos"), href: "#" + l[0], icone: ICONES[g] || iconDe(X, l[0]), on: l.includes(cur) && !r.startsWith("obra-") });
+      out.push({ k: g, nome: rotuloCurto(g).replace("Os meus projetos", "Projetos"), href: "#" + l[0], icone: ICONES[g] || iconDe(X, l[0]), on: l.includes(cur) && !r.startsWith("obra-") });
     });
   }
   return out.map((i) => ({ ...i, nome: it[i.k] && i.k !== "hoje" ? it[i.k][0] : i.nome }));
@@ -80,55 +82,90 @@ export default function Lateral() {
   const movel = useMovel();
   const ab = useAberto();
   const [mais, setMais] = useState(false);
+  const maisBt = useRef<HTMLButtonElement>(null);
+  const maisCx = useRef<HTMLDivElement>(null);
+  const [alt, setAlt] = useState(typeof window !== "undefined" ? window.innerHeight : 800);
+  useEffect(() => { const f = () => setAlt(window.innerHeight); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   const ativo = railAtivo(X) && !movel;
+  // A coluna do «Mais» abre para baixo a partir do botão; se não couber no ecrã, sobe o necessário
+  // e, se mesmo assim não couber, rola por dentro. Nada fica escondido no fundo do ecrã.
+  useLayoutEffect(() => {
+    if (!mais || !maisBt.current || !maisCx.current) return;
+    const col = maisCx.current.querySelector(".mais-coluna") as HTMLElement | null;
+    if (!col) return;
+    const m = 10, b = maisBt.current.getBoundingClientRect();
+    col.style.maxHeight = window.innerHeight - 2 * m + "px";
+    const h = col.scrollHeight;
+    col.style.top = Math.max(m, Math.min(b.top, window.innerHeight - m - Math.min(h, window.innerHeight - 2 * m))) + "px";
+  }, [mais]);
   useEffect(() => {
     document.body.classList.toggle("rail", ativo && !ab);
     document.body.classList.toggle("rail-aberto", ativo && ab);
   });
   const rota = X && X.route;
   useEffect(() => { setMais(false); }, [rota]);
+  // O número do «Hoje» é o mesmo da página de avisos (inclui, no administrador, os convites).
+  const emp = useEmpresa(X && X.perfil === "admin" ? X : null);
   if (!X || !X.S) return null;
   if (!ativo) return <NavMenu />;
-  const alternar = (
-    <button type="button" className="rail-alt" aria-label={ab ? "Recolher o menu" : "Abrir o menu completo"} aria-expanded={ab} onClick={() => setAberto(!ab)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M9.5 5v14" /></svg>
-    </button>
-  );
-  if (ab) return <>{alternar}<NavMenu /></>;
   const its = itens(X);
+  if (novoMenu(X) && its[0] && its[0].k === "hoje") its[0].badge = todosOsAvisos(X, X.perfil === "admin" ? emp : null).length;
   const obras = obrasRail(X);
+  // Computador (15/12/2026): as obras ficam encostadas ao fundo (2 e o «…»), com o Mais logo por cima.
+  // O espaço que sobra entre as secções e o Mais recebe as entradas do Mais que couberem nesta altura de ecrã;
+  // as outras ficam dentro do Mais (que nunca fica vazio).
+  // O Admin fica sempre à vista, no fim do menu (17/12/2026); as outras entradas entram se couberem.
+  const todosExtras = novoMenu(X) ? itensMais(X) : [];
+  const adm = todosExtras.filter((i) => i.k === "admin");
+  const extras = todosExtras.filter((i) => i.k !== "admin");
+  const ITEM = 60, BLOCO_OBRAS = obras.length ? 180 : 0;
+  const livre = alt - 30 - (its.length + 1 + adm.length) * ITEM - BLOCO_OBRAS;
+  const nMenu = Math.max(0, Math.min(extras.length - 1, Math.floor(livre / ITEM)));
+  const noMenu = extras.slice(0, nMenu).concat(adm), noMais = extras.slice(nMenu);
   const r: string = X.route || "";
   const obAtual = r.startsWith("obra-") ? r.slice(5) : "";
   return (
     <div className="rail-in">
-      {alternar}
       {its.map((i) => (
         <a key={i.k} href={i.href} className={cx("rail-i", i.on && !mais && "on")} aria-current={i.on ? "page" : undefined}>
           <span className="rail-ic">
             <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: i.icone }} />
-            {i.badge ? <b className="badge laranja" aria-label={i.badge + " avisos"}>{i.badge}</b> : null}
+            {i.badge ? <b className="badge laranja" title={dicaBadge(i.k, i.badge)} aria-label={dicaBadge(i.k, i.badge)}>{i.badge}</b> : null}
           </span>
           <span className="rail-n">{i.nome}</span>
         </a>
       ))}
-      <button type="button" className={cx("rail-i", mais && "on")} aria-expanded={mais} aria-haspopup="menu" onClick={() => setMais(!mais)}>
+      {noMenu.map((i) => {
+        const on = i.k === "admin" ? r === "definicoes" : !!i.href && (r === i.href.slice(1) || (!!secaoDe(X) && secaoDe(X)!.g === i.k));
+        const corpo = (
+          <>
+            <span className="rail-ic"><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: i.icone }} /></span>
+            <span className="rail-n">{i.nome}</span>
+          </>
+        );
+        return i.href
+          ? <a key={i.k} href={i.href} className={cx("rail-i", on && !mais && "on")} aria-current={on ? "page" : undefined}>{corpo}</a>
+          : <button key={i.k} type="button" className={cx("rail-i", on && !mais && "on")} aria-current={on ? "page" : undefined} onClick={() => i.acao && i.acao(X)}>{corpo}</button>;
+      })}
+      <span className="rail-espaco" aria-hidden="true" />
+      <button ref={maisBt} type="button" className={cx("rail-i", mais && "on")} aria-expanded={mais} aria-haspopup="menu" onClick={() => setMais(!mais)}>
         <span className="rail-ic"><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.mais }} /></span>
         <span className="rail-n">Mais</span>
       </button>
       {mais ? (
-        <div className="rail-mais" onClick={(e) => { if ((e.target as Element).closest("a,button")) setTimeout(() => setMais(false), 0); }}>
-          {novoMenu(X) ? <MaisColuna X={X} fechar={() => setMais(false)} /> : <MaisAntigo X={X} fechar={() => setMais(false)} />}
+        <div className="rail-mais" ref={maisCx} onClick={(e) => { if ((e.target as Element).closest("a,button")) setTimeout(() => setMais(false), 0); }}>
+          {novoMenu(X) ? <MaisColuna X={X} so={noMais} fechar={() => setMais(false)} /> : <MaisAntigo X={X} fechar={() => setMais(false)} />}
         </div>
       ) : null}
       {obras.length ? (
         <div className="rail-obras" aria-label="Obras">
           <span className="rail-sep">Obras</span>
-          {obras.slice(0, 3).map((o: any) => (
+          {obras.slice(0, 2).map((o: any) => (
             <a key={o.id} href={"#obra-" + o.id} className={cx("rail-ob", obAtual === o.id && "on")} style={{ background: o.cor || X.CORES[0] }} title={nomeCurtoObra(o)} aria-label={nomeCurtoObra(o)} onClick={() => setFiltroObra(o.id, false)}>
               {iniciaisObra(o)}
             </a>
           ))}
-          {X.can("obras") || obras.length > 3 ? (
+          {X.can("obras") || obras.length > 2 ? (
             <a href="#obras" className={cx("rail-ob rail-ob-mais", r === "obras" && "on")} title="Mais obras" aria-label="Mais obras">
               <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.mais }} />
             </a>
@@ -152,8 +189,11 @@ export function Coluna2() {
 }
 function colunaDe(X: any) {
   const r: string = X.route || "";
-  if (r.startsWith("obra-")) {
-    const ob = X.S.obras[r.slice(5)];
+  // Dentro de um projeto (17/12/2026): a ficha e os ecrãs do projeto (tarefas, fotos, desenhos…) mostram
+  // ao lado tudo o que é deste projeto. O encarregado, o arquiteto e o engenheiro mantêm por agora o seu menu.
+  const pa = r.startsWith("obra-") ? r.slice(5) : ["admin", "construtor", "pm"].includes(X.perfil) ? projetoAberto(r) : "";
+  if (pa) {
+    const ob = X.S.obras[pa];
     if (!ob) return null;
     let pct = 0;
     try { pct = Math.max(0, Math.min(100, Math.round(X.obraCalc(ob).avanco || 0))); } catch (e) { pct = 0; }
@@ -161,19 +201,27 @@ function colunaDe(X: any) {
     return (
       <div className="col2-in">
         <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao).slice(0, 5) : ""}</span></div>
-        <a className="col2-i on" href={"#obra-" + ob.id} aria-current="page">Resumo</a>
-        {BOTOES_OBRA.map(([k, nome, href]) => <button key={k} type="button" className="col2-i" onClick={ir(href)}>{nome}</button>)}
-        <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Trocar de obra</a>
+        <a className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] !== "pessoas" && "on")} href={"#obra-" + ob.id} aria-current={r.startsWith("obra-") ? "page" : undefined}
+          onClick={() => { if (X.ui.tab[ob.id] === "pessoas") X.ui.tab[ob.id] = ""; }}>Resumo</a>
+        {botoesObra(X).map(([k, nome, href]) => <button key={k} type="button" className={cx("col2-i", r === k && "on")} aria-current={r === k ? "page" : undefined} onClick={ir(href)}>{nome}</button>)}
+        {X.can("obras") ? (
+          <button type="button" className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] === "pessoas" && "on")} onClick={() => { X.ui.tab[ob.id] = "pessoas"; if (r === "obra-" + ob.id) X.render(); else location.hash = "#obra-" + ob.id; }}>Pessoas e convites</button>
+        ) : null}
+        <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Todos os projetos</a>
       </div>
     );
   }
+  // Administração: os separadores estão no próprio ecrã, sem segunda coluna
+  if (r === "definicoes" && X.perfil === "admin") return null;
+  // Administração: os separadores estão no próprio ecrã, sem segunda coluna
+  if (r === "definicoes" && X.perfil === "admin") return null;
   if (novoMenu(X)) {
     const s = secaoDe(X);
     if (!s || s.q.length < 2 || s.g === "Mais") return null;
     const { bd } = menuDe(X);
     return (
       <div className="col2-in">
-        <div className="col2-cab"><strong>{s.g}</strong></div>
+        <div className="col2-cab"><strong>{rotuloGrupo(s.g)}</strong></div>
         {seccoes(X)[s.g].filtro ? <FiltroObra X={X} /> : null}
         {s.q.map((h) => (
           <a key={h} href={"#" + h} className={cx("col2-i", s.cur === h && "on")} aria-current={s.cur === h ? "page" : undefined}>

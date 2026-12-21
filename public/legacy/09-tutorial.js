@@ -36,7 +36,7 @@ const TUT=[
   req:[{l:'Nome comercial',f:'#d-nome',ok:()=>{const n=String(emp().nome||'').trim();return!!n&&n!=='A minha empresa'&&n!=='Construções Exemplo, Lda'}},{l:'NIF',f:'#d-nif',ok:()=>!!String(emp().nif||'').trim()},{l:'Localidade',f:'#d-localidade',ok:()=>!!String(emp().localidade||'').trim()}]},
  {m:0,k:'ackPreco',t:'Como se forma o preço',txt:()=>{const C=cfg();return`Na mesma página, em Valores por omissão, está: IVA ${C.iva} %, encargos de estrutura ${C.encargos} % e margem alvo ${C.margem} %. Altere-os se precisar (e guarde) e carregue em Percebi.`},why:'Em cada artigo, o preço de venda é o custo mais os encargos e a margem. Todos os orçamentos novos partem destes valores; cada orçamento pode ter os seus, em Parâmetros.',go:'definicoes',sel:['#d-encargos'],
   req:[{l:'Li como se forma o preço de venda',a:1,ok:()=>!!tut.f.ackPreco}]},
- {m:0,t:'Abra os Clientes',txt:'No menu, grupo Cadastro, carregue em Clientes.',why:'Os clientes são os donos de obra. Cada obra fica ligada a um cliente.',go:'clientes',
+ {m:0,t:'Abra os Clientes',txt:'No menu, grupo Registos, carregue em Clientes.',why:'Os clientes são os donos de obra. Cada obra fica ligada a um cliente.',go:'clientes',
   req:[{l:'Abrir Clientes',v:1,ok:()=>route==='clientes'}]},
  {m:0,t:'Crie o cliente',txt:()=>{const c=tutCli();return c?`Clique na linha de «${c.nome}» para completar o que falta e carregue em Guardar.`:'Carregue em + Novo cliente, preencha o nome e os campos da lista e carregue em Guardar.'},why:'O email é para onde segue a ligação do portal, onde o cliente aprova autos e trabalhos a mais.',go:'clientes',
   sel:()=>{const c=tutCli();return c?[rowSel('[data-act="editEnt"][data-id="'+c.id+'"]')]:['[data-act="newEnt"][data-e="clientes"]']},
@@ -98,7 +98,7 @@ function tutGoes(s){const g=tv(s.go);return g==null?null:[].concat(g)}
 function tutAllowed(r){if(!tutOn())return true;const g=[].concat(tutGoes(TUT[tut.i])||[],tutGoes(TUT[Math.min(tut.max,TUT.length-1)])||[]);if(!g.length)return true;return r==='ajuda'||g.includes(r)||g.some(x=>x.startsWith('obra-')&&r==='obras')}
 function tutStart(){tut={v:2,st:'ativo',i:0,max:0,f:{},obra:'',m:-1};role='prop';try{localStorage.setItem('lpjcdb-role','prop')}catch(e){}tutSave();closeModal();render();tutTick()}
 function tutResume(){if(!tut||tut.st==='feito'){tutStart();return}tut.st='ativo';tut.f=tut.f||{};role='prop';tutSave();closeModal();render();tutTick()}
-function tutWelcome(){showModal(`<div class="tut-w"><div class="tut-badge">4 missões</div><h2>Bem-vindo à LPJ Construction Desk</h2>
+function tutWelcome(){showModal(`<div class="tut-w"><div class="tut-badge">4 missões</div><h2>Bem-vindo à Construction Desk</h2>
   <p>Antes de começar, faça um percurso guiado: em quatro missões aprende a criar a obra, orçamentar, medir, cobrar e registar custos e presenças. Demora cerca de 20 minutos.</p>
   <ol class="tut-ml">${TUT_M.map((m,i)=>`<li><b>${i+1}</b>${esc(m)}<span>${TUT.filter(s=>s.m===i).length} passos</span></li>`).join('')}</ol>
   <p class="muted" style="font-size:12.5px">Em cada passo vê a lista do que tem de fazer e porquê. A aplicação só avança quando a lista estiver completa, e pode voltar ao passo anterior para rever. Pode saltar o tutorial e retomá-lo quando quiser, em Conta › Ajuda.</p></div>

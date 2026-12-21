@@ -43,9 +43,9 @@ export function NoAccess({ X }: { X: any }) {
 // Ponto de cor e código da obra, como no resto da app.
 export function ObLabel({ o, X }: { o: any; X: any }) {
   return (
-    <>
+    <span className="ob-label">
       <span className="dot" style={{ background: o.cor || X.CORES[0] }} />
-      <span className="mono">{o.codigo}</span> {o.designacao}
-    </>
+      <span className="mono ob-cod">{o.codigo}</span> {o.designacao}
+    </span>
   );
 }

@@ -4,7 +4,6 @@ import { Pill, Kpi, Empty } from "./Ui";
 
 // Separador "Orçamento" da ficha da obra, em React.
 // As ações (criar, editar artigos, aprovar versão…) continuam a ser as da aplicação antiga, através de data-act.
-const HID: React.CSSProperties = { position: "absolute", opacity: 0, width: 1, height: 1 };
 
 export default function Orcamento({ X, ob }: { X: any; ob: any }) {
   const [fechados, setFechados] = useState<Record<string, boolean>>({});
@@ -57,10 +56,16 @@ export default function Orcamento({ X, ob }: { X: any; ob: any }) {
 
       <div className="kpis orc-kpis">
         {showC ? <Kpi l="Custo direto" v={X.eur(T.custo)} s={`encargos ${X.nf(sel.encargos, 1)} %`} /> : null}
-        <Kpi l="Total sem IVA" v={X.eur(T.venda)} s={`margem ${X.nf(sel.margem, 1)} %`} cls="acc" />
-        {showC ? <Kpi l="Margem bruta" v={X.nf(T.margem, 1) + " %"} s={X.eur(T.venda - T.custo)} /> : null}
+        <Kpi l="Total sem IVA" v={X.eur(T.venda)} s={`margem de lucro ${X.nf(sel.margem, 1)} %`} cls="acc" />
+        {showC ? <Kpi l="Margem bruta" v={X.nf(T.margem, 1) + " %"} s={X.eur(T.venda - T.custo) + " acima do custo direto"} /> : null}
         <Kpi l="Total com IVA" v={X.eur(T.venda + T.iva)} s={`IVA ${X.nf(sel.iva, 0)} %`} />
       </div>
+      {showC ? (
+        <p className="muted orc-formula">
+          <strong>Margem de lucro ({X.nf(sel.margem, 1)} %)</strong>: o que se soma ao custo direto mais os encargos de estrutura ({X.nf(sel.encargos, 1)} %).{" "}
+          <strong>Margem bruta ({X.nf(T.margem, 1)} %)</strong>: (total sem IVA − custo direto) ÷ total sem IVA. É maior porque inclui os encargos de estrutura e a margem de lucro.
+        </p>
+      ) : null}
 
       {nArt > 6 || nMarc ? (
         <div className="toolbar orc-filtro">
@@ -111,12 +116,6 @@ export default function Orcamento({ X, ob }: { X: any; ob: any }) {
                       <span className="orc-cap-acoes">
                         <button type="button" className="btn sm" data-act="addArt" data-o={sel.id} data-cap={cp.id}>+ Artigo</button>
                         <button type="button" className="btn sm" data-act="addTipo" data-o={sel.id} data-cap={cp.id}>+ Artigo-tipo</button>
-                        {X.sampleCap ? (
-                          <>
-                            <label className="btn sm" htmlFor={`lq-${cp.id}`}>+ De orçamento de fornecedor</label>
-                            <input type="file" id={`lq-${cp.id}`} data-ch="lerOrc" data-o={sel.id} data-cap={cp.id} accept="application/pdf,image/*" style={HID} />
-                          </>
-                        ) : null}
                         <button type="button" className="btn sm" data-act="renCap" data-o={sel.id} data-cap={cp.id}>Renomear</button>
                         <button type="button" className="btn sm danger" data-act="delCap" data-o={sel.id} data-cap={cp.id}>Apagar</button>
                       </span>

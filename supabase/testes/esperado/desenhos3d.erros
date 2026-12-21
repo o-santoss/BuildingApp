@@ -1,0 +1,11 @@
+34: ERROR:  As fichas técnicas não guardam valores: o preço fica na proposta ou no custo da obra.
+36: ERROR:  A aprovação de uma ficha técnica faz-se pelo botão Aprovar, por quem aprova materiais nesta obra.
+38: ERROR:  Nesta obra, esta decisão cabe a: arquiteto.
+50: ERROR:  new row violates row-level security policy for table "registos"
+57: ERROR:  Nesta obra, esta decisão cabe a: cliente.
+74: ERROR:  Uma ficha técnica validada, aprovada ou rejeitada não se altera: proponha uma ficha nova.
+76: ERROR:  Uma ficha técnica validada, aprovada ou rejeitada não se apaga: fica no histórico da obra.
+86: ERROR:  Uma ficha técnica validada, aprovada ou rejeitada não se altera: proponha uma ficha nova.
+90: ERROR:  Nesta obra, esta decisão cabe a: arquiteto.
+95: ERROR:  Nesta obra, esta decisão cabe a: arquiteto.
+97: ERROR:  Os mapas não guardam valores: o preço fica na proposta ou no custo da obra.

@@ -63,7 +63,6 @@ export default function Conversa({ X, ob, lado, canal, T, ed, autor }: { X: any;
                 : <div style={{ marginTop: 6 }}><button type="button" className="btn sm" onClick={() => X.openAnexo(m.anexo)}>{m.anexo.nome || "ficheiro"}</button></div>
             ) : null}
             {m.trad ? <div className="mtr"><span className="muted">{T("traducao")}:</span> {m.trad}</div> : null}
-            {X.sampleCap && !m.trad && m.texto ? <div style={{ marginTop: 4 }}><button type="button" className="btn sm link" onClick={() => X.msgTraduzir(m.id)}>{T("traduzir")}</button></div> : null}
           </div>
         )) : <p className="muted">{T("semMsgs")}</p>}
       </div>

@@ -28,12 +28,14 @@ function PlaneamentoCompleto() {
     const vivos = (p.trabalhadores || []).filter((id: string) => X.S.trabalhadores[id]);
     const warn = (p.trabalhadores || []).some((t: string) => cfk.has(X.presId(p.data, t)));
     const nome = eq ? eq.nome : vivos.length === 1 ? (X.S.trabalhadores[vivos[0]] || {}).nome || "1 pessoa" : "Sem equipa";
+    // Conflito: um ícone destacado; o detalhe aparece ao passar o rato e ao abrir o bloco.
+    const cfTxt = warn ? cf.filter((c: any) => c.d === p.data && (p.trabalhadores || []).includes(c.t)).map((c: any) => ((X.S.trabalhadores[c.t] || {}).nome || "?") + " também em " + c.ps.filter((x: any) => x.id !== p.id).map((x: any) => (X.S.obras[x.obraId] || {}).codigo || "?").join(", ")).join("; ") : "";
     const inner = (
       <>
-        <strong>{nome}</strong>
-        <span>{vivos.length} pess. · {p.entrada || ""}–{p.saida || ""}</span>
-        {p.tarefa ? <span className="muted">{p.tarefa}</span> : null}
-        {warn ? <span className="neg">Pessoa noutra obra</span> : null}
+        {warn ? <span className="plc-cf" role="img" title={cfTxt} aria-label={"Conflito: " + cfTxt}>!</span> : null}
+        <strong title={p.tarefa ? nome + " · " + p.tarefa : nome}>{nome}</strong>
+        <span className="plc-h"><span className="nw">{p.entrada || ""}–{p.saida || ""}</span> · {vivos.length} {vivos.length === 1 ? "pessoa" : "pessoas"}</span>
+        {p.tarefa ? <span className="muted plc-t">{p.tarefa}</span> : null}
       </>
     );
     const st = { borderLeftColor: (eq && eq.cor) || "#6B7280" };
@@ -44,7 +46,7 @@ function PlaneamentoCompleto() {
 
   return (
     <div className="wrap">
-      <Head eyebrow="Equipas" title="Planeamento semanal">
+      <Head eyebrow="Pessoas e equipas" title="Planeamento semanal">
         <button type="button" className="btn" data-act="semana" data-n="-7">‹ Anterior</button>
         <button type="button" className="btn" data-act="semana" data-n="0">Esta semana</button>
         <button type="button" className="btn" data-act="semana" data-n="7">Seguinte ›</button>
@@ -56,8 +58,8 @@ function PlaneamentoCompleto() {
         ) : null}
       </Head>
       <div className="kpis">
-        <Kpi l="Semana" v={X.fdm(w) + " a " + X.fdate(fim)} s={pls.length + " planeamento(s)"} cls="hl" />
-        <Kpi l="Pessoas-dia planeadas" v={String(pd)} s={obs.length + " obra(s)"} />
+        <Kpi l="Semana" v={X.fdm(w) + " a " + X.fdate(fim)} s={pls.length + (pls.length === 1 ? " planeamento" : " planeamentos")} cls="hl" />
+        <Kpi l="Pessoas-dia planeadas" v={String(pd)} s={obs.length + (obs.length === 1 ? " obra" : " obras")} />
         {vc ? <Kpi l="Custo previsto" v={X.eur(X.sum(pls, X.planCusto))} s="mão de obra planeada" /> : null}
         <Kpi l="Conflitos" v={String(cf.length)} s={cf.length ? "pessoas em duas obras no mesmo dia" : "sem sobreposições"} cls={cf.length ? "bad" : "ok"} />
       </div>

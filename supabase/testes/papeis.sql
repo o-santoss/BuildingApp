@@ -38,7 +38,7 @@ select 'pessoas da ob1 (5: Luís + 4 convites)' t,count(*) from projeto_membros 
 -- ===== arquiteta convidada (sem empresa)
 select pg_temp.como('a1000000-0000-0000-0000-000000000001','arq@fora.pt');
 select 'arq antes de aceitar vê (0)' t,count(*) from registos;
-select public.aceitar_convites() as aceites_arq;
+select public.aceitar_convites() + public.responder_convite_projeto(null, true) as aceites_arq;
 select 'ARQ vê (esperado d1,ob1: sem orçamento, custos, autos, ob2, trabalhadores, clientes)' t,string_agg(id,',' order by id) from registos;
 select 'ARQ vê o nome da empresa (1)' t,count(*) from empresas;
 select 'ARQ vê as pessoas da ob1 (5)' t,count(*) from projeto_membros;
@@ -66,11 +66,11 @@ select 'ARQ agora vê o orçamento (o1) mas não os custos' t,string_agg(id,',' 
 select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
 update projeto_membros set ver = array['obras','orcamentos','custos','autos','desenhos'] where ref='ob1' and lower(email)='encfora@fora.pt';
 select pg_temp.como('a1000000-0000-0000-0000-000000000005','encfora@fora.pt');
-select public.aceitar_convites() as aceites_enc;
+select public.aceitar_convites() + public.responder_convite_projeto(null, true) as aceites_enc;
 select 'ENC convidado vê (esperado d-arq,d1,ob1: sem orçamento, custos nem autos)' t,string_agg(id,',' order by id) from registos;
 -- ===== fiscalização aprova; dono de obra devolve
 select pg_temp.como('a1000000-0000-0000-0000-000000000003','fiscal@fora.pt');
-select public.aceitar_convites() as aceites_fiscal;
+select public.aceitar_convites() + public.responder_convite_projeto(null, true) as aceites_fiscal;
 select 'FISCAL vê os autos (au1,au2)' t,string_agg(id,',' order by id) from registos where colecao='autos';
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','aprovacoes','ap1','ob1','{"autoId":"au1","decisao":"aprovado","entidade":"dono","nome":"Outro Nome","dataAprov":"2020-01-01"}');
 select 'aprovação da fiscalização: entidade e nome do servidor (fisc, Eng. Fiscal, portal)' t,dados->>'entidade',dados->>'nome',dados->>'meio',dados->>'registadoPor' from registos where id='ap1';
@@ -80,7 +80,7 @@ update registos set dados=dados||'{"estado":"faturado"}' where id='au1';
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','aprovacoes','ap2','ob1','{"autoId":"au1","decisao":"anulado"}');
 select 'auto 1 continua aprovado (o fiscal não o mudou)' t,dados->>'estado' from registos where id='au1';
 select pg_temp.como('a1000000-0000-0000-0000-000000000004','dono@fora.pt');
-select public.aceitar_convites() as aceites_dono;
+select public.aceitar_convites() + public.responder_convite_projeto(null, true) as aceites_dono;
 select 'DONO vê (esperado ap1,au1,au2,ob1: sem desenhos por defeito? não — vê desenhos)' t,string_agg(id,',' order by id) from registos;
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','aprovacoes','ap3','ob1','{"autoId":"au2","decisao":"devolvido","motivo":"Falta medir a parede"}');
 select 'auto 2 devolvido pelo dono de obra' t,dados->>'estado',dados->>'motivo' from registos where id='au2';
@@ -95,7 +95,7 @@ select 'desenho da arquiteta fica, autor Ana Arquiteta' t,dados->>'numero',autor
 -- ===== pessoa da empresa que não é responsável não gere a ob1; é responsável da obra que cria
 insert into convites(empresa_id,email,nome,perfil) values (:'empresa','pm@empresa.pt','Paula PM','pm');
 select pg_temp.como('a1000000-0000-0000-0000-000000000006','pm@empresa.pt');
-select public.aceitar_convites() as aceites_pm;
+select public.aceitar_convites() + public.responder_convite_projeto(null, true) as aceites_pm;
 select 'PM sem obras vê (0 das obras)' t,count(*) from registos where obra_id is not null;
 select 'PM tenta convidar para a ob1 (deve falhar)' t;
 insert into projeto_membros(empresa_id,ref,email,papel) values (:'empresa','ob1','eng@fora.pt','engenheiro');
@@ -155,21 +155,21 @@ select 'convidar uma pessoa interna (deve falhar: limite 1)' t;
 insert into convites(empresa_id,email,perfil) values (:'emp2','colega@fora.pt','arquiteto');
 insert into projeto_membros(empresa_id,ref,email,papel) values (:'emp2','p1','eng@fora.pt','engenheiro');
 select 'convidado de projeto entra de graça (1)' t,count(*) from projeto_membros where empresa_id=:'emp2' and papel='engenheiro';
--- ===== limite de 3 convidados com edição; convidados não registam horas
+-- ===== sem limite de convidados com edição (18/12/2026); convidados não registam horas
 select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
 insert into projeto_membros(empresa_id,ref,email,papel) values
  (:'empresa','ob2','e1@fora.pt','engenheiro'),(:'empresa','ob2','e2@fora.pt','arquiteto'),(:'empresa','ob2','e3@fora.pt','fiscalizacao'),
  (:'empresa','ob2','e4@fora.pt','engenheiro'),(:'empresa','ob2','c1@fora.pt','cliente');
-select 'ob2: 3 editam, o 4.º só lê, o dono de obra não conta' t,string_agg(email||':'||case when public.convidado_edita(papel,escrever) then 'edita' else 'lê' end,',' order by email) from projeto_membros where ref='ob2' and not interno;
-select 'dar edição ao 4.º: fica à espera do administrador (pendente, continua a ler)' t;
+select 'ob2: os 4 editam (sem limite)' t,string_agg(email||':'||case when public.convidado_edita(papel,escrever) then 'edita' else 'lê' end,',' order by email) from projeto_membros where ref='ob2' and not interno;
+select 'mudar a edição do 4.º: fica logo, sem pendente' t;
 update projeto_membros set escrever=array['desenhos'] where ref='ob2' and email='e4@fora.pt';
-select 'e4 pendente' t,aprovacao,escrever,escrever_pedido from projeto_membros where ref='ob2' and email='e4@fora.pt';
+select 'e4 sem pendente' t,aprovacao,escrever,escrever_pedido from projeto_membros where ref='ob2' and email='e4@fora.pt';
 update projeto_membros set escrever='{}' where ref='ob2' and email='e1@fora.pt';
 update projeto_membros set escrever=null where ref='ob2' and email='e4@fora.pt';
-select 'depois de tirar a edição ao 1.º, o 4.º pode editar' t,string_agg(email||':'||case when public.convidado_edita(papel,escrever) then 'edita' else 'lê' end,',' order by email) from projeto_membros where ref='ob2' and not interno and papel<>'cliente';
+select 'depois de tirar a edição ao 1.º, os outros continuam a editar' t,string_agg(email||':'||case when public.convidado_edita(papel,escrever) then 'edita' else 'lê' end,',' order by email) from projeto_membros where ref='ob2' and not interno and papel<>'cliente';
 reset role; insert into auth.users values ('a1000000-0000-0000-0000-000000000011','e1@fora.pt') on conflict do nothing; set role authenticated;
 select pg_temp.como('a1000000-0000-0000-0000-000000000011','e1@fora.pt');
-select public.aceitar_convites() as aceites_e1;
+select public.aceitar_convites() + public.responder_convite_projeto(null, true) as aceites_e1;
 select 'convidado só de leitura vê o desenho da ob2 (d2)' t,string_agg(id,',') from registos where colecao='desenhos';
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','vistos','v-e1','ob2','{"desenhoId":"d2"}');
 select 'mesmo só a ler, dá o visto (1)' t,count(*) from registos where id='v-e1';

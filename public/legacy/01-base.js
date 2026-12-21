@@ -19,7 +19,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=v=>v===''||v==null;
 
 /* ---------- dados ---------- */
-const COLS=['config','clientes','fornecedores','subempreiteiros','trabalhadores','equipas','recursos','artigostipo','obras','orcamentos','autos','custos','tma','planos','presencas','parcelas','comissoes','projetos','fases','partes','colaboradores','despesas','docs','fotos','desenhos','atas','etapas','prazos','documentos','pedidos','propostas','escolhas','mensagens','diario','tarefas','taxas','vistos','aprovacoes','historico','equipamentos','equipcustos','equiphoras','reunioes','ocorrencias','materiais','fichas','mapas','media3d','modelos'];
+const COLS=['config','clientes','fornecedores','subempreiteiros','trabalhadores','equipas','recursos','artigostipo','obras','orcamentos','autos','custos','tma','planos','presencas','parcelas','comissoes','projetos','fases','partes','colaboradores','despesas','docs','fotos','desenhos','atas','etapas','prazos','documentos','pedidos','propostas','escolhas','mensagens','diario','tarefas','taxas','vistos','aprovacoes','historico','equipamentos','equipcustos','equiphoras','reunioes','ocorrencias','materiais','fichas'];
 const S={};COLS.forEach(c=>S[c]={});
 const ui={q:{},inativos:{},tab:{},estado:'todas',precosTab:'recursos',orcSel:{},portalCliente:'',nat:'',presTab:'dia',presData:'',presObra:'',semana:'',mapa:null,mapaObra:'',mapaEq:'',fatF:'abertas',fatObra:'',histObra:'',portalLang:'',avisoDias:0};
 let db=null,dl=null,assetsCap=null,mode='loading',syncErr='',slow=false,role='prop',route='painel',rt=null,chain=Promise.resolve();
@@ -36,8 +36,9 @@ async function write(c,id){const k=c+'/'+id;
     syncErr=''}
   catch(e){syncErr=(e&&e.code)||'erro';toast(e&&e.code==='invalid_argument'?'Não tem permissão para alterar estes dados.':'Não foi possível guardar. Verifique a ligação e tente outra vez.')}
   pend[k]--;if(!pend[k]&&!timers[k])dirty.delete(k);paintSync()}
-const DEMO=(()=>{try{return new URLSearchParams(location.search).has('demo')}catch(e){return false}})();
-const LKEY=DEMO?'lpjcdb-demo-dados':'lpjcdb-dados';
+/* modo local (sem base de dados, com dados de exemplo): só existe no build dos testes (testes-app/correr.mjs) */
+const LOCAL=!!window.LPJ_LOCAL;
+const LKEY='lpjcdb-dados';
 function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}}
 function semExemplos(d){const o={};COLS.forEach(c=>{o[c]={};Object.entries(d[c]||{}).forEach(([id,r])=>{if(!r||!r.exemplo)o[c][id]=r})});
   const e=o.config.empresa;if(e&&e.nome==='Construções Exemplo, Lda'){['nome','denominacao','localidade'].forEach(k=>delete e[k])}return o}
@@ -46,12 +47,11 @@ function loadLocal(){let d=null;try{d=JSON.parse(localStorage.getItem(LKEY)||'nu
   if(d)COLS.forEach(c=>{if(d[c])S[c]=d[c]})}
 const ready=()=>mode==='local'||mode==='cloud'||(mode==='db'&&COLS.every(c=>loaded[c]));
 async function initStore(){
-  if(DEMO){mode='local';loadLocal();if(!list('obras').length&&!list('projetos').length)demoCarregar();render();return}
+  if(LOCAL){mode='local';loadLocal();if(!list('obras').length&&!list('projetos').length)demoCarregar();render();return}
   if(CLOUD()){cloudInit();return}
   if(window.LPJ_CLOUD){mode='semempresa';cloudMsg='A ligação à base de dados ainda não está configurada. Os dados não ficam guardados neste browser: volte daqui a pouco.';render();return}
   if(!(window.claude&&window.claude.use)){mode='local';loadLocal();render();return}
   window.claude.use('downloads').then(x=>{dl=x}).catch(()=>{});window.claude.use('assets').then(x=>{assetsCap=x}).catch(()=>{});
-  window.claude.use('sample').then(async x=>{if(!x)return;sampleCap=iaEnvolver(x);try{const l=await x.limits();sampleImg=!!(l&&l.images)}catch(e){}schedRender()}).catch(()=>{});
   window.claude.use('user').then(async x=>{if(!x)return;userCap=x;try{const i=await x.id();meId=typeof i==='string'?i:((i&&i.id)||'')}catch(e){}}).catch(()=>{});
   const t=setTimeout(()=>{slow=true;render()},10000);
   let cap=null;try{cap=await window.claude.use('db')}catch(e){}
@@ -74,7 +74,22 @@ const ROLES={prop:'Proprietário da conta',admin:'Administrador',dir:'Diretor de
 const AREAS={cad:'Clientes, fornecedores, subempreiteiros',pess:'Trabalhadores e equipas',plan:'Planeamento de equipas',pres:'Presenças (registo diário e mapa)',precos:'Base de preços',obras:'Obras',orc:'Orçamento',autos:'Autos de medição',custos:'Custos, margens e tesouraria',fat:'Faturação',proj:'Projetos, honorários e licenciamento',defs:'Definições'};
 const full={cad:2,pess:2,plan:2,pres:2,precos:2,obras:2,orc:3,autos:3,custos:2,fat:2,proj:2,defs:2};
 const PERM={prop:full,admin:full,dir:{cad:1,pess:1,plan:2,pres:2,precos:2,obras:2,orc:2,autos:3,custos:1,fat:1,proj:2,defs:0},enc:{cad:0,pess:1,plan:1,pres:2,precos:0,obras:1,orc:0,autos:0,custos:0,fat:0,proj:0,defs:0},med:{cad:0,pess:0,plan:0,pres:0,precos:1,obras:1,orc:1,autos:2,custos:0,fat:0,proj:1,defs:0},dono:{}};
-const can=(a,l=1)=>((PERM[role]||{})[a]||0)>=l;
+// Áreas da empresa (17/12/2026): quem não é administrador só as tem se o administrador lhas der (membros.areas: 1 vê, 2 edita).
+const AREAS_EMPRESA=['fat','custos','cad','pess','precos'];
+const areaEmp=a=>typeof ehParticipante==='function'&&ehParticipante()&&AREAS_EMPRESA.includes(a)?((typeof membro!=='undefined'&&membro&&membro.areas&&+membro.areas[a])||0):null;
+const canBase=(a,l=1)=>{const n=areaEmp(a);return n!==null?n>=Math.min(l,2):((PERM[role]||{})[a]||0)>=l};
+// Dono do projeto (17/12/2026): quem criou o projeto (o responsável) tem, dentro dele, todas as funcionalidades de um projeto,
+// seja qual for o seu perfil. O encarregado continua sem valores (preços, custos, faturação), como a base de dados garante.
+const AREAS_PROJETO=['obras','orc','autos','custos','fat','pres','proj'],AREAS_VALORES=['orc','autos','custos','fat'];
+// Papéis por projeto (17/12/2026): quem não é administrador vê, dentro de cada projeto, o que o seu papel nesse projeto deixa.
+const PAPEL_ROLE={pm:'dir',construtor:'dir',arquiteto:'med',engenheiro:'med',fiscalizacao:'med',outro:'med',encarregado:'enc',cliente:'dono'};
+// As áreas com valores seguem as permissões do papel (padrão, da empresa ou desta pessoa neste projeto); as outras, o papel.
+const AREA_COL={orc:'orcamentos',autos:'autos',custos:'custos',fat:'parcelas'};
+const canPapel=(a,l)=>{const m=typeof membroNoProjetoAberto==='function'?membroNoProjetoAberto():null;const p=m&&m.papel;if(!p||p==='responsavel')return null;
+  const c=AREA_COL[a],lista=window.LPJ_PERMISSOES;
+  if(c&&lista){const v=lista(m,typeof permEmp!=='undefined'?permEmp:{},false),e=lista(m,typeof permEmp!=='undefined'?permEmp:{},true);const n=e.includes(c)?(full[a]||2):v.includes(c)?1:0;return n>=l}
+  return((PERM[PAPEL_ROLE[p]]||{})[a]||0)>=l};
+const can=(a,l=1)=>{const n=areaEmp(a);if(n&&n>=Math.min(l,2))return true;const cp=canPapel(a,l);return cp!==null?cp:canBase(a,l)||(AREAS_PROJETO.includes(a)&&!(perfil==='encarregado'&&AREAS_VALORES.includes(a))&&(full[a]||0)>=l&&typeof donoDoProjetoAberto==='function'&&donoDoProjetoAberto())};
 const ESTADOS={proposta:'Proposta',adjudicada:'Adjudicada','em-curso':'Em curso',suspensa:'Suspensa',concluida:'Concluída',garantia:'Em garantia',encerrada:'Encerrada',cancelada:'Cancelada'};
 const ECLS={'em-curso':'ok',adjudicada:'acc',suspensa:'warn',cancelada:'bad'};
 const ATIVAS=['adjudicada','em-curso','suspensa'];
@@ -83,6 +98,8 @@ const ACLS={enviado:'warn',aprovado:'ok',devolvido:'bad',faturado:'acc'};
 const CERT=['aprovado','faturado'];
 const ORC_ST={rascunho:'Rascunho',aprovado:'Aprovada',substituido:'Substituída'};
 const NATS=['Material','Mão de obra','Equipamento','Subempreitada','Outros'];
+// «1 obra», «3 obras»: nunca «obra(s)».
+const plural=(n,um,varios)=>n+' '+(Math.abs(n)===1?um:varios);
 const CORES=['#B08A55','#2563EB','#16A34A','#EA580C','#7C3AED','#DC2626','#0891B2','#6B7280','#1E3A8A','#0D9488','#4D7C0F','#A16207','#9A3412','#7F1D1D','#DB2777','#1F2937'];
 // Cores já usadas pelas obras em curso (ou propostas) ou pelas equipas ativas; uma obra nova recebe ao acaso uma cor livre.
 function coresUsadas(col){return Object.values(S[col]||{}).filter(r=>r&&!r.arquivada&&r.ativo!==false&&(col!=='obras'||r.estado==='proposta'||ATIVAS.includes(r.estado))).map(r=>r.cor).filter(Boolean)}
@@ -143,7 +160,7 @@ const btn=(label,act,data={},cls='')=>`<button type="button" class="btn ${cls}" 
 const head=(eyebrow,title,actions='')=>`<div class="phead"><div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1></div><div class="actions">${actions}</div></div>`;
 const empty=(t,p,a='')=>`<div class="empty"><h3>${esc(t)}</h3><p>${esc(p)}</p>${a}</div>`;
 const kpi=(l,v,s,cls='')=>`<div class="kpi ${cls}"><div class="kl">${esc(l)}</div><div class="kv">${esc(v)}</div><div class="ks">${esc(s)}</div></div>`;
-const noAccess=()=>`<div class="wrap">${empty('Sem acesso','O perfil '+ROLES[role]+' não tem acesso a esta área. Mude o perfil em "Ver como".')}</div>`;
+const noAccess=()=>`<div class="wrap">${empty('Sem acesso','O perfil '+ROLES[role]+' não tem acesso a esta área. Mude de perfil em "Trocar de perfil", no topo.')}</div>`;
 const obLabel=o=>`<span class="dot" style="background:${esc(o.cor||CORES[0])}"></span><span class="mono">${esc(o.codigo)}</span> ${esc(o.designacao)}`;
 let tt=null;function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3800)}
 function paintSync(){const s=$('#sync');if(!s)return;let c='',t='Sincronizado';
@@ -165,18 +182,3 @@ function paintNav(){$('#emp').textContent=cfg().nome||'';
     NAV.map(([g,it])=>{const v=it.filter(i=>navOn(i[0])&&i[2].split('|').some(a=>can(a)));return v.length?`<div class="ng">${g}</div>`+v.map(([h,l])=>`<a href="#${h}" class="${cur===h?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[h]||''}</svg><span>${l}</span>${bd[h]?`<span class="badge">${bd[h]}</span>`:''}</a>`).join(''):''}).join('');
   const rs=$('#role');if(!rs.options.length)rs.innerHTML=Object.entries(ROLES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');rs.value=role}
 
-/* ---------- uso da IA: conta cada pedido na empresa, no mês ----------
-   Com contas reais, a base de dados conta e recusa quando a cota acabou (ia_registar_pedido).
-   Na versão local ou de demonstração, conta neste browser. */
-let iaTipoProx='',iaEstadoAtual=null;
-function iaComo(tipo){iaTipoProx=tipo;return sampleCap}
-const iaMesAtual=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-function iaLocal(){try{const o=JSON.parse(localStorage.getItem('lpjcdb-ia')||'{}');return o.mes===iaMesAtual()?o:{mes:iaMesAtual(),usados:0,tipos:{}}}catch(e){return{mes:iaMesAtual(),usados:0,tipos:{}}}}
-async function iaRegistar(){const tipo=iaTipoProx||'pedido';iaTipoProx='';
-  if(mode==='cloud'&&sb&&empId){const r=await sb.rpc('ia_registar_pedido',{p_empresa:empId,p_tipo:tipo});if(r.error){toast(r.error.message);throw new Error(r.error.message)}iaEstadoAtual=r.data}
-  else{const o=iaLocal();o.usados++;o.tipos[tipo]=(o.tipos[tipo]||0)+1;try{localStorage.setItem('lpjcdb-ia',JSON.stringify(o))}catch(e){}iaEstadoAtual={mes:o.mes,usados:o.usados,quota:null,pct:null,aviso:null,tipos:o.tipos}}
-  iaAvisar(iaEstadoAtual);if(window.LPJ_REACT)window.LPJ_REACT.refresh()}
-function iaAvisar(st){if(!st||!st.aviso)return;const k='lpjcdb-ia-aviso-'+(empId||'local')+'-'+st.mes+'-'+st.aviso;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){}
-  setTimeout(()=>toast(st.aviso==='100'?`A empresa chegou aos ${st.quota} pedidos de IA incluídos este mês.`+(st.ao_esgotar==='continuar'?' Os próximos contam como uso extra.':' A IA fica parada até ao início do próximo mês.'):`A empresa já usou ${st.usados} dos ${st.quota} pedidos de IA deste mês (80 %).`),1500)}
-function iaEnvolver(x){const f=async(...a)=>{await iaRegistar();return x(...a)};Object.keys(x).forEach(k=>{if(typeof x[k]==='function')f[k]=x[k].bind(x)});
-  f.json=async(...a)=>{await iaRegistar();return x.json(...a)};if(x.limits)f.limits=(...a)=>x.limits(...a);return f}

@@ -70,12 +70,6 @@ export default function Custos({ X, ob }: { X: any; ob: any }) {
           <h3>Registo de custos e faturas</h3>
           {ed ? (
             <div className="actions">
-              {X.sampleCap ? (
-                <>
-                  <label className="btn" htmlFor="ler-fat-ob">Ler fatura</label>
-                  <input type="file" id="ler-fat-ob" data-ch="lerFat" data-ob={ob.id} accept="application/pdf,image/*" style={{ position: "absolute", opacity: 0, width: 1, height: 1 }} />
-                </>
-              ) : null}
               <button type="button" className="btn" data-act="newFatura" data-ob={ob.id}>Nova fatura</button>
               <button type="button" className="btn primary" data-act="newCusto" data-ob={ob.id}>Novo custo</button>
             </div>

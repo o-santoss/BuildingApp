@@ -1,0 +1,51 @@
+# Aplica as migrações novas (supabase/migrations) ao Supabase de STAGING.
+# Corre em cada PR para o main que mexa em supabase/migrations, e à mão (Actions › Staging › Run workflow).
+# Nunca toca na produção. Precisa destes segredos no GitHub (Settings › Secrets and variables › Actions):
+#   SUPABASE_ACCESS_TOKEN        token pessoal do Supabase (supabase.com/dashboard/account/tokens)
+#   STAGING_PROJECT_REF          referência do projeto de staging (o código no endereço do projeto)
+#   STAGING_DB_PASSWORD          palavra-passe da base de dados do projeto de staging
+# Enquanto os segredos não existirem, o passo é saltado e o PR não fica bloqueado.
+name: Staging
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migracoes:
+    name: Migrações no staging
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      STAGING_PROJECT_REF: ${{ secrets.STAGING_PROJECT_REF }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+    steps:
+      - name: Ver se o staging está configurado
+        id: cfg
+        run: |
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$STAGING_PROJECT_REF" ] && [ -n "$SUPABASE_DB_PASSWORD" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Staging ainda não configurado (faltam segredos). Migrações não aplicadas."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == 'true'
+      - uses: supabase/setup-cli@v1
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          version: latest
+      - name: Aplicar migrações
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          supabase link --project-ref "$STAGING_PROJECT_REF"
+          supabase db push --include-all

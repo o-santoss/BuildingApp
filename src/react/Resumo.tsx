@@ -1,6 +1,5 @@
 import { convidado, L, useLegacy } from "./bridge";
 import { todosAvisosEquip } from "./equip";
-import { useIaEstado } from "./IaUso";
 import { novoMenu, nomeCurtoObra, dataCurta, saudacao } from "./Construtor";
 import { HojeAdmin } from "./Admin";
 import { HojeEncarregado } from "./Estaleiro";
@@ -46,10 +45,10 @@ export default function Resumo() {
   const obras = X.can("obras") ? X.list("obras").filter((o: any) => !o.arquivada && X.ATIVAS.includes(o.estado)).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo))) : [];
   const projetos = X.can("proj") ? X.list("projetos").filter((p: any) => !p.arquivado && !p.arquivada && !["concluido", "cancelado"].includes(p.estado)).sort((a: any, b: any) => String(a.codigo || "").localeCompare(String(b.codigo || ""))) : [];
   const avEq = X.can("obras") && !conv ? todosAvisosEquip(X) : [];
-  const ia = useIaEstado();
   if (novoMenu(X) && X.perfil === "admin") return <HojeAdmin X={X} obras={obras} />;
-  if (novoMenu(X) && X.perfil === "encarregado") return <HojeEncarregado X={X} />;
-  if (novoMenu(X)) return <HojeConstrutor X={X} dataTxt={dataTxt} aprov={aprov} autos={autos} tmas={tmas} avEq={avEq} ia={ia} paraHoje={paraHoje} obras={obras} nomeOb={nomeOb} fin={fin} />;
+  // O encarregado volta a ter o seu «Hoje»: as suas obras, as tarefas do dia e os avisos do estaleiro.
+  if (X.perfil === "encarregado") return <HojeEncarregado X={X} />;
+  if (novoMenu(X)) return <HojeConstrutor X={X} dataTxt={dataTxt} aprov={aprov} autos={autos} tmas={tmas} avEq={avEq} paraHoje={paraHoje} obras={obras} nomeOb={nomeOb} fin={fin} />;
   const nada = !aprov.length && !desEstudo.length && !avEq.length;
 
   const blocoObras = obras.length ? (
@@ -117,14 +116,6 @@ export default function Resumo() {
           <a className="btn" href="#equipamentos">Ver equipamentos</a>
         </section>
       ) : null}
-      {ia && ia.aviso ? (
-        <section className="atencao-card" aria-label="Uso da IA">
-          <span className="eyebrow">Inteligência artificial</span>
-          <strong>{ia.aviso === "100" ? "Cota do mês esgotada" : "80 % da cota do mês"}</strong>
-          <div className="rs-itens">{ia.usados} de {ia.quota} pedidos de IA usados este mês.{ia.aviso === "100" && ia.ao_esgotar !== "continuar" ? " A IA volta no início do próximo mês." : ""}</div>
-          <a className="btn" href="#definicoes">Ver o uso</a>
-        </section>
-      ) : null}
       {nada ? <div className="card"><div className="cb">Nada à espera da sua decisão hoje.</div></div> : null}
 
       <div className="rs-kpis">
@@ -165,13 +156,12 @@ export function ProgObra({ X, o }: { X: any; o: any }) {
     </span>
   );
 }
-function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb, ia }: any) {
+function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb }: any) {
   const hj: string = X.today();
   const uso = usoObras();
   const todas = X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida"].includes(o.estado));
   const top = [...todas].sort((a: any, b: any) => (uso[b.id] || 0) - (uso[a.id] || 0) || String(a.codigo).localeCompare(String(b.codigo))).slice(0, 3);
   const avisos = avisosHoje(X);
-  if (ia && ia.aviso) avisos.push({ k: "ia", quando: "", txt: "IA: " + (ia.aviso === "100" ? "Cota do mês esgotada" : "80 % da cota do mês") + " (" + ia.usados + " de " + ia.quota + " pedidos)", href: "#definicoes", botao: "Ver o uso" });
   const dias = (d: string) => (d ? Math.round((Date.parse(hj) - Date.parse(String(d).slice(0, 10))) / 864e5) : 0);
   const ap = X.can("autos", 3);
   const semCustos = ["arquiteto", "engenheiro"].includes(X.perfil);
@@ -201,7 +191,7 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb, ia }: any) {
       </div>
 
       <div className="hc-grelha"><div className="hc-col">
-      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#avisos">Ver os {avisos.length}</a> : null}</div>
+      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">Ver os {avisos.length}</a> : null}</div>
       {avisos.length ? avisos.slice(0, 1).map((a) => (
         <section key={a.k} className="atencao-card hc-aviso" aria-label="Aviso">
           {a.quando ? <span className="mv-eyebrow">{dataCurta(X, a.quando)}</span> : null}

@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||250));
  const ctx=await b.newContext({viewport:{width:1280,height:900},acceptDownloads:true});
  await ctx.route('**/jspdf.umd.min.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.jspdf={jsPDF:function(){}}'}));
@@ -77,8 +77,8 @@ const {chromium}=require('playwright');
  const [d2]=await Promise.all([p.waitForEvent('download'),p.click('[data-act="projXlsx"]')]);await d2.saveAs('/tmp/hon.xlsx');
  await p.goto('http://localhost:8769/index.html#estado');await W();
  const [d3]=await Promise.all([p.waitForEvent('download'),p.click('[data-act="estadoXlsx"]')]);await d3.saveAs('/tmp/estado.xlsx');
- await p.screenshot({path:'/home/claude/lpj-cd-beta-work/b-estado.png',fullPage:true});
- await p.goto('http://localhost:8769/index.html#'+(await p.evaluate(()=>'projeto-'+Object.keys(S.projetos)[0])));await W();await p.screenshot({path:'/home/claude/lpj-cd-beta-work/b-projeto.png',fullPage:true});
+ await p.screenshot({path:'testes-app/resultados/b-estado.png',fullPage:true});
+ await p.goto('http://localhost:8769/index.html#'+(await p.evaluate(()=>'projeto-'+Object.keys(S.projetos)[0])));await W();await p.screenshot({path:'testes-app/resultados/b-projeto.png',fullPage:true});
  // atividade só projeto
  await p.goto('http://localhost:8769/index.html#definicoes');await W();await p.selectOption('#a-atividade','projeto');await p.click('[data-act="saveAtiv"]');await W();
  const nav2=await p.locator('#nav').textContent();ok(!/Obras/.test(nav2.replace('Projetos','')) && /Projetos/.test(nav2),'só projeto esconde Obras');

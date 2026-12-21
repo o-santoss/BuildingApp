@@ -5,24 +5,21 @@ import { ICONES, nomeCurtoObra, obrasFiltro, secaoDe } from "./Construtor";
 import { carregarLivro, escreverLivro, meuId, meuPapel, niveisObra, nomePapel, paraMim, perguntas, PAPEIS, quemDecide, useLivro } from "./livro";
 export { niveisObra, quemDecide };
 
-// Desenhos de obra (esboços de 15/12/2026): Mapas, Fichas técnicas, 3D e vídeos, IFC e Perguntas.
+// Desenhos de obra (esboços de 15/12/2026): Fichas técnicas e Perguntas.
+// Mapas, 3D e vídeos e IFC saíram na fase 0 e voltam na fase 3 (ramo arquivo/fases-2-e-3).
 // Nada aqui guarda preços (a base de dados recusa valores nas fichas técnicas).
 
 // ---------- quadrados no topo para quem não os tem no menu (construtor, PM, encarregado) ----------
 export const ABAS: [string, string, string][] = [
   ["desenhos", "Desenhos", '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'],
-  ["mapas", "Mapas", '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/>'],
   ["fichas", "Fichas técnicas", '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h4"/>'],
-  ["media3d", "3D e vídeos", '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'],
-  ["ifc", "IFC", '<path d="M4 7l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4"/><path d="M4 17l8 4 8-4"/>'],
 ];
-export const semMedia = (X: any) => X.perfil === "engenheiro";
 export function DesenhosAbas({ X }: { X: any }) {
   const s = secaoDe(X);
   // o arquiteto e o engenheiro já têm estes quadrados no menu
-  if (s && s.q.includes("mapas")) return null;
+  if (s && s.q.includes("fichas")) return null;
   const r = String(X.route || "");
-  const abas = ABAS.filter(([k]) => !(k === "media3d" && semMedia(X)));
+  const abas = ABAS;
   return (
     <div className="sm-quadros des-abas" style={{ gridTemplateColumns: "repeat(" + abas.length + ", minmax(0, 1fr))" }}>
       {abas.map(([k, nome, icone]) => (
@@ -194,7 +191,7 @@ function NovaFicha({ X, obraId, fechar }: { X: any; obraId: string; fechar: () =
   );
 }
 // "Quem aprova materiais" nesta obra: 1 ou 2 níveis (arquiteto, project manager ou dono de obra)
-const APROVADORES: [string, string][] = [["arquiteto", "Arquiteto"], ["pm", "Project manager"], ["cliente", "Dono de obra"]];
+const APROVADORES: [string, string][] = [["arquiteto", "Arquiteto"], ["pm", "Gestor de projeto"], ["cliente", "Dono de obra"]];
 function QuemAprova({ X, ob }: { X: any; ob: any }) {
   const n = niveisObra(ob);
   const ed = podeEditar(X) && X.can("obras", 2);
@@ -208,275 +205,6 @@ function QuemAprova({ X, ob }: { X: any; ob: any }) {
           <label>2.º nível (opcional)<select value={n[1] || ""} onChange={(e) => gravar(n[0], e.target.value)}><option value="">Só um nível</option>{APROVADORES.filter(([k]) => k !== n[0]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         </div>
       ) : <div className="muted">{n.map(nomePapel).join(" valida, depois ") + (n.length > 1 ? " aprova." : " aprova.")}</div>}
-    </section>
-  );
-}
-
-// ---------- Mapas ----------
-const TIPOS_MAPA: [string, string, boolean][] = [
-  ["vaos", "Vãos", false], ["portas", "Portas", false], ["paredes", "Paredes", false], ["pavimentos", "Pavimentos", false],
-  ["revestimentos", "Revestimentos", false], ["sanitarios", "Sanitários e equipamentos", false],
-  ["pilares", "Pilares", true], ["vigas", "Vigas", true], ["lajes", "Lajes", true], ["fundacoes", "Fundações", true],
-];
-export function Mapas() {
-  useLegacy();
-  const X = L();
-  const { f, ob } = useObras(X);
-  const tipos = TIPOS_MAPA.filter(([, , est]) => X.perfil === "engenheiro" ? est : X.perfil === "arquiteto" ? !est : true);
-  const [tipo, setTipo] = useState(tipos[0][0]);
-  const [nova, setNova] = useState(false);
-  const ed = podeEditar(X) && ["arquiteto", "engenheiro", "admin"].includes(X.perfil);
-  const ls = X.list("mapas").filter((m: any) => (!f || m.obraId === f) && m.tipo === tipo).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo), "pt", { numeric: true }));
-  const rev = tipo === "revestimentos" || tipo === "pavimentos";
-  const total = ls.reduce((n: number, m: any) => n + (Number(m.area) || 0), 0);
-  return (
-    <div className="wrap mv est">
-      <DesenhosAbas X={X} />
-      <div className="fx-tipos" role="tablist" aria-label="Tipo de mapa">
-        {tipos.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tipo === k} className={cx("chip", tipo === k && "on")} onClick={() => setTipo(k)}>{l}</button>)}
-      </div>
-      <div className="est-cab">
-        <span className="muted">{ob ? nomeCurtoObra(ob) : "Todas as obras"}{rev && total ? " · " + X.nf(total, 2) + " m² (com 10 % para quebras: " + X.nf(total * 1.1, 2) + " m²)" : ""}</span>
-        {ed ? <button type="button" className="btn primary" onClick={() => setNova(true)}>+ Linha</button> : null}
-      </div>
-      {nova ? <NovaLinhaMapa X={X} obraId={f} tipo={tipo} fechar={() => setNova(false)} /> : null}
-      <section className="card mv-card">
-        {ls.length ? ls.map((m: any) => {
-          const fi = m.fichaId ? X.S.fichas[m.fichaId] : null;
-          return (
-            <div key={m.id} className="est-item fx-mapa">
-              <div className="mv-linha">
-                <span className="mv-l1"><strong><span className="mono">{m.codigo}</span> {m.descricao}</strong>
-                  <span className="muted">{[m.local, m.dimensoes, m.qtd ? m.qtd + " un." : "", rev && m.area ? X.nf(Number(m.area), 2) + " m² · +10 %: " + X.nf(Number(m.area) * 1.1, 2) + " m²" : "", !f ? nomeCurtoObra(X.S.obras[m.obraId]) : ""].filter(Boolean).join(" · ")}</span>
-                </span>
-              </div>
-              <div className="est-bts">
-                {fi ? <a className="btn sm" href="#fichas" onClick={() => setFiltroObra(m.obraId, false)}>Ficha: {fi.nome}</a> : null}
-                <a className="btn sm" href="#desenhos" onClick={() => { try { const k = "lpjcdb-desenhos-vista"; const v = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...v, q: m.codigo })); } catch (e) { /* */ } }}>Onde está?</a>
-              </div>
-            </div>
-          );
-        }) : <div className="muted">Sem linhas neste mapa{ob ? " para esta obra" : ""}.</div>}
-      </section>
-    </div>
-  );
-}
-function NovaLinhaMapa({ X, obraId, tipo, fechar }: { X: any; obraId: string; tipo: string; fechar: () => void }) {
-  const [v, setV] = useState<any>({ obraId, tipo, codigo: "", descricao: "", local: "", dimensoes: "", qtd: "", area: "", fichaId: "" });
-  const set = (k: string, x: string) => setV({ ...v, [k]: x });
-  const fichas = X.list("fichas").filter((x: any) => x.obraId === v.obraId);
-  const rev = tipo === "revestimentos" || tipo === "pavimentos";
-  const gravar = () => {
-    if (!v.obraId) { X.toast("Escolha a obra."); return; }
-    if (!String(v.codigo).trim()) { X.toast("Escreva o ID (ex.: PI01, RV02)."); return; }
-    const id = X.uid();
-    X.put("mapas", id, { ...v, id, codigo: String(v.codigo).trim().toUpperCase(), area: v.area === "" ? "" : Number(String(v.area).replace(",", ".")) || 0 });
-    X.render(); X.toast("Linha acrescentada ao mapa."); fechar();
-  };
-  return (
-    <section className="card est-form" aria-label="Nova linha do mapa">
-      <h3>Nova linha</h3>
-      <EscolherObra X={X} valor={v.obraId} mudar={(x) => set("obraId", x)} />
-      <div className="fx-2">
-        <label>ID<input type="text" value={v.codigo} onChange={(e) => set("codigo", e.target.value)} placeholder="Ex.: PI01" /></label>
-        <label>Quantidade<input type="number" inputMode="numeric" value={v.qtd} onChange={(e) => set("qtd", e.target.value)} /></label>
-      </div>
-      <label>Descrição<input type="text" value={v.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Ex.: Porta interior de batente, lacada branca" /></label>
-      <div className="fx-2">
-        <label>Onde<input type="text" value={v.local} onChange={(e) => set("local", e.target.value)} placeholder="Ex.: piso 1, quartos" /></label>
-        {rev ? <label>Área (m²)<input type="text" inputMode="decimal" value={v.area} onChange={(e) => set("area", e.target.value)} /></label>
-          : <label>Medidas<input type="text" value={v.dimensoes} onChange={(e) => set("dimensoes", e.target.value)} placeholder="Ex.: 0,80 × 2,10" /></label>}
-      </div>
-      <label>Ficha técnica<select value={v.fichaId} onChange={(e) => set("fichaId", e.target.value)}><option value="">Sem ficha</option>{fichas.map((x: any) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>
-      <div className="est-bts">
-        <button type="button" className="btn" onClick={fechar}>Cancelar</button>
-        <button type="button" className="btn primary" onClick={gravar}>Acrescentar</button>
-      </div>
-    </section>
-  );
-}
-
-// ---------- 3D e vídeos ----------
-// Quem carrega escolhe quem vê; o administrador, o arquiteto e quem carregou veem sempre.
-export const QUEM_VE: [string, string, string][] = [
-  ["cliente", "Dono de obra", ICONES.obras], ["construtor", "Constru\u00ADtor", ICONES["Operações"]], ["pm", "Project manager", ICONES.planeamento],
-  ["encarregado", "Encarre\u00ADgado", ICONES.presencas], ["engenheiro", "Engen\u00ADheiro", '<path d="M14 7l3-3 3 3-3 3M4 20l9-9M7 4l13 13-3 3L4 7z"/>'],
-];
-export const vejoMedia = (X: any, m: any) =>
-  X.mode === "cloud" || X.perfil === "admin" || X.perfil === "arquiteto" || m.autorId === meuId(X) || (Array.isArray(m.quemVe) && m.quemVe.includes(meuPapel(X)));
-export function Media3D() {
-  useLegacy();
-  const X = L();
-  const { f, ob } = useObras(X);
-  const [nova, setNova] = useState(false);
-  const ed = ["arquiteto", "engenheiro", "admin"].includes(X.perfil);
-  // com contas reais a base de dados já só devolve o que a pessoa pode ver
-  const ms = X.list("media3d").filter((m: any) => (!f || m.obraId === f) && vejoMedia(X, m)).sort((a: any, b: any) => String(b.data || "").localeCompare(String(a.data || "")));
-  const mudarQuem = (m: any, k: string) => {
-    const q: string[] = Array.isArray(m.quemVe) ? m.quemVe : [];
-    X.put("media3d", m.id, { ...m, quemVe: q.includes(k) ? q.filter((x) => x !== k) : [...q, k] }); X.render();
-  };
-  return (
-    <div className="wrap mv est">
-      <DesenhosAbas X={X} />
-      <div className="est-cab">
-        <span className="muted">{ob ? nomeCurtoObra(ob) : "Todas as obras"} · renders, vídeos e 360°</span>
-        {ed ? <button type="button" className="btn primary" onClick={() => setNova(true)}>+ Carregar</button> : null}
-      </div>
-      {nova ? <NovoMedia X={X} obraId={f} fechar={() => setNova(false)} /> : null}
-      {ms.length ? (
-        <div className="fx-media">
-          {ms.map((m: any) => {
-            const img = m.anexo && X.isImg(m.anexo) ? X.axUrl(m.anexo) : "";
-            return (
-              <section key={m.id} className="card fx-m">
-                <button type="button" className="fx-m-img" onClick={() => (m.link ? window.open(m.link, "_blank", "noopener") : m.anexo ? X.openAnexo(m.anexo) : null)} aria-label={"Abrir " + m.titulo}>
-                  {img ? <img src={img} alt="" loading="lazy" /> : <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: m.tipo === "video" ? '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-3v10l-4-3"/>' : ABAS[3][2] }} />}
-                </button>
-                <div className="fx-m-txt">
-                  <strong>{m.titulo}</strong>
-                  <span className="muted">{[{ render: "Render", video: "Vídeo", "360": "360°" }[m.tipo as string] || "", !f ? nomeCurtoObra(X.S.obras[m.obraId]) : "", m.data ? X.fdate(m.data) : ""].filter(Boolean).join(" · ")}</span>
-                </div>
-                {ed ? (
-                  <div className="fx-quem" role="group" aria-label="Quem pode ver">
-                    <span className="muted">Quem pode ver</span>
-                    <div className="fx-quem-q">
-                      {QUEM_VE.map(([k, l, icone]) => {
-                        const on = Array.isArray(m.quemVe) && m.quemVe.includes(k);
-                        return (
-                          <button key={k} type="button" className={cx("sm-q", on && "on")} aria-pressed={on} onClick={() => mudarQuem(m, k)}>
-                            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icone }} /><span>{l}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-              </section>
-            );
-          })}
-        </div>
-      ) : <section className="card mv-card"><div className="muted">Ainda não há 3D nem vídeos{ob ? " nesta obra" : ""}.</div></section>}
-      <p className="muted fx-nota">O administrador vê sempre tudo.</p>
-    </div>
-  );
-}
-function NovoMedia({ X, obraId, fechar }: { X: any; obraId: string; fechar: () => void }) {
-  const [v, setV] = useState<any>({ obraId, titulo: "", tipo: "render", link: "", quemVe: ["cliente"] });
-  const [fic, setFic] = useState<File | null>(null);
-  const [aGravar, setAGravar] = useState(false);
-  const fr = useRef<HTMLInputElement>(null);
-  const set = (k: string, x: any) => setV({ ...v, [k]: x });
-  const gravar = async () => {
-    if (!v.obraId) { X.toast("Escolha a obra."); return; }
-    if (!String(v.titulo).trim()) { X.toast("Dê um nome (ex.: Render da sala)."); return; }
-    if (!fic && !String(v.link).trim()) { X.toast("Escolha o ficheiro ou cole o link."); return; }
-    setAGravar(true);
-    let anexo = null;
-    if (fic) { try { anexo = await X.storeFile(fic); } catch (e) { X.toast(X.anexoErr(e)); setAGravar(false); return; } }
-    const id = X.uid();
-    X.put("media3d", id, { ...v, id, titulo: String(v.titulo).trim(), link: String(v.link).trim(), anexo, data: X.today(), autor: nomeEu(X), autorId: meuId(X) });
-    X.render(); X.toast("Carregado. Só o veem os perfis escolhidos."); fechar();
-  };
-  return (
-    <section className="card est-form" aria-label="Carregar 3D ou vídeo">
-      <h3>Carregar 3D ou vídeo</h3>
-      <EscolherObra X={X} valor={v.obraId} mudar={(x) => set("obraId", x)} />
-      <label>Nome<input type="text" value={v.titulo} onChange={(e) => set("titulo", e.target.value)} placeholder="Ex.: Render da sala" /></label>
-      <label>Tipo<select value={v.tipo} onChange={(e) => set("tipo", e.target.value)}><option value="render">Render (imagem)</option><option value="video">Vídeo</option><option value="360">360°</option></select></label>
-      <div className="est-bts">
-        <button type="button" className="btn" onClick={() => fr.current && fr.current.click()}>{fic ? "Ficheiro: " + fic.name.slice(0, 24) : "Escolher ficheiro"}</button>
-        <input ref={fr} type="file" accept="image/*,video/*" hidden onChange={(e) => setFic((e.target.files && e.target.files[0]) || null)} />
-      </div>
-      <label>Ou link (vídeo ou 360°)<input type="url" value={v.link} onChange={(e) => set("link", e.target.value)} placeholder="https://" /></label>
-      <div className="fx-quem">
-        <span className="muted">Quem pode ver</span>
-        <div className="fx-quem-q">
-          {QUEM_VE.map(([k, l, icone]) => {
-            const on = v.quemVe.includes(k);
-            return (
-              <button key={k} type="button" className={cx("sm-q", on && "on")} aria-pressed={on} onClick={() => set("quemVe", on ? v.quemVe.filter((x: string) => x !== k) : [...v.quemVe, k])}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icone }} /><span>{l}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="est-bts">
-        <button type="button" className="btn" onClick={fechar}>Cancelar</button>
-        <button type="button" className="btn primary" disabled={aGravar} onClick={gravar}>{aGravar ? "A carregar…" : "Carregar"}</button>
-      </div>
-    </section>
-  );
-}
-
-// ---------- IFC ----------
-// Guarda os modelos IFC e o link de partilha do BIMx. Abrir o IFC dentro da app (pisos, cortar, medir, camadas)
-// precisa de uma biblioteca de visualização 3D: fica para um passo à parte.
-export function Modelos() {
-  useLegacy();
-  const X = L();
-  const { f, ob } = useObras(X);
-  const [novo, setNovo] = useState(false);
-  const ed = ["arquiteto", "engenheiro", "admin"].includes(X.perfil);
-  const ms = X.list("modelos").filter((m: any) => !f || m.obraId === f).sort((a: any, b: any) => String(b.data || "").localeCompare(String(a.data || "")));
-  return (
-    <div className="wrap mv est">
-      <DesenhosAbas X={X} />
-      <div className="est-cab">
-        <span className="muted">{ob ? nomeCurtoObra(ob) : "Todas as obras"} · modelos IFC e BIMx</span>
-        {ed ? <button type="button" className="btn primary" onClick={() => setNovo(true)}>+ Modelo</button> : null}
-      </div>
-      {novo ? <NovoModelo X={X} obraId={f} fechar={() => setNovo(false)} /> : null}
-      <section className="card mv-card">
-        {ms.length ? ms.map((m: any) => (
-          <div key={m.id} className="est-item">
-            <div className="mv-linha">
-              <span className="mv-l1"><strong>{m.nome}</strong><span className="muted">{[m.especialidade, !f ? nomeCurtoObra(X.S.obras[m.obraId]) : "", m.data ? X.fdate(m.data) : "", m.autor].filter(Boolean).join(" · ")}</span></span>
-            </div>
-            <div className="est-bts">
-              {m.bimx ? <a className="btn sm primary" href={m.bimx} target="_blank" rel="noopener noreferrer">Abrir no BIMx</a> : null}
-              {m.anexo && m.anexo.id ? <button type="button" className="btn sm" onClick={() => X.openAnexo(m.anexo)}>Descarregar IFC</button> : null}
-            </div>
-          </div>
-        )) : <div className="muted">Ainda não há modelos{ob ? " nesta obra" : ""}.</div>}
-      </section>
-      <p className="muted fx-nota">O BIMx abre fora da app. Ver o modelo dentro da app (pisos, cortar, medir, camadas e «Onde está?») vem num passo seguinte.</p>
-    </div>
-  );
-}
-function NovoModelo({ X, obraId, fechar }: { X: any; obraId: string; fechar: () => void }) {
-  const [v, setV] = useState<any>({ obraId, nome: "", especialidade: X.perfil === "engenheiro" ? "Estabilidade" : "Arquitetura", bimx: "" });
-  const [fic, setFic] = useState<File | null>(null);
-  const [aGravar, setAGravar] = useState(false);
-  const fr = useRef<HTMLInputElement>(null);
-  const set = (k: string, x: string) => setV({ ...v, [k]: x });
-  const gravar = async () => {
-    if (!v.obraId) { X.toast("Escolha a obra."); return; }
-    if (!String(v.nome).trim()) { X.toast("Dê um nome ao modelo."); return; }
-    if (v.bimx && !/^https:\/\//i.test(v.bimx)) { X.toast("O link do BIMx tem de começar por https://"); return; }
-    setAGravar(true);
-    let anexo = null;
-    if (fic) { try { anexo = await X.storeFile(fic); } catch (e) { X.toast(X.anexoErr(e)); setAGravar(false); return; } }
-    const id = X.uid();
-    X.put("modelos", id, { ...v, id, nome: String(v.nome).trim(), anexo, data: X.today(), autor: nomeEu(X) });
-    X.render(); X.toast("Modelo guardado."); fechar();
-  };
-  return (
-    <section className="card est-form" aria-label="Novo modelo">
-      <h3>Novo modelo</h3>
-      <EscolherObra X={X} valor={v.obraId} mudar={(x) => set("obraId", x)} />
-      <label>Nome<input type="text" value={v.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex.: Modelo de arquitetura, rev. C" /></label>
-      <label>Especialidade<input type="text" value={v.especialidade} onChange={(e) => set("especialidade", e.target.value)} /></label>
-      <label>Link de partilha do BIMx<input type="url" value={v.bimx} onChange={(e) => set("bimx", e.target.value)} placeholder="https://" /></label>
-      <div className="est-bts">
-        <button type="button" className="btn" onClick={() => fr.current && fr.current.click()}>{fic ? "IFC: " + fic.name.slice(0, 24) : "Escolher o ficheiro IFC"}</button>
-        <input ref={fr} type="file" accept=".ifc,.ifczip" hidden onChange={(e) => setFic((e.target.files && e.target.files[0]) || null)} />
-      </div>
-      <div className="est-bts">
-        <button type="button" className="btn" onClick={fechar}>Cancelar</button>
-        <button type="button" className="btn primary" disabled={aGravar} onClick={gravar}>{aGravar ? "A guardar…" : "Guardar"}</button>
-      </div>
     </section>
   );
 }

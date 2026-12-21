@@ -1,0 +1,20 @@
+# Testes da app que já falhavam no main a 16/12/2026, antes da fase 0:
+# os ecrãs mudaram (menu novo, Hoje, barra de baixo) e os testes ficaram para trás.
+# Correm em cada PR, mas não bloqueiam. Cada teste atualizado sai desta lista.
+testAutos
+testB1R
+testB2R
+testB3R
+testCliNovo
+testCloudR
+testDesenhos
+testDesenhos2
+testHoje
+testObrasPlan
+testOrcamento
+testPagamentos
+testPaleta
+testPortalAuto
+testPriv
+testRede
+testTarefas

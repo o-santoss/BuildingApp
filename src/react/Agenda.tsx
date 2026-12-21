@@ -23,7 +23,7 @@ export function descarregarIcs(X: any, r: any) {
   const esc = (t: string) => String(t || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
   const quem = (r.participantes || []).map((p: any) => semEx(p.nome)).join(", ");
   const ics = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LPJ Construction Desk//PT", "CALSCALE:GREGORIAN",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Construction Desk//PT", "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT", "UID:" + r.id + "@lpj-construction-desk", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
     "DTSTART;TZID=Europe/Lisbon:" + dt(r.data, r.hora || "09:00"), "DTEND;TZID=Europe/Lisbon:" + dt(r.data, fim(r)),
     "SUMMARY:" + esc(semEx(r.titulo) + (ob ? " · " + semEx(ob.designacao || ob.codigo) : "")),

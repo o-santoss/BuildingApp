@@ -14,7 +14,7 @@ Este guia é para quem **não programa**. Não precisas de saber Git nem de escr
 
 - **Repositório**: a pasta online (no GitHub) onde está o código da app.
 - **main**: a versão oficial da app. Ninguém mexe nela diretamente.
-- **Ramo**: uma cópia de trabalho do main, só para a tua alteração. Assim ninguém estraga o trabalho dos outros.
+- **Ramo**: a tua cópia de trabalho do main. Cada pessoa tem um só ramo, que dura sempre: `beatriz/trabalho`, `luis/trabalho` e `afonso/trabalho`. Assim ninguém estraga o trabalho dos outros.
 - **PR (pull request)**: o pedido para juntar o teu ramo ao main. O Afonso vê, aprova e junta.
 
 ## Preparar (só uma vez)
@@ -31,13 +31,14 @@ Este guia é para quem **não programa**. Não precisas de saber Git nem de escr
    - ✅ "No ecrã das Obras, o botão 'Nova obra' devia ficar verde e por cima da lista."
    - ✅ "Na fatura em PDF, acrescenta o NIF do cliente por baixo do nome."
    - ❌ "Melhora a app." (demasiado vago)
-3. O Claude explica o que vai fazer, faz a alteração e no fim dá-te um **link para o PR**.
-4. Uma alteração = uma sessão. Para outra coisa diferente, começa outra sessão.
+3. O Claude põe o teu ramo em dia com o main, explica o que vai fazer, faz a alteração no teu ramo e no fim dá-te o **link para o PR**.
+4. Tens sempre **um só PR aberto**. Se já tiveres um à espera do Afonso, as alterações novas entram nesse mesmo PR. Quando o Afonso o juntar, o próximo pedido abre um PR novo.
+5. Uma alteração = uma sessão. Para outra coisa diferente, começa outra sessão (o ramo continua a ser o mesmo).
 
 ## Ver a alteração antes de entrar na app oficial
 
 1. Abre o link do PR.
-2. Passado 1 ou 2 minutos aparece um comentário do **Cloudflare Pages** com um link de pré-visualização ("Branch Preview URL"). Clica.
+2. Passado 1 ou 2 minutos aparece um comentário do **Cloudflare** com o link de pré-visualização do teu ramo. Esse link é sempre o mesmo: podes guardá-lo nos favoritos.
 3. Acrescenta `?demo` ao fim do endereço para ver a app com dados de exemplo. Exemplo: `https://...pages.dev/?demo`
 4. Se não estiver como querias, volta à **mesma sessão** do Claude e diz o que falta. O link de pré-visualização atualiza sozinho.
 
@@ -46,7 +47,7 @@ A pré-visualização **não** mexe nos dados reais da empresa. Podes experiment
 ## Depois
 
 - O Afonso revê o PR. Se pedir alguma mudança, aparece no PR: copia o comentário para a sessão do Claude e ele trata.
-- Quando o Afonso aprova e junta, a alteração vai para a app oficial em poucos minutos.
+- Quando o Afonso aprova e junta, a alteração vai para a app oficial em poucos minutos. O teu ramo não se apaga: continuas a trabalhar nele.
 
 ## Regras de ouro
 

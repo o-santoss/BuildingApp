@@ -1,5 +1,5 @@
-const {chromium}=require('playwright');const fs=require('fs');const T='/home/claude/lpj-cd-cloud/test/';
-(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let fails=0;const errs=[];
+const {chromium}=require('playwright');const fs=require('fs');const T='supabase/testes/';
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1366,height:900}});const mock=fs.readFileSync(T+'mock-supabase.js','utf8');
  await ctx.route('**/supabase.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:mock}));
@@ -8,10 +8,10 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('lpjcdb-reset','2026-12-11-zero');localStorage.setItem('lpjcdb-tutorial',JSON.stringify({v:2,st:'feito',i:26,max:26,f:{},obra:'',m:3}));localStorage.setItem('lpjcdb-rgpd','1')}}catch(e){}});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
  const U='http://localhost:8768/index.html';
- const criar=async(em)=>{await p.goto(U);await W(900);await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e',em);await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(1000)};
- const sair=async()=>{await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));d.session=null;localStorage.setItem('mockdb',JSON.stringify(d));localStorage.removeItem('lpjcd-empresa')});await p.goto(U+'#');await W(300)};
+ const criar=async(em)=>{await p.goto(U+'?entrar');await W(900);await p.click('[data-act="loginTab"][data-t="criar"]');await W();await p.fill('#lg-e',em);await p.fill('#lg-p','segredo123');await p.click('#lgf button[type=submit]');await W(1000)};
+ const sair=async()=>{await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));d.session=null;localStorage.setItem('mockdb',JSON.stringify(d));localStorage.removeItem('lpjcd-empresa')});await p.goto(U+'?entrar');await W(300)};
  // 1. a construtora cria a empresa, a obra e convida
- await criar('rui@construtora.pt');await p.fill('#lg-empId','Construtora Rui');await p.fill('#lg-nome','Rui');await p.click('#lgf button[type=submit]');await W(900);
+ await criar('rui@construtora.pt');await p.click('[data-act="ctSubs"]');await W();await p.fill('#lg-empId','Construtora Rui');await p.fill('#lg-nome','Rui');await p.click('#lgf button[type=submit]');await W(900);
  await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('mockdb'));const e=d.empresas[0].id;const R=(c,o,ob)=>d.registos.push({empresa_id:e,colecao:c,id:o.id,obra_id:ob,dados:o});
    R('clientes',{id:'c1',nome:'Mary Smith',ativo:true},null);
    R('obras',{id:'ob1',codigo:'O-01',designacao:'Moradia em Loulé',estado:'em-curso',clienteId:'c1'},'ob1');
@@ -27,8 +27,14 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  ok(await card.locator('tr[data-email]').count()===2,'a construtora convidou a arquiteta e a dona de obra');
  // 2. a arquiteta entra sem ter empresa
  await sair();await criar('ana@atelie.pt');
- ok(!/ainda não tem acesso a nenhuma empresa/.test(await p.locator('#view').textContent()),'a arquiteta convidada entra sem ter empresa');
+ // convites com aceitação (17/12/2026): antes de aceitar, só vê o convite; depois entra no projeto
+ ok(await p.evaluate(()=>!LPJ.membro)&&/Moradia em Loulé/.test(await p.locator('#view').textContent()),'antes de aceitar só vê o convite, com o nome da obra');
+ await p.click('[data-act="convResp"][data-v="1"]');await W(2000);
+ ok(!/Ainda não foi convidado/.test(await p.locator('#view').textContent()),'a arquiteta convidada entra sem ter empresa');
  ok(await p.evaluate(()=>LPJ.mode==='cloud'&&LPJ.membro.convidado&&LPJ.perfil==='arquiteto'),'entra como convidada, com o ecrã de arquiteto');
+ // conta grátis (17/12/2026): o convidado também tem «O meu perfil» e «Sair da conta»
+ await p.click('.ti.ini');await W(300);ok(await p.locator('.conta-menu [data-act="sair"]').count()===1&&await p.locator('.conta-menu a[href="#perfil"]').count()===1,'o convidado tem o menu da conta, com o perfil e sair');
+ await p.click('.conta-menu a[href="#perfil"]');await W(800);ok(/O meu perfil/.test(await p.locator('#view').textContent()),'o convidado abre «O meu perfil»');
  const nav=await p.locator('#nav').textContent();
  ok(!/Painel|Definições|Resultados|Faturas|Clientes|Presenças/.test(nav),'menu sem painel, contas, cadastro nem presenças ('+nav.replace(/\s+/g,' ').trim()+')');
  await p.goto(U+'#painel');await W(700);ok(!/#painel$/.test(p.url()),'o painel da empresa não abre (vai para '+p.url().split('#')[1]+')');
@@ -43,7 +49,13 @@ const {chromium}=require('playwright');const fs=require('fs');const T='/home/cla
  ok(await p.locator('#t-gas').count()===0&&await p.locator('#tform').count()===1,'o formulário da tarefa não tem o campo das horas gastas');
  // 3. a dona de obra entra e aprova o auto
  await sair();await criar('mary@mail.pt');
+ await p.click('[data-act="convResp"][data-v="1"]');await W(2000);
  ok(await p.evaluate(()=>LPJ.role==='dono'&&LPJ.membro.convidado),'a dona de obra convidada entra na área do cliente');
+ // a janela «A sua conta» saiu (17/12/2026): o botão do nome abre «O meu perfil», com os dados e sair
+ await p.click('#perfbtn');await W(800);const pf=await p.locator('#view').textContent();
+ ok(/O meu perfil/.test(pf)&&/Os seus dados/.test(pf)&&await p.locator('#view [data-act="sair"]').count()===1&&await p.locator('#modal-root .modal, #modal-root .mh').count()===0,'a dona de obra abre o perfil, com os seus dados e sair, sem janela');
+ ok(await p.locator('[data-act="verComo"]').count()===0,'sem «Pré-visualizar como»');
+ await p.click('#view a[href="#"]');await W(800);
  await p.click('.pside [data-s="aprov"]');await W(600);
  const ac=p.locator('.card[data-item="auto"]').first();ok(await ac.count()===1,'vê o auto à espera de aprovação');
  await ac.locator('[data-k="aprovar"]').click();await W(400);await p.click('#mform button[type=submit]');await W(900);

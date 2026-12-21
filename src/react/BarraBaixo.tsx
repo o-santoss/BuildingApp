@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { L, useLegacy, cx } from "./bridge";
-import { menuDe, iconDe, Ligacao } from "./NavMenu";
+import { menuDe, iconDe, Ligacao, rotuloGrupo, rotuloCurto, dicaBadge } from "./NavMenu";
+import { useEmpresa } from "./Admin";
+import { todosOsAvisos } from "./CentralAvisos";
 import { ModoNoturno } from "./Tema";
 import { novoMenu, secaoDe, entradaSecao, quadrosDe, MaisColuna, ICONES, barraSec } from "./Construtor";
-import { avisosHoje } from "./hoje";
 
 // Telemóvel: barra fixa em baixo com 5 botões, diferente por perfil. O resto (orçamento, autos, faturas,
 // tesouraria, definições…) fica em "Mais", porque se usa sobretudo no computador.
@@ -42,7 +43,7 @@ export default function BarraBaixo() {
         <div className="pmais" role="dialog" aria-label="Mais opções">
           {resto.map(([g, hs]) => (
             <div key={g}>
-              <div className="ng">{g}</div>
+              <div className="ng">{rotuloGrupo(g)}</div>
               {hs.map((h) => <Ligacao key={h} X={X} h={h} nome={itens[h][0]} bd={bd[h]} on={cur === h} className="pnav" />)}
             </div>
           ))}
@@ -75,7 +76,8 @@ export default function BarraBaixo() {
 function BarraNova({ X, mais, setMais }: { X: any; mais: boolean; setMais: (v: boolean) => void }) {
   const { cur } = menuDe(X);
   const sec = secaoDe(X);
-  const nHoje = avisosHoje(X).length;
+  const emp = useEmpresa(X.perfil === "admin" ? X : null);
+  const nHoje = todosOsAvisos(X, X.perfil === "admin" ? emp : null).length;
   const BS = barraSec(X);
   const emMais = !!sec && !BS.includes(sec.g);
   return (
@@ -85,7 +87,7 @@ function BarraNova({ X, mais, setMais }: { X: any; mais: boolean; setMais: (v: b
         <a href="#resumo" className={cx("pnav", cur === "resumo" && !mais && "on")} aria-current={cur === "resumo" ? "page" : undefined}>
           <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES.resumo }} />
           <span>Hoje</span>
-          {nHoje ? <b className="badge laranja" aria-label={nHoje + " avisos"}>{nHoje}</b> : null}
+          {nHoje ? <b className="badge laranja" title={dicaBadge("hoje", nHoje)} aria-label={dicaBadge("hoje", nHoje)}>{nHoje}</b> : null}
         </a>
         {BS.map((g) => {
           const q = quadrosDe(X, g);
@@ -94,7 +96,7 @@ function BarraNova({ X, mais, setMais }: { X: any; mais: boolean; setMais: (v: b
           return (
             <a key={g} href={"#" + entradaSecao(g, q)} className={cx("pnav", on && "on")} aria-current={on ? "page" : undefined}>
               <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES[g] }} />
-              <span>{g}</span>
+              <span>{rotuloCurto(g)}</span>
             </a>
           );
         })}
