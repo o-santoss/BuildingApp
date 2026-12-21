@@ -224,7 +224,7 @@ export function Perguntas() {
   const lista = ver === "minhas" ? ps.filter(({ p }) => paraMim(X, p) || p.quem === meuId(X)) : ps;
   return (
     <div className="wrap mv est">
-      {secaoDe(X) && (secaoDe(X) as any).q.includes("perguntas") ? null : <h1 className="sm-tit">Perguntas</h1>}
+      {secaoDe(X) && (secaoDe(X) as any).q.includes("perguntas") ? null : <h1 className="sm-tit">Perguntas{f && X.S.obras[f] ? " · " + nomeCurtoObra(X.S.obras[f]) : ""}</h1>}
       <div className="est-cab">
         <div className="seg" role="tablist" aria-label="Que perguntas">
           <button type="button" role="tab" aria-selected={ver === "minhas"} className={cx(ver === "minhas" && "on")} onClick={() => setVer("minhas")}>As minhas</button>
@@ -236,7 +236,7 @@ export function Perguntas() {
       <section className="card mv-card">
         {lista.length ? lista.map(({ p, r }) => <CartaoPergunta key={p.id} X={X} p={p} r={r} />) : <div className="muted">Sem perguntas{ver === "minhas" ? " para si nem feitas por si" : ""}.</div>}
       </section>
-      <p className="muted fx-nota">As perguntas e as respostas ficam no livro de obra, com nome e hora, e não se alteram.</p>
+      <p className="muted fx-nota">As perguntas e as respostas ficam no registo desta obra, com nome e hora, e não se alteram. Este registo não substitui o livro de obra que a lei exige.</p>
     </div>
   );
 }
@@ -284,6 +284,21 @@ function NovaPergunta({ X, obraId, fechar }: { X: any; obraId: string; fechar: (
   const [aGravar, setAGravar] = useState(false);
   const desenhos = X.list("desenhos").filter((d: any) => d.obraId === ob && (d.estado || "aprovado") === "aprovado");
   const eu = meuPapel(X);
+  // funções com alguém ativo nesta obra (auditoria de 19/12/2026): não se pergunta a uma função sem ninguém
+  const [ativos, setAtivos] = useState<string[] | null>(null);
+  const [pend, setPend] = useState<string[]>([]);
+  useEffect(() => {
+    setAtivos(null);
+    if (!ob || X.mode !== "cloud" || !X.sb) return;
+    let vivo = true;
+    X.sb.from("projeto_membros").select("user_id,papel").eq("empresa_id", X.empId).eq("ref", ob).then((r: any) => {
+      const ms = (r && r.data) || [];
+      const pp = (m: any) => (m.papel === "responsavel" ? "construtor" : m.papel);
+      if (vivo && ms.length > 1) { setAtivos(ms.filter((m: any) => m.user_id).map(pp)); setPend(ms.filter((m: any) => !m.user_id).map(pp)); }
+    }, () => { /* sem lista: não se desativa nada */ });
+    return () => { vivo = false; };
+  }, [ob]); // eslint-disable-line react-hooks/exhaustive-deps
+  const semNinguem = (k: string) => !!ativos && !ativos.includes(k);
   const gravar = async () => {
     if (!ob) { X.toast("Escolha a obra."); return; }
     if (!para.length) { X.toast("Escolha a quem pergunta."); return; }
@@ -311,9 +326,10 @@ function NovaPergunta({ X, obraId, fechar }: { X: any; obraId: string; fechar: (
         <div className="fx-quem-q">
           {PAPEIS.filter(([k]) => k !== eu).map(([k, l]) => {
             const on = para.includes(k);
-            return <button key={k} type="button" className={cx("sm-q", on && "on")} aria-pressed={on} onClick={() => setPara(on ? para.filter((x) => x !== k) : [...para, k])}><span>{l.replace("Engenheiro", "Engen\u00ADheiro").replace("Encarregado", "Encarre\u00ADgado").replace("Construtor", "Constru\u00ADtor")}</span></button>;
+            return <button key={k} type="button" className={cx("sm-q", on && "on")} aria-pressed={on} disabled={semNinguem(k)} title={semNinguem(k) ? "Ainda não há ninguém com esta função nesta obra" : undefined} onClick={() => setPara(on ? para.filter((x) => x !== k) : [...para, k])}><span>{l.replace("Engenheiro", "Engen\u00ADheiro").replace("Encarregado", "Encarre\u00ADgado").replace("Construtor", "Constru\u00ADtor")}</span>{semNinguem(k) ? <small className="sm-q-nota">{pend.includes(k) ? "Convite pendente" : "Sem ninguém"}</small> : null}</button>;
           })}
         </div>
+        {ativos && PAPEIS.some(([k]) => k !== eu && semNinguem(k)) ? <span className="muted" style={{ fontSize: 12 }}>As funções marcadas «Sem ninguém» ou «Convite pendente» ainda não podem receber perguntas nesta obra.</span> : null}
       </div>
       <label>Pergunta<textarea rows={3} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Ex.: A soleira fica à cota +0,15 ou +0,20?" /></label>
       {desenhos.length ? <label>Sobre o desenho (opcional)<select value={des} onChange={(e) => setDes(e.target.value)}><option value="">Nenhum</option>{desenhos.map((d: any) => <option key={d.id} value={d.numero}>{d.numero} · {d.titulo}</option>)}</select></label> : null}

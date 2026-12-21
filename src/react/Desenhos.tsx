@@ -1,4 +1,5 @@
 import { DesenhosAbas } from "./DesenhosObra";
+import { podeDecidir } from "./Pessoas";
 import { useSeguirFiltro } from "./filtro";
 import { useEffect, useMemo, useState } from "react";
 import { L, useLegacy, cx } from "./bridge";
@@ -152,7 +153,9 @@ export default function Desenhos() {
     });
   }, [todos]);
   if (!(X.can("obras") || X.can("proj"))) return <NoAccess X={X} />;
-  const ed = X.can("obras", 2) || X.can("proj", 2);
+  // quem tem um papel nesta obra edita os desenhos se a sua ficha de acesso o deixar (auditoria de 19/12/2026)
+  const pfDes = X.podeCol ? X.podeCol("desenhos", true) : null;
+  const ed = pfDes === null ? X.can("obras", 2) || X.can("proj", 2) : !!pfDes;
   const q = vista.q.trim().toLowerCase();
   const vis = grupos
     .filter((g) => !vista.obra || g.ultima.obraId === vista.obra)
@@ -164,7 +167,7 @@ export default function Desenhos() {
       const oa = (X.S.obras[a.ultima.obraId] || {}).codigo || "", ob = (X.S.obras[b.ultima.obraId] || {}).codigo || "";
       return String(oa).localeCompare(String(ob)) || String(a.ultima.numero).localeCompare(String(b.ultima.numero), "pt", { numeric: true });
     });
-  const obrasCom = X.list("obras").filter((o: any) => grupos.some((g) => g.ultima.obraId === o.id) || (!o.arquivada && X.ATIVAS.includes(o.estado)))
+  const obrasCom = X.list("obras").filter((o: any) => grupos.some((g) => g.ultima.obraId === o.id) || o.id === vista.obra || (!o.arquivada && X.ATIVAS.includes(o.estado)))
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const emEstudo = grupos.filter((g) => g.ultima.estado === "estudo").length;
   const hoje = X.today(), h30 = X.addDays(hoje, -30);
@@ -199,8 +202,8 @@ export default function Desenhos() {
 
   return (
     <div className="wrap desenhos">
-      <DesenhosAbas X={X} />
       <Head eyebrow="Projeto" title="Desenhos">{ed ? <button type="button" className="btn primary" onClick={novo}>+ Novo desenho</button> : null}</Head>
+      <DesenhosAbas X={X} />
       <div className="kpis">
         <Kpi l="Desenhos" v={String(grupos.length)} s={todos.length + " revisões no total"} cls="hl" />
         <Kpi l="Em estudo" v={String(emEstudo)} s="última revisão ainda não aprovada" cls={emEstudo ? "warn" : ""} />
@@ -228,7 +231,7 @@ export default function Desenhos() {
       </div>
       {!vis.length ? (
         <div className="card">
-          <Empty t={todos.length ? "Nenhum desenho com estes filtros" : "Ainda não há desenhos"} p={todos.length ? "Mude os filtros." : "Carregue o primeiro desenho de uma obra. Cada nova revisão fica guardada com o que mudou, e só a aprovada vai para obra e para o cliente."}>
+          <Empty t={todos.length ? "Nenhum desenho com estes filtros" : "Ainda não há desenhos"} p={todos.length ? "Mude os filtros." : (ed ? "Carregue o primeiro desenho de uma obra, no botão «+ Novo desenho». Cada nova revisão fica guardada com o que mudou, e só a aprovada vai para obra e para o cliente." : "Quando a equipa de projeto carregar desenhos, aparecem aqui. Só quem tem edição nesta parte os pode carregar.")}>
             {ed && !todos.length ? <button type="button" className="btn primary" onClick={novo}>Novo desenho</button> : null}
           </Empty>
         </div>
@@ -250,7 +253,7 @@ export default function Desenhos() {
                     <td>{g.aprovada ? <span>Rev. {g.aprovada.revisao || "0"}</span> : <span className="muted">nenhuma aprovada</span>}</td>
                     <td className="r ds-acoes">
                       {u.anexo && u.anexo.id ? <button type="button" className="btn sm" onClick={() => abrir(u)}>Abrir</button> : null}
-                      {ed && u.estado === "estudo" ? <button type="button" className="btn sm primary" onClick={() => aprovar(u)}>Aprovar</button> : null}
+                      {ed && u.estado === "estudo" && podeDecidir(X, X.S.obras[u.obraId], "desenhos") ? <button type="button" className="btn sm primary" onClick={() => aprovar(u)}>Aprovar</button> : null}
                       {ed ? <button type="button" className="btn sm" onClick={() => novaRev(g)}>Nova revisão</button> : null}
                       <button type="button" className="btn sm" aria-expanded={exp} aria-label={`Histórico de ${u.numero}`} onClick={() => setAberto({ ...aberto, [g.k]: !exp })}>
                         {exp ? "Fechar" : `Histórico (${g.revs.length})`}
@@ -288,7 +291,7 @@ export default function Desenhos() {
                               })() : null}
                               <div className="ds-rev-acoes">
                                 {r.anexo && r.anexo.id ? <button type="button" className="btn sm" onClick={() => abrir(r)}>{r.estado === "substituido" ? "Descarregar (marcado como substituído)" : "Abrir ficheiro"}</button> : <span className="muted">sem ficheiro</span>}
-                                {ed && r.estado !== "aprovado" ? <button type="button" className="btn sm" onClick={() => aprovar(r)}>Aprovar esta revisão</button> : null}
+                                {ed && r.estado !== "aprovado" && podeDecidir(X, X.S.obras[r.obraId], "desenhos") ? <button type="button" className="btn sm" onClick={() => aprovar(r)}>Aprovar esta revisão</button> : null}
                                 {ed ? <button type="button" className="btn sm" onClick={() => setForm({ novo: false, d: r })}>Editar</button> : null}
                               </div>
                             </li>

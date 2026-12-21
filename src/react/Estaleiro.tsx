@@ -1,11 +1,13 @@
 import { carregarLivro, livroAgora, porResponder } from "./livro";
 import { useRef, useState } from "react";
 import { cx } from "./bridge";
-import { setFiltroObra, useFiltroObra, usoObras } from "./filtro";
+import { filtroObra, projetoAberto, setFiltroObra, useFiltroObra, usoObras } from "./filtro";
 import { dataCurta, nomeCurtoObra, nomePessoa, saudacao } from "./Construtor";
 import { EquipHoje } from "./Equipamentos";
 import { ProximasReunioes } from "./Agenda";
 import { ProgObra } from "./Resumo";
+import Conversa from "./Conversa";
+import { T as TC } from "./AreaCliente";
 
 // Ecrãs do encarregado (PDF de 15/12/2026): Hoje, Ocorrências, Materiais, Máquinas e Contactos.
 // Nada aqui mostra dinheiro: os materiais guardam quantidades e entregas, nunca preços
@@ -23,7 +25,7 @@ export function obrasEnc(X: any) {
   const planos = X.planosDia(hj);
   const uso = usoObras();
   return X.list("obras")
-    .filter((o: any) => !o.arquivada && X.ATIVAS.includes(o.estado))
+    .filter((o: any) => (!o.arquivada && X.ATIVAS.includes(o.estado)) || (X.perfil !== "encarregado" && o.id === filtroObra()))
     .sort((a: any, b: any) => {
       const pa = planos.some((p: any) => p.obraId === a.id) ? 0 : 1, pb = planos.some((p: any) => p.obraId === b.id) ? 0 : 1;
       const ea = a.estado === "em-curso" ? 0 : 1, eb = b.estado === "em-curso" ? 0 : 1;
@@ -36,7 +38,10 @@ function useObraAtual(X: any) {
   const obras = obrasEnc(X);
   return obras.find((o: any) => o.id === f) || obras[0] || null;
 }
+const TIT_EST: Record<string, string> = { ocorrencias: "Ocorrências", materiais: "Materiais", contactos: "Contactos", maquinas: "Máquinas" };
 function EscolhaObra({ X, ob }: { X: any; ob: any }) {
+  // dentro de uma obra já se sabe qual é: em vez do seletor, o nome do ecrã
+  if (X.perfil !== "encarregado" && projetoAberto(String(X.route || ""))) return <h1 className="sm-tit est-tit">{TIT_EST[String(X.route || "")] || ""}</h1>;
   const obras = obrasEnc(X);
   if (obras.length < 2) return <div className="est-obra"><span className="dot" style={{ background: ob.cor || X.CORES[0] }} />{nomeCurtoObra(ob)}</div>;
   return (
@@ -91,8 +96,8 @@ export function HojeEncarregado({ X }: { X: any }) {
   return (
     <div className="wrap resumo hoje-c">
       <h1>{saudacao(X)}</h1>
-      <h2 className="mv-h2">As tuas obras</h2>
-      <div className="hc-obras" aria-label="As tuas obras">
+      <h2 className="mv-h2">As suas obras</h2>
+      <div className="hc-obras" aria-label="As suas obras">
         {obras.slice(0, 3).map((o: any) => (
           <a key={o.id} className="hc-ob" href={"#obra-" + o.id} onClick={() => setFiltroObra(o.id, false)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10" /><path d="M10 20v-5h4v5" /></svg>
@@ -197,7 +202,7 @@ export function Ocorrencias({ X }: { X: any }) {
   const ob = useObraAtual(X);
   const [nova, setNova] = useState(false);
   const [aberta, setAberta] = useState("");
-  if (!ob) return <div className="wrap"><div className="empty"><h3>Sem obras em curso</h3></div></div>;
+  if (!ob) return <div className="wrap"><div className="card"><div className="cb muted">Não há obras em curso.</div></div></div>;
   const ocs = X.list("ocorrencias").filter((o: any) => o.obraId === ob.id).sort((a: any, b: any) => String(b.em || b.data).localeCompare(String(a.em || a.data)));
   const ultima = ocs.find((o: any) => o.estado === "aberta" && String(o.em || o.data).slice(0, 10) === X.today());
   const ed = X.can("pres", 2) || X.can("obras", 2);
@@ -298,7 +303,7 @@ export function Materiais({ X }: { X: any }) {
   const [novo, setNovo] = useState(false);
   const [falta, setFalta] = useState("");
   const [nota, setNota] = useState("");
-  if (!ob) return <div className="wrap"><div className="empty"><h3>Sem obras em curso</h3></div></div>;
+  if (!ob) return <div className="wrap"><div className="card"><div className="cb muted">Não há obras em curso.</div></div></div>;
   const ms = X.list("materiais").filter((m: any) => m.obraId === ob.id);
   const ed = X.can("pres", 2) || X.can("obras", 2);
   const encomenda = X.can("custos", 2);
@@ -384,7 +389,7 @@ function NovoMaterial({ X, ob, fechar }: { X: any; ob: any; fechar: () => void }
 // ---------- Máquinas (horas de hoje, sem valores) ----------
 export function Maquinas({ X }: { X: any }) {
   const ob = useObraAtual(X);
-  if (!ob) return <div className="wrap"><div className="empty"><h3>Sem obras em curso</h3></div></div>;
+  if (!ob) return <div className="wrap"><div className="card"><div className="cb muted">Não há obras em curso.</div></div></div>;
   const tem = X.list("equipamentos").some((e: any) => e.obraId === ob.id && e.ativo !== false && (e.tipo || "maquina") === "maquina");
   return (
     <div className="wrap mv est">
@@ -397,12 +402,12 @@ export function Maquinas({ X }: { X: any }) {
 // ---------- Contactos da obra ----------
 export function Contactos({ X }: { X: any }) {
   const ob = useObraAtual(X);
-  if (!ob) return <div className="wrap"><div className="empty"><h3>Sem obras em curso</h3></div></div>;
+  if (!ob) return <div className="wrap"><div className="card"><div className="cb muted">Não há obras em curso.</div></div></div>;
   const pessoas: [string, string, string][] = [];
   if (ob.diretor) pessoas.push([semEx(ob.diretor), "Diretor de obra", ""]);
   let cli = "";
   try { cli = X.cliNome(ob) || ""; } catch (e) { cli = ""; }
-  if (cli) pessoas.push([semEx(cli), "Dono de obra", ""]);
+  if (cli) pessoas.push([/^dono de obra$/i.test(semEx(cli)) ? "Nome não disponível para este perfil" : semEx(cli), "Dono de obra", ""]);
   const ids = new Set<string>();
   X.planosDia(X.today()).filter((p: any) => p.obraId === ob.id).forEach((p: any) => (p.trabalhadores || []).forEach((t: string) => ids.add(t)));
   const equipa = Array.from(ids).map((t) => X.S.trabalhadores[t]).filter(Boolean);
@@ -419,7 +424,15 @@ export function Contactos({ X }: { X: any }) {
       <section className="card mv-card"><h3>Obra</h3>{pessoas.length ? pessoas.map(([n, p]) => <Linha key={p + n} n={n} papel={p} />) : <div className="muted">Sem contactos.</div>}</section>
       <section className="card mv-card"><h3>Equipa de hoje</h3>{equipa.length ? equipa.map((t: any) => <Linha key={t.id} n={semEx(t.nome)} papel={semEx(t.categoria || "")} tel={t.telefone || t.tel} />) : <div className="muted">Ninguém planeado para hoje.</div>}</section>
       {forn.length ? <section className="card mv-card"><h3>Fornecedores</h3>{forn.map((f) => <Linha key={f} n={f} papel="Materiais desta obra" />)}</section> : null}
-      <a className="mv-link" href="#mensagens">Escrever à equipa da obra ›</a>
+      {X.perfil === "encarregado" ? (
+        <section className="card mv-card est-conversa"><h3>Conversa da equipa</h3><Conversa X={X} ob={ob} lado="equipa" canal="interno" T={TC} ed={true} /></section>
+      ) : null}
+      {X.can("obras") && X.perfil !== "encarregado" ? (
+        <button type="button" className="mv-link mv-ligacao" onClick={() => {
+          X.ui.mCanal = "interno"; X.ui.tab[ob.id] = "mensagens"; location.hash = "#obra-" + ob.id + "/mensagens";
+          setTimeout(() => { const t = document.querySelector(".of-msgs textarea") as HTMLTextAreaElement | null; if (t) t.focus(); }, 500);
+        }}>Escrever à equipa da obra ›</button>
+      ) : null}
     </div>
   );
 }

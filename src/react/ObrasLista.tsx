@@ -13,7 +13,8 @@ export default function ObrasLista() {
     .filter((o: any) => (f === "arquivadas" ? o.arquivada : !o.arquivada && (f === "todas" || o.estado === f)))
     .sort((a: any, b: any) => String(b.codigo).localeCompare(String(a.codigo)));
   const chips: [string, string][] = [["todas", "Todas"], ...(Object.entries(X.ESTADOS) as [string, string][]), ["arquivadas", "Arquivadas"]];
-  const podeCriar = X.can("obras", 2);
+  // só o administrador cria obras (decisão de 19/12/2026)
+  const podeCriar = X.can("obras", 2) && !X.participante;
   const verValor = X.can("custos") || X.can("orc");
   const nova = podeCriar ? <button type="button" className="btn primary" data-act="newObra">+ Nova obra</button> : null;
   return (

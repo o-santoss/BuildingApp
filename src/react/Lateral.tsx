@@ -5,7 +5,7 @@ import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
 import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
-import { barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, botoesObra, useMovel } from "./Construtor";
+import { abrirGrupoObra, abrirItemObra, grupoDoItem, grupoObraAberto, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
 
@@ -32,7 +32,7 @@ export function obrasRail(X: any) {
   if (X.perfil === "encarregado") return obrasEnc(X);
   if (!X.can("obras") && !X.can("pres")) return [];
   const uso = usoObras();
-  return X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida"].includes(o.estado) && o.estado !== "proposta")
+  return X.list("obras").filter((o: any) => !o.arquivada && !["cancelada", "concluida", "contacto"].includes(o.estado) && o.estado !== "proposta")
     .sort((a: any, b: any) => (uso[b.id] || 0) - (uso[a.id] || 0) || String(a.codigo).localeCompare(String(b.codigo)));
 }
 
@@ -55,7 +55,7 @@ function itens(X: any): Item[] {
     grupos.filter(([g]) => !["Conta", "Cadastro"].includes(g)).forEach(([g, hs]) => {
       const l = hs.filter((h) => !["resumo", "agenda", "hoje"].includes(h) || (h === "hoje" && home !== "hoje"));
       if (!l.length) return;
-      out.push({ k: g, nome: rotuloCurto(g).replace("Os meus projetos", "Projetos"), href: "#" + l[0], icone: ICONES[g] || iconDe(X, l[0]), on: l.includes(cur) && !r.startsWith("obra-") });
+      out.push({ k: g, nome: rotuloCurto(g).replace("As minhas obras", "Obras"), href: "#" + l[0], icone: ICONES[g] || iconDe(X, l[0]), on: l.includes(cur) && !r.startsWith("obra-") });
     });
   }
   return out.map((i) => ({ ...i, nome: it[i.k] && i.k !== "hoje" ? it[i.k][0] : i.nome }));
@@ -197,17 +197,29 @@ function colunaDe(X: any) {
     if (!ob) return null;
     let pct = 0;
     try { pct = Math.max(0, Math.min(100, Math.round(X.obraCalc(ob).avanco || 0))); } catch (e) { pct = 0; }
-    const ir = (href: string) => () => { setFiltroObra(ob.id, false); location.hash = href; };
+    const naFicha = r.startsWith("obra-");
+    const tab = tabObra(X, ob);
+    const rr = r === "fichas" ? "desenhos" : r;
+    const atualG = grupoDoItem(X, ob, naFicha ? tab : rr);
     return (
-      <div className="col2-in">
-        <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao).slice(0, 5) : ""}</span></div>
-        <a className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] !== "pessoas" && "on")} href={"#obra-" + ob.id} aria-current={r.startsWith("obra-") ? "page" : undefined}
-          onClick={() => { if (X.ui.tab[ob.id] === "pessoas") X.ui.tab[ob.id] = ""; }}>Resumo</a>
-        {botoesObra(X).map(([k, nome, href]) => <button key={k} type="button" className={cx("col2-i", r === k && "on")} aria-current={r === k ? "page" : undefined} onClick={ir(href)}>{nome}</button>)}
-        {X.can("obras") ? (
-          <button type="button" className={cx("col2-i", r.startsWith("obra-") && X.ui.tab[ob.id] === "pessoas" && "on")} onClick={() => { X.ui.tab[ob.id] = "pessoas"; if (r === "obra-" + ob.id) X.render(); else location.hash = "#obra-" + ob.id; }}>Pessoas e convites</button>
-        ) : null}
-        <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Todos os projetos</a>
+      <div className="col2-in col2-obra">
+        <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao) : ""}</span></div>
+        {X.can("obras") ? <button type="button" data-t="dados" className={cx("col2-i", naFicha && tab === "dados" && "on")} aria-current={naFicha && tab === "dados" ? "page" : undefined} onClick={() => abrirItemObra(X, ob, { k: "dados", tipo: "tab" })}>Resumo</button> : null}
+        {menuObra(X, ob).map(([g, its]) => {
+          const aberto = (grupoObraAberto(ob) || atualG) === g;
+          return (
+            <div key={g} className="col2-g">
+              <button type="button" data-g={g} className={cx("col2-i col2-gt", aberto && "ab", atualG === g && "tem")} aria-expanded={aberto} onClick={() => { abrirGrupoObra(ob, g); X.render(); }}>
+                <span>{g}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              </button>
+              {aberto ? its.map((i) => {
+                const on = i.tipo === "tab" ? naFicha && tab === i.k : rr === i.k;
+                return <button key={i.k} type="button" data-t={i.k} className={cx("col2-i col2-sub", on && "on")} aria-current={on ? "page" : undefined} onClick={() => abrirItemObra(X, ob, i)}>{i.nome}</button>;
+              }) : null}
+            </div>
+          );
+        })}
+        <a className="col2-fim" href={X.can("obras") ? "#obras" : "#resumo"}>Todas as obras</a>
       </div>
     );
   }
@@ -238,7 +250,7 @@ function colunaDe(X: any) {
   if (hs.length < 2) return null;
   return (
     <div className="col2-in">
-      <div className="col2-cab"><strong>{g[0].replace("Os meus projetos", "Projetos")}</strong></div>
+      <div className="col2-cab"><strong>{g[0].replace("As minhas obras", "Obras")}</strong></div>
       {hs.map((h) => (
         <a key={h} href={"#" + h} className={cx("col2-i", cur === h && "on")} aria-current={cur === h ? "page" : undefined}>
           <span>{it[h][0]}</span>{bd[h] ? <b className="badge">{bd[h]}</b> : null}

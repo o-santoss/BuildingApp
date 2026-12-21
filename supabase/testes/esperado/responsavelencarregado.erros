@@ -1,0 +1,4 @@
+30: ERROR:  new row violates row-level security policy for table "registos"
+32: ERROR:  Só o administrador da empresa muda o que o responsável da obra vê.
+55: ERROR:  new row violates row-level security policy for table "registos"
+62: ERROR:  new row violates row-level security policy for table "registos"

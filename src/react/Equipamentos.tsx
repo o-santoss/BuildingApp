@@ -176,7 +176,7 @@ export default function Equipamentos() {
   return (
     <div className="wrap equip">
       <div className="phead">
-        <div><div className="eyebrow">Equipas</div><h1>Equipamentos</h1></div>
+        <div><div className="eyebrow">Pessoas</div><h1>Equipamentos</h1></div>
         {podeEditar(X) ? <div className="actions"><button type="button" className="btn primary" onClick={novo}>Novo equipamento</button></div> : null}
       </div>
       {avisos.length ? (

@@ -48,7 +48,7 @@ const TUT=[
   req:[{l:'Obra criada',ok:()=>!!tutOb()},{l:'Dono de obra: o cliente que criou',f:'#f-clienteId',ok:()=>{const o=tutOb(),c=o&&S.clientes[o.clienteId];return!!(c&&!c.exemplo)}},{l:'Data de início',f:'#f-inicio',ok:()=>!!(tutOb()||{}).inicio},{l:'Conclusão prevista',f:'#f-conclusao',ok:()=>!!(tutOb()||{}).conclusao}]},
  {m:1,t:'Abra a obra',txt:()=>'Em Obras, clique na linha da obra '+obCod()+'.',why:'Tudo o que diz respeito à obra está na ficha, organizado em separadores.',go:()=>['obras',obGo()],sel:()=>['[data-h="'+obGo()+'"]'],
   req:[{l:'Abrir a ficha da obra',v:1,ok:()=>route===obGo()}]},
- {m:1,t:'Crie o orçamento',txt:'No separador Orçamento, carregue em Criar orçamento.',why:'O orçamento é a base de tudo: proposta, autos, custos previstos e resultado da obra.',go:obGo,sel:['[data-act="newOrc"]',tabSel('orcamento')],
+ {m:1,t:'Crie o orçamento',txt:'No menu da obra, abra Orçamento e contrato › Orçamento e carregue em Criar orçamento.',why:'O orçamento é a base de tudo: proposta, autos, custos previstos e resultado da obra.',go:obGo,sel:['[data-act="newOrc"]',tabSel('orcamento')],
   req:[{l:'Orçamento criado',ok:()=>tutOrcs().length>0}]},
  {m:1,t:'Reveja os parâmetros',txt:'Carregue em Parâmetros, confirme os encargos, a margem e o IVA deste orçamento e carregue em Guardar.',why:'Pode usar uma margem diferente numa obra concreta, sem mudar as Definições da empresa.',go:obGo,sel:['[data-act="orcParams"]',tabSel('orcamento')],
   req:[{l:'Parâmetros revistos e guardados',ok:()=>!!tut.f.par}]},
@@ -63,23 +63,23 @@ const TUT=[
   req:[{l:'Abrir a proposta',ok:()=>!!tut.f.prop}]},
  {m:1,t:'Aprove a versão',txt:'Feche a proposta e carregue em Aprovar versão, como se o cliente tivesse aceitado. Confirme.',why:'Ao aprovar, o valor adjudicado fica fixo e a obra passa a Adjudicada. Para mudar depois, cria-se uma nova versão.',go:obGo,sel:['[data-act="aprovOrc"]','[data-act="confirmYes"]',tabSel('orcamento')],
   req:[{l:'Versão aprovada',ok:()=>tutOrcs().some(o=>o.estado==='aprovado')}]},
- {m:2,t:'O primeiro auto',txt:'No separador Autos, carregue em + Novo auto, escreva a quantidade feita em pelo menos um artigo e carregue em Guardar.',why:'O auto de medição regista o que foi feito num período. É a base do que se cobra ao cliente.',go:obGo,sel:['[data-act="newAuto"]',tabSel('autos')],
+ {m:2,t:'O primeiro auto',txt:'No menu da obra, abra Dinheiro › Autos e carregue em + Novo auto, escreva a quantidade feita em pelo menos um artigo e carregue em Guardar.',why:'O auto de medição regista o que foi feito num período. É a base do que se cobra ao cliente.',go:obGo,sel:['[data-act="newAuto"]',tabSel('autos')],
   req:[{l:'Auto guardado com quantidades medidas',ok:()=>obraAutos(tutOb()).length>0}]},
  {m:2,t:'Envie o auto',txt:'Na linha do auto, carregue em Enviar ao dono de obra.',why:'O dono de obra recebe-o no portal para aprovar ou devolver.',go:obGo,sel:['[data-act="autoSend"]','[data-act="editAuto"]',tabSel('autos')],
   req:[{l:'Auto enviado ao dono de obra',ok:()=>obraAutos(tutOb()).some(a=>a.estado!=='rascunho')}]},
  {m:2,t:'Registe a aprovação',txt:'Normalmente o cliente aprova no portal. Aqui, carregue em Registar aprovação, escreva quem aprovou e carregue em Aprovar.',why:'Só os autos aprovados contam para o avanço financeiro e podem ser faturados.',go:obGo,sel:['[data-act="autoAprov"]',tabSel('autos')],
   req:[{l:'Auto aprovado',f:'#f-por',ok:()=>obraAutos(tutOb()).some(a=>CERT.includes(a.estado))}]},
- {m:2,t:'O plano de pagamentos',txt:'No separador Pagamentos, carregue em Criar plano por percentagens (por exemplo 30 / 40 / 30) e guarde.',why:'O plano diz quanto o cliente paga e quando. As datas alimentam os avisos e a tesouraria.',go:obGo,sel:['[data-act="parcPlano"]','[data-act="newParc"]',tabSel('pagamentos')],
+ {m:2,t:'O plano de pagamentos',txt:'No menu da obra, abra Dinheiro › Pagamentos e carregue em Criar plano por percentagens (por exemplo 30 / 40 / 30) e guarde.',why:'O plano diz quanto o cliente paga e quando. As datas alimentam os avisos e a tesouraria.',go:obGo,sel:['[data-act="parcPlano"]','[data-act="newParc"]',tabSel('pagamentos')],
   req:[{l:()=>'Pelo menos 2 parcelas ('+obraParc(tutOb()).length+' criadas)',ok:()=>obraParc(tutOb()).length>=2}]},
  {m:2,t:'Abra os Avisos',txt:'No menu, grupo Operação, carregue em Avisos.',why:'Mostra, num só ecrã, o que tem a receber e a pagar e o que está em atraso.',go:'avisos',
   req:[{l:'Abrir Avisos',v:1,ok:()=>route==='avisos'}]},
  {m:2,t:'O pedido de pagamento',txt:'Carregue em Pedido de pagamento, escolha a obra e depois Copiar texto para email ou Descarregar PDF.',why:'É a forma rápida de pedir ao cliente o que está a vencer, já com o IBAN da empresa.',go:'avisos',sel:['[data-act="pedido"]'],
   req:[{l:'Abrir o pedido de pagamento',ok:()=>!!tut.f.ped},{l:'Copiar o texto ou descarregar o PDF',ok:()=>!!tut.f.pedOut}]},
- {m:3,t:'Uma fatura de fornecedor',txt:()=>(tutFat()?'Na obra '+obCod()+', separador Custos, clique na fatura para completar o que falta e guarde.':'Volte à obra '+obCod()+', separador Custos, carregue em + Fatura, preencha os campos da lista e guarde.'),why:'A fatura ligada a um artigo entra no custo real desse capítulo: é assim que se vê o desvio face ao orçamento.',
+ {m:3,t:'Uma fatura de fornecedor',txt:()=>(tutFat()?'Na obra '+obCod()+', em Dinheiro › Custos, clique na fatura para completar o que falta e guarde.':'Volte à obra '+obCod()+', em Dinheiro › Custos, carregue em + Fatura, preencha os campos da lista e guarde.'),why:'A fatura ligada a um artigo entra no custo real desse capítulo: é assim que se vê o desvio face ao orçamento.',
   go:()=>['obras',obGo(),'faturas'],sel:()=>['[data-act="newFatura"]',tabSel('custos'),'[data-h="'+obGo()+'"]'],
   req:[{l:'Fatura registada nesta obra',ok:()=>!!tutFat()},{l:'N.º do documento',f:'#f-numDoc',ok:()=>!!tutFat().numDoc},{l:'Fornecedor',ok:()=>!!(tutFat().fornRef||tutFat().entidade)},{l:'Valor sem IVA maior que 0',f:'#f-valor',n:1,ok:()=>num(tutFat().valor)>0},{l:'Artigo do orçamento',f:'#f-artigoId',ok:()=>!!tutFat().artigoId}]},
- {m:3,k:'ackCustos',t:'Leia os custos da obra',txt:'Ainda no separador Custos, veja o Resultado da obra e o quadro Previsto e real por capítulo. Depois carregue em Percebi.',why:'Compara o custo previsto no orçamento com o custo real das faturas e das presenças. Um desvio grande aparece também no Painel.',go:obGo,sel:[tabSel('custos')],
-  req:[{l:'Abrir o separador Custos',v:1,ok:()=>route===obGo()&&ui.tab[tutObId()]==='custos'},{l:'Li o resultado e o previsto e real',a:1,ok:()=>!!tut.f.ackCustos}]},
+ {m:3,k:'ackCustos',t:'Leia os custos da obra',txt:'Ainda em Custos, veja o Resultado da obra e o quadro Previsto e real por capítulo. Depois carregue em Percebi.',why:'Compara o custo previsto no orçamento com o custo real das faturas e das presenças. Um desvio grande aparece também no Painel.',go:obGo,sel:[tabSel('custos')],
+  req:[{l:'Abrir Dinheiro › Custos',v:1,ok:()=>route===obGo()&&ui.tab[tutObId()]==='custos'},{l:'Li o resultado e o previsto e real',a:1,ok:()=>!!tut.f.ackCustos}]},
  {m:3,t:'Um trabalhador',txt:()=>tutTrab()?`Em Trabalhadores, clique na linha de «${tutTrab().nome}» para completar o que falta e guarde.`:'No menu, grupo Cadastro, abra Trabalhadores e carregue em + Novo trabalhador. Preencha o nome e os campos da lista e guarde.',why:'O custo-hora (o custo para a empresa, com encargos) transforma as horas das presenças em custo da obra.',go:'trabalhadores',
   sel:()=>{const t=tutTrab();return t?[rowSel('[data-act="editEnt"][data-id="'+t.id+'"]')]:['[data-act="newEnt"][data-e="trabalhadores"]']},
   req:[{l:'Trabalhador criado',ok:()=>!!tutTrab()},{l:'Categoria profissional',f:'#f-categoria',ok:()=>!!tutTrab().categoria},{l:'Custo-hora maior que 0',f:'#f-custoHora',n:1,ok:()=>num(tutTrab().custoHora)>0}]},
@@ -98,7 +98,7 @@ function tutGoes(s){const g=tv(s.go);return g==null?null:[].concat(g)}
 function tutAllowed(r){if(!tutOn())return true;const g=[].concat(tutGoes(TUT[tut.i])||[],tutGoes(TUT[Math.min(tut.max,TUT.length-1)])||[]);if(!g.length)return true;return r==='ajuda'||g.includes(r)||g.some(x=>x.startsWith('obra-')&&r==='obras')}
 function tutStart(){tut={v:2,st:'ativo',i:0,max:0,f:{},obra:'',m:-1};role='prop';try{localStorage.setItem('lpjcdb-role','prop')}catch(e){}tutSave();closeModal();render();tutTick()}
 function tutResume(){if(!tut||tut.st==='feito'){tutStart();return}tut.st='ativo';tut.f=tut.f||{};role='prop';tutSave();closeModal();render();tutTick()}
-function tutWelcome(){showModal(`<div class="tut-w"><div class="tut-badge">4 missões</div><h2>Bem-vindo à Construction Desk</h2>
+function tutWelcome(){showModal(`<div class="tut-w"><div class="tut-badge">4 missões</div><h2>Bem-vindo à Locqui</h2>
   <p>Antes de começar, faça um percurso guiado: em quatro missões aprende a criar a obra, orçamentar, medir, cobrar e registar custos e presenças. Demora cerca de 20 minutos.</p>
   <ol class="tut-ml">${TUT_M.map((m,i)=>`<li><b>${i+1}</b>${esc(m)}<span>${TUT.filter(s=>s.m===i).length} passos</span></li>`).join('')}</ol>
   <p class="muted" style="font-size:12.5px">Em cada passo vê a lista do que tem de fazer e porquê. A aplicação só avança quando a lista estiver completa, e pode voltar ao passo anterior para rever. Pode saltar o tutorial e retomá-lo quando quiser, em Conta › Ajuda.</p></div>

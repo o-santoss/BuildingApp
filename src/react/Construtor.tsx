@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, participante, useLegacy } from "./bridge";
 import { iconDe, menuDe, rotuloGrupo } from "./NavMenu";
-import { filtroObra, prepararFiltro, setFiltroObra, useFiltroObra } from "./filtro";
+import { filtroObra, prepararFiltro, projetoAberto, setFiltroObra, useFiltroObra } from "./filtro";
 import { mudarTema, temaNoite } from "./Tema";
 import Conversa from "./Conversa";
 import { T as TC } from "./AreaCliente";
@@ -28,13 +28,17 @@ export function useMovel() {
 // O que é de um projeto (tarefas, presenças, fotos, diário, ocorrências, materiais, desenhos, documentos) saiu do menu:
 // está dentro de cada projeto (botoesObra, mais abaixo). A empresa fica com as equipas, a gestão e os registos.
 export const SECCOES: Record<string, { q: string[]; extra: string[]; filtro: boolean }> = {
-  "Projetos": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "avisos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "presencas", "ocorrencias", "materiais"], filtro: false },
-  "Equipas": { q: ["planeamento", "equipas", "equipamentos"], extra: ["trabalhadores"], filtro: true },
-  "Gestão": { q: ["faturacao", "faturas", "tesouraria", "resultados", "estado"], extra: [], filtro: true },
-  "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "precos", "despesas"], extra: ["colaboradores"], filtro: false },
+  // 18/12/2026: «Obra» é o nome único da ficha principal (o «Projeto» é só o projeto de arquitetura dentro da obra).
+  "Obras": { q: ["obras", "aprovacoes"], extra: ["tarefas", "documentos", "agenda", "desenhos", "painel", "mensagens", "fotos", "diario", "hoje", "projetos", "licenciamento", "fichas", "perguntas", "ocorrencias", "materiais", "contactos", "notificacoes"], filtro: false },
+  // «Pessoas»: quem trabalha e onde (planeamento, presenças, equipas e máquinas).
+  "Equipas": { q: ["planeamento", "presencas", "equipas", "equipamentos"], extra: [], filtro: true },
+  // «Gestão»: todo o dinheiro, incluindo as despesas, os preços e os prazos de pagamento.
+  "Gestão": { q: ["faturacao", "faturas", "despesas", "tesouraria", "resultados", "estado", "precos", "avisos"], extra: [], filtro: true },
+  // «Registos»: as pessoas e empresas com quem se trabalha.
+  "Cadastro": { q: ["clientes", "fornecedores", "subempreiteiros", "trabalhadores", "colaboradores"], extra: [], filtro: false },
   "Conta": { q: ["definicoes", "historico", "ajuda"], extra: ["perfil"], filtro: false },
 };
-export const BARRA_SEC = ["Projetos", "Equipas", "Gestão"];
+export const BARRA_SEC = ["Obras", "Equipas", "Gestão"];
 // Os menus próprios do encarregado, do gestor de projeto, do arquiteto e do engenheiro saíram (17/12/2026):
 // os papéis só existem dentro dos projetos.
 export const seccoes = (_X?: any) => SECCOES;
@@ -43,19 +47,19 @@ export const barraSec = (_X?: any) => BARRA_SEC;
 const NOMES_DEMO: Record<string, string> = { construtor: "Luís Pereira", admin: "Luís Pereira", encarregado: "Rui Martins", pm: "Ana Costa", arquiteto: "Sofia Lopes", engenheiro: "Vítor Santos", cliente: "Dono de obra" };
 export const nomePessoa = (X: any) => String((X.membro && (X.membro.nome || X.membro.email)) || (X.mode !== "cloud" && NOMES_DEMO[X.perfil]) || (X.PERFIS[X.perfil] || {}).nome || "").replace(/@.*/, "");
 const NOME: Record<string, string> = {
-  obras: "Todos os projetos", tarefas: "Tarefas", aprovacoes: "Aprovações", documentos: "Documentos",
+  obras: "Todas as obras", tarefas: "Tarefas", aprovacoes: "Aprovações", documentos: "Documentos",
   planeamento: "Planeamento", presencas: "Presenças", equipas: "Pessoas e equipas", equipamentos: "Equipamentos",
   faturacao: "Faturação", faturas: "Faturas recebidas", tesouraria: "Tesouraria", resultados: "Resultados", estado: "Estado",
-  clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreit.", precos: "Preços", despesas: "Despesas",
+  clientes: "Clientes", fornecedores: "Fornecedores", subempreiteiros: "Subempreiteiros", precos: "Preços", despesas: "Despesas", avisos: "Prazos de pagamento", trabalhadores: "Trabalhadores",
   perfil: "O meu perfil", definicoes: "Definições", historico: "Histórico", ajuda: "Ajuda",
   ocorrencias: "Ocorrências", materiais: "Materiais", maquinas: "Máquinas", contactos: "Contactos", desenhos: "Desenhos", agenda: "Agenda",
-  projetos: "Projetos", licenciamento: "Licenciam.", mensagens: "Mensagens", fichas: "Fichas", perguntas: "Perguntas", fotos: "Fotos", diario: "Diário", colaboradores: "Colaborad.",
+  projetos: "Projetos", licenciamento: "Licenciamento", mensagens: "Mensagens", fichas: "Fichas", perguntas: "Perguntas", fotos: "Fotos", diario: "Diário", colaboradores: "Colaboradores",
 };
 export const nomeEntrada = (h: string) => NOME[h] || h;
 export const ICONES: Record<string, string> = {
   resumo: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
   "Operações": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
-  "Projetos": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
+  "Obras": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
   "Equipas": '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c.6-.3 1.3-.5 2-.5 2.8 0 4 2 4 5"/>',
   "Gestão": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   "Custos": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
@@ -95,6 +99,22 @@ export const ICONES: Record<string, string> = {
   diario: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   clientes: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
   colaboradores: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5.5"/>',
+  "ob-orcamento": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/>',
+  "ob-tma": '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>',
+  "ob-autos": '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M9.5 14l2 2 4-4.5"/>',
+  "ob-pagamentos": '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>',
+  "ob-custos": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  "ob-cliente": '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
+  "ob-pessoas": '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M18 8v6M15 11h6"/>',
+  "ob-equipamento": '<path d="M4 18h10"/><circle cx="6" cy="18" r="2"/><circle cx="13" cy="18" r="2"/><path d="M5 16V12h6l2 4"/><path d="M11 12l5-6 4 3-3 3"/>',
+  "ob-documentos": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  "ob-projeto": '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>',
+  "ob-contacto": '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+  "ob-cronograma": '<path d="M4 6h9M8 12h10M6 18h8"/><path d="M4 3v18"/>',
+  "ob-compras": '<path d="M4 5h2l2 10h9l2-7H7"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  "ob-subempreitadas": '<circle cx="8" cy="8" r="3"/><path d="M2.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/><path d="M15 6h6M15 10h6M15 14h4"/>',
+  "ob-garantia": '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M12 8v5M12 16v.01"/>',
+  "ob-dados": '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/>',
 };
 export const ic = (X: any, h: string) => ICONES[h] || iconDe(X, h);
 const NOVAS = ["documentos", "tesouraria"];
@@ -110,6 +130,8 @@ export function quadrosDe(X: any, g: string) {
 export function secaoDe(X: any): { g: string; q: string[]; cur: string } | null {
   const r: string = X.route || "";
   const cur = r.startsWith("obra-") ? "obras" : r.startsWith("projeto-") ? "projetos" : r.startsWith("equip-") ? "equipamentos" : r;
+  // dentro de uma obra, os ecrãs dela (presenças, contactos…) pertencem a «Obras», não à secção da empresa
+  if (!r.startsWith("obra-") && projetoAberto(r) && X.S.obras[projetoAberto(r)]) return { g: "Obras", q: quadrosDe(X, "Obras"), cur };
   for (const [g, s] of Object.entries(seccoes(X))) {
     if (s.q.includes(cur) || s.extra.includes(cur)) return { g, q: quadrosDe(X, g), cur };
   }
@@ -126,7 +148,9 @@ export function entradaSecao(g: string, hs: string[]) {
 }
 
 export function obrasFiltro(X: any) {
-  return X.list("obras").filter((o: any) => !o.arquivada && X.ATIVAS.includes(o.estado)).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
+  // a obra aberta entra sempre na lista, em qualquer estado (proposta, concluída…), para as suas secções funcionarem
+  const f = filtroObra();
+  return X.list("obras").filter((o: any) => (!o.arquivada && X.ATIVAS.includes(o.estado)) || o.id === f).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
 }
 export const nomeCurtoObra = (o: any) => String((o && (o.designacao || o.codigo)) || "").replace(/\s*\(exemplo\)\s*$/i, "").replace(/^(Remodelação|Reabilitação|Construção) d[oa]s? /, "");
 export function FiltroObra({ X }: { X: any }) {
@@ -177,9 +201,9 @@ export function SubMenu() {
   const { bd } = menuDe(X);
   if (s.q.includes(s.cur)) lembrarSecao(s.g, s.cur);
   return (
-    <div className="submenu" role="navigation" aria-label={s.g}>
-      <h1 className="sm-tit">{s.g}</h1>
-      <div className="sm-quadros" style={{ gridTemplateColumns: "repeat(" + s.q.length + ", minmax(0, 1fr))" }}>
+    <div className="submenu" role="navigation" aria-label={rotuloGrupo(s.g)}>
+      <h1 className="sm-tit">{rotuloGrupo(s.g)}</h1>
+      <div className={cx("sm-quadros", s.q.length > 4 && "desliza")} style={{ gridTemplateColumns: s.q.length > 4 ? "repeat(" + s.q.length + ", 92px)" : "repeat(" + s.q.length + ", minmax(0, 1fr))" }}>
         {s.q.map((h) => (
           <a key={h} href={"#" + h} className={cx("sm-q", s.cur === h && "on")} aria-current={s.cur === h ? "page" : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ic(X, h) }} />
@@ -242,6 +266,8 @@ export function irDefinicoes(X: any, alvo: string) {
   if (X.route === "definicoes") ir(); else { location.hash = "#definicoes"; setTimeout(ir, 450); }
 }
 
+// Dono de obra com a área em inglês (revisão de 19/12/2026): o canto e o perfil acompanham o idioma.
+export const cliEn = (X: any) => !!X && X.perfil === "cliente" && !!X.ui && X.ui.portalLang === "en";
 // Menu das iniciais: quem tem vários papéis troca de perfil aqui; a barra e o Hoje mudam para esse perfil.
 function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
   useEffect(() => {
@@ -256,7 +282,7 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
   return (
     <div className="conta-menu" role="menu" aria-label="A sua conta">
       <div className="cm-cab"><strong>{nomeConta(X)}</strong></div>
-      <a role="menuitem" className="cm-op" href="#perfil" onClick={fechar}>O meu perfil</a>
+      <a role="menuitem" className="cm-op" href="#perfil" onClick={fechar}>{cliEn(X) ? "My profile" : "O meu perfil"}</a>
       {/* «Ver a app como» deixou de existir com contas reais (17/12/2026); fica só no modo local dos testes */}
       {cloud ? null : <div className="cm-cab cm-sub"><span className="muted">Ver a app como</span></div>}
       {perfis.map((k) => (
@@ -264,7 +290,7 @@ function ContaMenu({ X, fechar }: { X: any; fechar: () => void }) {
           <span>{(X.PERFIS[k] || {}).nome || k}</span>{k === X.perfil ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg> : null}
         </button>
       ))}
-      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>Sair da conta</button> : null}
+      {cloud ? <button type="button" role="menuitem" className="cm-op cm-sair" data-act="sair" onClick={fechar}>{cliEn(X) ? "Sign out" : "Sair da conta"}</button> : null}
     </div>
   );
 }
@@ -287,11 +313,11 @@ export function TopoIcones() {
     if (!X || !X.S || document.body.classList.contains("entrar")) return null;
     return (
       <div className="topo-ic so-lua">
-        <button type="button" className="ti" aria-label={noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
+        <button type="button" className="ti" aria-label={cliEn(X) ? (noite ? "Switch to day mode" : "Switch to night mode") : noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
         </button>
         {/* convidados e dono de obra (contas grátis): também têm «O meu perfil» e «Sair da conta» */}
-        {X.mode === "cloud" ? <button type="button" className="ti ini" aria-label="A sua conta" aria-haspopup="menu" aria-expanded={conta} title="A sua conta" onClick={() => setConta(!conta)}>{iniciais(X)}</button> : null}
+        {X.mode === "cloud" ? <button type="button" className="ti ini" aria-label={cliEn(X) ? "Your account" : "A sua conta"} aria-haspopup="menu" aria-expanded={conta} title={cliEn(X) ? "Your account" : "A sua conta"} onClick={() => setConta(!conta)}>{iniciais(X)}</button> : null}
         {conta ? <ContaMenu X={X} fechar={() => setConta(false)} /> : null}
       </div>
     );
@@ -301,15 +327,16 @@ export function TopoIcones() {
   const s = secaoDe(X);
   const ctx = r === "resumo" ? <span className="tc-txt">{X.perfil === "admin" ? (X.PERFIS.admin || {}).nome + " · " + dataCurta(X, X.today()).toLowerCase() : dataLonga(X)}</span>
     : r.startsWith("obra-") ? <a className="tc-txt tc-volta" href="#resumo">‹ Hoje</a>
+      : projetoAberto(r) && X.S.obras[projetoAberto(r)] ? <a className="tc-txt tc-volta" href={"#obra-" + projetoAberto(r)}>‹ {nomeCurtoObra(X.S.obras[projetoAberto(r)])}</a>
       : s && seccoes(X)[s.g] && seccoes(X)[s.g].filtro ? <span className="tc-txt">{X.perfil === "encarregado" ? nomeCurtoObra(obrasEnc(X).find((o: any) => o.id === f) || obrasEnc(X)[0] || {}) : f && X.S.obras[f] ? nomeCurtoObra(X.S.obras[f]) : "Todas as obras"}</span> : null;
   return (
     <>
       <div className="topo-ctx">{ctx}</div>
       <div className="topo-ic">
-        <button type="button" className="ti" aria-label={noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
+        <button type="button" className="ti" aria-label={cliEn(X) ? (noite ? "Switch to day mode" : "Switch to night mode") : noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
         </button>
-        <button type="button" className="ti" aria-label={"Mensagens" + (naoLidas ? ", " + naoLidas + " por ler" : "")} aria-haspopup="dialog" aria-expanded={msgs} onClick={() => setMsgs(!msgs)}>
+        <button type="button" className="ti" aria-label={"Mensagens" + (naoLidas ? ", " + naoLidas + " por ler" : "")} aria-haspopup="dialog" aria-expanded={msgs} onClick={() => { if (X.perfil === "cliente" && X.setUi) { X.setUi({ pSec: "msgs" }); try { window.scrollTo(0, 0); } catch (e) { /* */ } return; } setMsgs(!msgs); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
           {naoLidas ? <b className="badge">{naoLidas}</b> : null}
         </button>
@@ -416,7 +443,7 @@ export function itensMais(X: any): ItemMais[] {
       { k: "ajuda", nome: "Ajuda", icone: ic(X, "ajuda"), href: "#ajuda" },
       // Administração (17/12/2026): empresa, pessoas, permissões, registos de acessos e plano num só sítio.
       // Fica sempre no fim do menu.
-      { k: "admin", nome: "Admin", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
+      { k: "admin", nome: "Empresa", icone: IC_ADM, acao: (Y: any) => irDefinicoes(Y, "empresa") },
     ];
   return [{ k: "agenda", nome: "Agenda", icone: ICONES.agenda, href: "#agenda" } as ItemMais].concat(gs.map(grupo));
 }
@@ -439,32 +466,63 @@ export function MaisColuna({ X, fechar, so }: { X: any; fechar: () => void; so?:
   );
 }
 
-// Tudo o que é de um projeto, pela ordem em que aparece dentro dele (17/12/2026). Cada pessoa vê só o que pode abrir.
-const PROJ_ITENS: [string, string, string][] = [
-  ["tarefas", "Tarefas", "*"], ["presencas", "Presenças", "pres"], ["fotos", "Fotos", "pres"], ["diario", "Diário", "pres"],
-  ["ocorrencias", "Ocorrências", "pres|obras"], ["materiais", "Materiais", "pres|obras"], ["desenhos", "Desenhos", "obras|proj"],
-  ["fichas", "Fichas técnicas", "obras|proj"], ["perguntas", "Perguntas", "*"], ["documentos", "Documentos", "obras"],
-  ["contactos", "Contactos", "pres|obras"],
-];
-export function botoesObra(X: any): [string, string, string, string][] {
-  const pode = (a: string) => a === "*" || a.split("|").some((x) => X.can(x));
-  return PROJ_ITENS.filter(([, , a]) => pode(a)).map(([k, nome]) => [k, nome, "#" + k, ICONES[k] || iconDe(X, k)]);
+// Gerir a obra (editar os dados, mudar o estado, arquivar): administrador, responsável e gestor de projeto
+// (auditoria de perfis, 19/12/2026). Os outros papéis editam registos da obra, não a obra em si.
+export function podeGerirObra(X: any): boolean {
+  return X.can("obras", 2) && (!X.participante || ["responsavel", "pm"].includes(String(X.papelProjeto || "")));
 }
-export function ObraBotoes({ X, ob }: { X: any; ob: any; irSeparador?: (t: string) => void }) {
-  if (!novoMenu(X)) return null;
-  return (
-    <div className="ob-botoes">
-      {botoesObra(X).map(([k, nome, href, icone]) => (
-        <button key={k} type="button" className="sm-q" onClick={() => {
-          setFiltroObra(ob.id, false);
-          location.hash = href;
-        }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icone }} />
-          <span>{nome}</span>
-        </button>
-      ))}
-    </div>
-  );
+// O menu de uma obra (18/12/2026): um só menu, igual no computador e no telemóvel, arrumado pelas fases da obra.
+// «tab» é uma parte da ficha da obra; «rota» é um ecrã próprio, que abre já filtrado por esta obra.
+// Cada pessoa vê só o que pode abrir.
+export type ItemObra = { k: string; nome: string; tipo: "tab" | "rota"; pode: string };
+const tb = (k: string, nome: string, pode: string): ItemObra => ({ k, nome, tipo: "tab", pode });
+const rt = (k: string, nome: string, pode: string): ItemObra => ({ k, nome, tipo: "rota", pode });
+export const MENU_OBRA: [string, ItemObra[]][] = [
+  ["Projeto", [tb("projeto", "Projeto e licenciamento", "obras|proj"), rt("desenhos", "Desenhos e fichas", "obras|proj"), rt("perguntas", "Perguntas", "*"), rt("documentos", "Documentos", "obras")]],
+  ["Orçamento e contrato", [tb("contacto", "Primeiro contacto", "obras"), tb("orcamento", "Orçamento", "orc"), tb("tma", "Trabalhos a mais", "autos")]],
+  ["Execução", [tb("cronograma", "Cronograma", "obras"), rt("tarefas", "Tarefas", "*"), rt("presencas", "Presenças", "pres"), rt("diario", "Diário", "pres"), rt("fotos", "Fotos", "pres"), rt("ocorrencias", "Ocorrências", "pres|obras"), rt("materiais", "Materiais", "pres|obras"), tb("compras", "Compras e cotações", "custos"), tb("equipamento", "Equipamento", "obras")]],
+  ["Dinheiro", [tb("autos", "Autos", "autos"), tb("pagamentos", "Pagamentos", "fat"), tb("custos", "Custos", "custos"), tb("subempreitadas", "Subempreitadas", "custos"), tb("tesouraria", "Tesouraria", "custos")]],
+  ["Cliente e equipa", [tb("cliente", "Área do cliente", "obras"), tb("mensagens", "Mensagens", "obras"), tb("pessoas", "Pessoas e convites", "obras"), rt("contactos", "Contactos", "pres|obras")]],
+  ["Garantia", [tb("garantia", "Garantia e retenções", "obras")]],
+];
+// O convidado só vê as partes da ficha com dados que a base de dados lhe deixou ver.
+const COL_CONV: Record<string, string> = { orcamento: "orcamentos", autos: "autos", pagamentos: "parcelas", tma: "tma", custos: "custos" };
+export function menuObra(X: any, ob: any): [string, ItemObra[]][] {
+  const conv = convidado(X);
+  const pode = (a: string) => a === "*" || a.split("|").some((x) => X.can(x));
+  // para quem tem um papel nesta obra, cada ecrã aparece se a ficha de acesso o deixar ver (não pelo perfil geral)
+  const COL_ROTA: Record<string, string> = { desenhos: "desenhos", documentos: "documentos", tarefas: "tarefas", presencas: "presencas", diario: "diario", fotos: "fotos", ocorrencias: "ocorrencias", materiais: "materiais" };
+  const pelaFicha = (i: ItemObra) => (i.tipo === "rota" && COL_ROTA[i.k] && X.podeCol ? X.podeCol(COL_ROTA[i.k], false) : null);
+  const ve = (i: ItemObra) => (pelaFicha(i) !== null ? !!pelaFicha(i) : pode(i.pode)) && (i.tipo === "rota" || (X.can("obras") && (!conv || (i.k === "mensagens" && (!X.podeCol || X.podeCol("mensagens", false) !== false)) || (!!COL_CONV[i.k] && X.list(COL_CONV[i.k]).some((r: any) => r.obraId === ob.id)))));
+  return MENU_OBRA.map(([g, its]) => [g, its.filter(ve)] as [string, ItemObra[]]).filter((g) => g[1].length);
+}
+// Simplicidade (18/12/2026): o menu da obra mostra só os grupos; abre-se um de cada vez.
+const grupoAberto: Record<string, string> = {};
+export function grupoDoItem(X: any, ob: any, k: string): string {
+  const g = menuObra(X, ob).find(([, its]) => its.some((i) => i.k === k));
+  return g ? g[0] : "";
+}
+export const grupoObraAberto = (ob: any) => grupoAberto[ob.id] || "";
+export function abrirGrupoObra(ob: any, g: string) { grupoAberto[ob.id] = g; }
+export const ICONE_GRUPO: Record<string, string> = { "Projeto": "ob-projeto", "Orçamento e contrato": "ob-orcamento", "Execução": "ob-cronograma", "Dinheiro": "ob-pagamentos", "Cliente e equipa": "ob-cliente", "Garantia": "ob-garantia" };
+export const iconeItemObra = (X: any, k: string) => ICONES["ob-" + k] || ICONES[k] || iconDe(X, k);
+// A parte da ficha que está aberta («dados» é o Resumo).
+export function tabObra(X: any, ob: any): string {
+  const v = (X.ui.tab && X.ui.tab[ob.id]) || "";
+  if (v === "dados" || menuObra(X, ob).some(([, its]) => its.some((i) => i.tipo === "tab" && i.k === v))) return v;
+  return "dados";
+}
+export function abrirItemObra(X: any, ob: any, i: { k: string; tipo: "tab" | "rota" }) {
+  setFiltroObra(ob.id, false);
+  if (i.tipo === "rota") { location.hash = "#" + i.k; return; }
+  X.ui.tab[ob.id] = i.k;
+  // cada parte da obra tem o seu endereço, para se poder guardar ou enviar o link
+  const h = "#obra-" + ob.id + (i.k === "dados" ? "" : "/" + i.k);
+  if (location.hash === h) X.render(); else location.hash = h;
+}
+// Os botões soltos da ficha saíram (18/12/2026): o menu da obra está na coluna ao lado (computador) e no ecrã da obra (telemóvel).
+export function botoesObra(X: any, ob?: any): [string, string, string, string][] {
+  return (ob ? menuObra(X, ob) : MENU_OBRA).flatMap(([, its]) => its).filter((i) => i.tipo === "rota").map((i) => [i.k, i.nome, "#" + i.k, iconeItemObra(X, i.k)]);
 }
 
 // No telemóvel as tabelas passam a cartões: cada linha é um cartão e cada célula leva o nome da coluna.

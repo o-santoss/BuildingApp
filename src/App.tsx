@@ -28,7 +28,7 @@ import TemaCard, { TemaSync } from "./react/Tema";
 import EquipasEcra from "./react/EquipasEcra";
 import Agenda from "./react/Agenda";
 import { Documentos, TesourariaGeral, FaturacaoMovel, limparCompleto, pedirCompleto } from "./react/Movel";
-import { SubMenu, TopoIcones, TabelasCartoes } from "./react/Construtor";
+import { SubMenu, TopoIcones, TabelasCartoes, novoMenu } from "./react/Construtor";
 import { Ocorrencias, Materiais, Maquinas, Contactos } from "./react/Estaleiro";
 
 // Pré-visualização de um ramo ligada a uma base de dados (ver vite.config.ts).
@@ -42,10 +42,10 @@ function Shell() {
     <>
       <aside id="side" aria-label="Menu principal">
         <div className="brand">
-          <a href="#" aria-label="Construction Desk, início">
-            <img className="lpjlogo" src="/logo.png" alt="Construction Desk" />
+          <a href="#" aria-label="Locqui, início">
+            <img className="lpjlogo" src="/logo.png" alt="Locqui" />
           </a>
-          <div className="prod">Construction Desk</div>
+          <div className="prod">Locqui</div>
           <div className="emp" id="emp"></div>
         </div>
         <nav id="nav"><Lateral /></nav>
@@ -55,8 +55,8 @@ function Shell() {
       <div id="main">
         <header id="top">
           <button className="btn sm" id="menu" type="button" data-act="menu" aria-label="Abrir menu">Menu</button>
-          <a id="toplogo" href="#" aria-label="Construction Desk, início">
-            <img className="lpjlogo" src="/logo.png" alt="Construction Desk" />
+          <a id="toplogo" href="#" aria-label="Locqui, início">
+            <img className="lpjlogo" src="/logo.png" alt="Locqui" />
           </a>
           <span className="sp"></span>
           <button className="btn sm" id="undo" type="button" data-act="undo" disabled title="Não há nada para anular">Anular</button>
@@ -126,6 +126,8 @@ function ReactScreen() {
   const screen = useScreen();
   useLegacy();
   if (L()) limparCompleto(L());
+  // Um só «Hoje» (18/12/2026): o antigo «Painel» do administrador abre o Hoje, que já tem os mesmos números.
+  if (L() && L().route === "painel" && novoMenu(L()) && location.hash === "#painel") location.replace("#resumo");
   const host = typeof document !== "undefined" ? document.getElementById("rx-view") : null;
   if (!screen || !host) return null;
   const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, fichas: <Fichas />, perguntas: <Perguntas />, notificacoes: <CentralAvisos />, perfil: <Perfil /> };
