@@ -1,0 +1,4 @@
+35: ERROR:  new row violates row-level security policy for table "registos"
+51: ERROR:  Só o dono de obra ou a fiscalização aprovam ou devolvem autos.
+58: ERROR:  Esta obra não tem uma proposta à espera de resposta.
+62: ERROR:  Este auto não está à espera de aprovação neste projeto.

@@ -25,7 +25,7 @@ const modoLocal = import.meta.env.VITE_MODO_LOCAL === "1" && !url;
 // Quem chega sem sessão vê a página inicial; os botões Entrar e Registar abrem a app.
 if (!modoLocal && mostrarInicio()) {
   document.body.classList.add("lp-body");
-  document.title = "Construction Desk · Gestão de obra simples, do orçamento ao último auto";
+  document.title = "Locqui · Gestão de obra simples, do orçamento ao último auto";
   createRoot(document.getElementById("root")!).render(<Inicio />);
 } else {
   createRoot(document.getElementById("root")!).render(<App />);

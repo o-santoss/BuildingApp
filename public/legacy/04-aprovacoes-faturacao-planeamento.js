@@ -88,7 +88,7 @@ function vPlan(){if(!can('plan'))return noAccess();
       return`<td class="${d===hoje?'hoje':''}">${ps.length?ps.map(p=>`<span class="mono">${esc((S.obras[p.obraId]||{}).codigo||'?')}</span>`).join('<br>'):'<span class="muted">—</span>'}${ps.length>1?' '+pill('2 obras','bad'):''}${aus?'<br>'+aus:''}</td>`}).join('');
     return`<tr><td class="pn"><strong>${esc(t.nome)}</strong><div class="muted" style="font-size:11px">${esc(t.categoria||'')}</div></td>${cells}<td class="r">${n}</td></tr>`}).join('');
   const pd=sum(pls,p=>(p.trabalhadores||[]).length);
-  return`<div class="wrap">${head('Pessoas e equipas','Planeamento semanal',btn('‹ Anterior','semana',{n:-7})+btn('Esta semana','semana',{n:0})+btn('Seguinte ›','semana',{n:7})+(ed?btn('Copiar semana anterior','copiarSemana')+btn('+ Planear','newPlano',{d:dias.includes(hoje)?hoje:w,ob:''},'primary'):''))}
+  return`<div class="wrap">${head('Pessoas','Planeamento semanal',btn('‹ Anterior','semana',{n:-7})+btn('Esta semana','semana',{n:0})+btn('Seguinte ›','semana',{n:7})+(ed?btn('Copiar semana anterior','copiarSemana')+btn('+ Planear','newPlano',{d:dias.includes(hoje)?hoje:w,ob:''},'primary'):''))}
   <div class="kpis">${kpi('Semana',fdm(w)+' a '+fdate(fim),plural(pls.length,'planeamento','planeamentos'),'hl')}${kpi('Pessoas-dia planeadas',String(pd),plural(obs.length,'obra','obras'))}${vc?kpi('Custo previsto',eur(sum(pls,planCusto)),'mão de obra planeada'):''}${kpi('Conflitos',String(cf.length),cf.length?'pessoas em duas obras no mesmo dia':'sem sobreposições',cf.length?'bad':'ok')}</div>
   ${cf.length?`<div class="note">${cf.map(c=>`<strong>${esc((S.trabalhadores[c.t]||{}).nome||'?')}</strong> está planeado em ${c.ps.map(p=>esc((S.obras[p.obraId]||{}).codigo||'?')).join(' e ')} no dia ${DIAS[wd(c.d)].toLowerCase()} ${fdm(c.d)}`).join('. ')}.</div>`:''}
   <div class="card"><div class="ch"><h3>Equipas por obra</h3><span class="muted">Clique num bloco para alterar.</span></div>${obs.length?`<div class="tw"><table class="plg"><thead><tr><th>Obra</th>${th}${vc?'<th class="r">Custo previsto</th>':''}</tr></thead><tbody>${rowsOb}</tbody></table></div>`:empty('Sem obras ativas','O planeamento faz-se para obras adjudicadas ou em curso.')}</div>
@@ -115,7 +115,7 @@ function planoForm(id,preset){const p=id?S.planos[id]:Object.assign({id:uid(),da
     onDelete:id?()=>del('planos',p.id):null})}
 
 function vPres(){if(!can('pres'))return noAccess();const t=ui.presTab==='mapa'?'mapa':'dia';
-  return`<div class="wrap">${head('Pessoas e equipas','Presenças',t==='mapa'?btn('Exportar entradas e saídas (CSV)','presCsv'):'')}
+  return`<div class="wrap">${head('Pessoas','Presenças',t==='mapa'?btn('Exportar entradas e saídas (CSV)','presCsv'):'')}
   <div class="tabs" role="tablist"><button type="button" class="tab${t==='dia'?' on':''}" data-act="presTab" data-t="dia">Registo do dia</button><button type="button" class="tab${t==='mapa'?' on':''}" data-act="presTab" data-t="mapa">Mapa de presenças</button></div>
   ${t==='dia'?presDia():presMapa()}</div>`}
 function presDia(){const d=ui.presData||today(),hoje=today(),ed=can('pres',2),vc=verCustoMO(),fo=ui.presObra||'';
@@ -190,7 +190,7 @@ function presCsvTxt(){const vc=verCustoMO(),q=s=>'"'+String(s??'').replace(/"/g,
   return[['data','dia','trabalhador','categoria','obra','estado','entrada','saida','pausa_min','horas','horas_extra','atraso_min'].concat(vc?['custo']:[],['notas']).join(';')].concat(mapaDados().map(p=>{const c=presCalc(p),w=S.trabalhadores[p.trabalhadorId]||{},o=S.obras[p.obraId]||{};
     return[p.data,DIAS[wd(p.data)],q(w.nome),q(w.categoria),q(o.codigo),q(PRES_ST[p.estado][0]),p.entrada||'',p.saida||'',p.estado==='presente'?num(p.pausa):'',n(c.horas),n(c.extra),c.atraso||''].concat(vc?[n(c.custo)]:[],[q(p.notas)]).join(';')})).join('\r\n')}
 function presAddForm(d,ob){const ja=new Set(list('presencas').filter(p=>p.data===d).map(p=>p.trabalhadorId)),ts=trabOpts().filter(([id])=>!ja.has(id));
-  if(!ts.length){toast('Todos os trabalhadores já têm registo neste dia.');return}
+  if(!ts.length){toast(trabOpts().length?'Todos os trabalhadores já têm registo neste dia.':'Ainda não há trabalhadores registados. Registe-os primeiro em Pessoas › Trabalhadores.');return}
   const obs=[['','— Sem obra —']].concat(list('obras').filter(o=>!o.arquivada).map(o=>[o.id,o.codigo+' · '+o.designacao]));
   openForm({title:'Registar trabalhador em '+fdate(d),values:{trabalhadorId:ts[0][0],obraId:ob||'',estado:'presente',entrada:'08:00',saida:d<today()?'17:00':'',pausa:60},
     fields:[{k:'trabalhadorId',l:'Trabalhador',t:'select',o:ts,req:1},{k:'obraId',l:'Obra',t:'select',o:obs},{k:'estado',l:'Estado',t:'select',o:Object.entries(PRES_ST).map(([k,v])=>[k,v[0]])},{k:'entrada',l:'Entrada',t:'time'},{k:'saida',l:'Saída',t:'time'},{k:'pausa',l:'Pausa (minutos)',t:'number'},{k:'notas',l:'Notas',full:1}],

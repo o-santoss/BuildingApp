@@ -8,13 +8,13 @@ export default function ConvitesProjeto() {
   const cs: any[] = (X && X.mode === "cloud" && X.convProj) || [];
   if (!cs.length || document.body.classList.contains("entrar")) return null;
   return (
-    <section className="card conv-proj-faixa" aria-label="Convites para projetos">
-      <div className="ch"><h3>{cs.length === 1 ? "Tem um convite para um projeto" : "Tem " + cs.length + " convites para projetos"}</h3></div>
+    <section className="card conv-proj-faixa" aria-label="Convites para obras">
+      <div className="ch"><h3>{cs.length === 1 ? "Tem um convite para uma obra" : "Tem " + cs.length + " convites para obras"}</h3></div>
       <div className="cb">
         {cs.map((c) => (
           <div key={c.id} className="conv-proj">
             <div>
-              <strong>{c.projeto || "Projeto"}</strong>
+              <strong>{c.projeto || "Obra"}</strong>
               <span className="muted">{c.empresa}{c.convidado_por ? " · convite de " + c.convidado_por : ""} · como {(X.PAPEL_NOME && X.PAPEL_NOME[c.papel]) || c.papel}</span>
             </div>
             <div className="conv-proj-bt">

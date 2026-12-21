@@ -98,7 +98,7 @@ export default function EquipasEcra() {
         ))}
         {!lista.length ? <span className="muted">{pessoas.length ? "Ninguém com este filtro." : "Comece por adicionar as pessoas."}</span> : null}
       </div>
-      <p className="eqp-dica muted">Arrasta para uma equipa (no telemóvel, toca na pessoa e depois na equipa). Entre equipas, ao largar escolhes Mover ou Copiar (fica nas duas).</p>
+      <p className="eqp-dica muted">Arraste para uma equipa (no telemóvel, toque na pessoa e depois na equipa). Entre equipas, ao largar escolhe Mover ou Copiar (fica nas duas).</p>
 
       {sel && pessoaSel ? (
         <div className="eqp-sel" role="status">
@@ -136,7 +136,7 @@ export default function EquipasEcra() {
                 </span>
               </div>
             ))}
-            {!(e.membros || []).length ? <div className="eqp-linha muted">Arrasta pessoas para aqui.</div> : null}
+            {!(e.membros || []).length ? <div className="eqp-linha muted">Arraste pessoas para aqui.</div> : null}
           </div>
         );
       }) : <div className="card"><div className="cb muted">As equipas são opcionais. Crie uma se quiser marcar e lançar horas de várias pessoas de uma só vez.</div></div>}

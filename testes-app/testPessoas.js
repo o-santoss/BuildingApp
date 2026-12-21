@@ -15,23 +15,25 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
    d.registos.push({empresa_id:e,colecao:'projetos',id:'pj1',obra_id:'pj1',dados:{id:'pj1',codigo:'P-01',designacao:'Casa na Serra',estado:'em-curso',honorarios:[]}});
    localStorage.setItem('mockdb',JSON.stringify(d))});
  await p.reload();await W(1200);await p.goto('http://localhost:8768/index.html#obra-ob1');await W(900);
- await p.click('button.tab[data-t="pessoas"]');await W(700);
+ await p.click('#col2 [data-g="Cliente e equipa"]');await p.click('#col2 [data-t="pessoas"]');await W(700);
  const card=p.locator('.pessoas');ok(await card.count()===1,'a ficha da obra tem o separador Pessoas');
  const conv=async(em,pap)=>{await card.locator('input[type=email]').fill(em);await card.locator('select').last().selectOption(pap);await card.getByRole('button',{name:'Convidar'}).click();await W(600)};
  for(const [em,pap] of [['ana@atelie.pt','arquiteto'],['eng@calc.pt','engenheiro'],['fisc@fis.pt','fiscalizacao']])await conv(em,pap);
- ok(/Convidados com edição: 3/.test(await card.textContent()),'três convidados com edição');
+ // «Convidados com edição: 3» ou «0 ativos · 3 por aceitar»: conta o total
+ const comEdicao=t=>{const m=/Convidados com edição: (\d+)(?: ativos?)?(?: · (\d+) por aceitar)?/.exec(t);return m?(+m[1])+(+m[2]||0):-1};
+ ok(comEdicao(await card.textContent())===3,'três convidados com edição');
  await conv('dono@mail.pt','cliente');
- ok(/Convidados com edição: 3/.test(await card.textContent()),'o dono de obra não conta como convidado com edição');
+ ok(comEdicao(await card.textContent())===3,'o dono de obra não conta como convidado com edição');
  await conv('quarto@x.pt','construtor');
  ok(!/só com leitura/.test(await p.locator('#toast').textContent()),'sem limite: o quarto convidado não é avisado de que entra só com leitura');
  const linha=e=>card.locator(`tr[data-email="${e}"]`);
- ok(/Edita/.test(await linha('quarto@x.pt').textContent())&&/Convidados com edição: 4/.test(await card.textContent()),'sem limite: o quarto convidado também edita');
+ ok(/Edita/.test(await linha('quarto@x.pt').textContent())&&comEdicao(await card.textContent())===4,'sem limite: o quarto convidado também edita');
  ok(/Aprova e comenta/.test(await linha('dono@mail.pt').textContent()),'o dono de obra aprova e comenta');
  // tirar a edição ao engenheiro
  await linha('eng@calc.pt').getByRole('button',{name:'O que vê'}).click();await W(400);
  for(const cb of await p.locator('.pp-modal input[aria-label^="Escreve"]').all())if(await cb.isChecked())await cb.uncheck();
  await p.locator('.pp-modal button:has-text("Guardar")').click();await W(600);
- ok(/Só lê/.test(await linha('eng@calc.pt').textContent())&&/Convidados com edição: 3/.test(await card.textContent()),'tirar a edição ao engenheiro');
+ ok(/Só lê/.test(await linha('eng@calc.pt').textContent())&&comEdicao(await card.textContent())===3,'tirar a edição ao engenheiro');
  // dar outra vez a edição: vários convidados com as mesmas permissões
  await linha('eng@calc.pt').getByRole('button',{name:'O que vê'}).click();await W(400);
  ok(await p.locator('.pp-modal .pp-cheio').count()===0,'não há aviso de limite');

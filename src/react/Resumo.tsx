@@ -73,7 +73,7 @@ export default function Resumo() {
   ) : null;
   const blocoProj = projetos.length ? (
     <section className="card">
-      <div className="ch rs-hdr"><h3>Os meus projetos</h3><a href="#projetos">Ver todos</a></div>
+      <div className="ch rs-hdr"><h3>Projetos de arquitetura</h3><a href="#projetos">Ver todos</a></div>
       <div>
         {projetos.slice(0, 6).map((p: any) => (
           <a key={p.id} className="rs-obra" href={"#projeto-" + p.id}>
@@ -175,7 +175,7 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb }: any) {
     <div className="wrap resumo hoje-c">
       <h1>{saudacao(X)}</h1>
 
-      <h2 className="mv-h2">As tuas obras</h2>
+      <h2 className="mv-h2">As suas obras</h2>
       <div className="hc-obras" aria-label="Obras mais usadas">
         {top.map((o: any) => (
           <a key={o.id} className="hc-ob" href={"#obra-" + o.id} onClick={() => setFiltroObra(o.id, false)}>
@@ -191,7 +191,7 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb }: any) {
       </div>
 
       <div className="hc-grelha"><div className="hc-col">
-      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">Ver os {avisos.length}</a> : null}</div>
+      <div className="hc-sec"><h2 className="mv-h2">Avisos {avisos.length ? <b className="hc-n">{avisos.length}</b> : null}</h2>{avisos.length ? <a href="#notificacoes">{avisos.length === 1 ? "Ver aviso" : "Ver os " + avisos.length}</a> : null}</div>
       {avisos.length ? avisos.slice(0, 1).map((a) => (
         <section key={a.k} className="atencao-card hc-aviso" aria-label="Aviso">
           {a.quando ? <span className="mv-eyebrow">{dataCurta(X, a.quando)}</span> : null}
