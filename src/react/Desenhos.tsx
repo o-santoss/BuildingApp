@@ -11,7 +11,10 @@ import { vistosDe, quando } from "./vistos";
 // (a mesma regra que a área do cliente e a Obra do dia já usam: só veem a revisão aprovada).
 
 const ESTADOS: Record<string, [string, string]> = { estudo: ["Em estudo", "warn"], aprovado: ["Aprovado", "ok"], substituido: ["Substituído", ""] };
-const ESPECIALIDADES = ["Arquitetura", "Estruturas", "Águas e esgotos", "Eletricidade", "AVAC", "Gás", "Segurança contra incêndio", "Paisagismo", "Outra"];
+const ESPECIALIDADES = ["Arquitetura", "Estruturas", "Águas e esgotos", "Eletricidade", "Telecomunicações (ITED)", "AVAC", "Gás", "Segurança contra incêndio", "Paisagismo", "Outra"];
+// Folha 1 do arquiteto (21/12/2026): a especialidade de quem está a ver. Os seus desenhos organizam-se pelas fases do
+// projeto; os das outras especialidades ficam em «Consultar desenhos». Por agora só se sabe a do arquiteto.
+const propriaDe = (X: any) => (X.perfil === "arquiteto" ? "Arquitetura" : "");
 const UI_KEY = "lpjcdb-desenhos-vista";
 
 // Próxima revisão: 0 → 1, A → B, 1.2 → 1.3; se não der para adivinhar, acrescenta "+1".
@@ -138,7 +141,7 @@ function Formulario({ X, d, novoDesenho, fechar }: { X: any; d: any; novoDesenho
   );
 }
 
-type Vista = { obra: string; fase: string; esp: string; q: string; estado: string };
+type Vista = { obra: string; fase: string; esp: string; q: string; estado: string; modo?: "meus" | "consultar" };
 const lerVista = (): Vista => {
   try { const v = JSON.parse(localStorage.getItem(UI_KEY) || "null"); if (v) return { obra: "", fase: "", esp: "", q: "", estado: "", ...v }; } catch (e) { /* sem armazenamento */ }
   return { obra: "", fase: "", esp: "", q: "", estado: "" };
@@ -167,9 +170,16 @@ export default function Desenhos() {
   const ed = X.can("obras", 2) || X.can("proj", 2) || X.list("obras").some((o: any) => escreveDesenhos(X, o.id));
   const edOb = (obraId: string) => escreveDesenhos(X, obraId);
   const q = vista.q.trim().toLowerCase();
+  const propria = propriaDe(X);
+  const consultar = !!propria && vista.modo === "consultar";
+  // Na vista «os meus desenhos» só entram os da própria especialidade (e os que ainda não têm especialidade);
+  // em «Consultar» entram os das outras.
+  const daVista = (g: any) => !propria || (consultar ? !!g.ultima.especialidade && g.ultima.especialidade !== propria : !g.ultima.especialidade || g.ultima.especialidade === propria);
+  const naObra = grupos.filter((g) => !vista.obra || g.ultima.obraId === vista.obra).filter(daVista);
   const vis = grupos
+    .filter(daVista)
     .filter((g) => !vista.obra || g.ultima.obraId === vista.obra)
-    .filter((g) => !vista.fase || (g.ultima.fase || "exe") === vista.fase)
+    .filter((g) => consultar || !vista.fase || (g.ultima.fase || "exe") === vista.fase)
     .filter((g) => !vista.esp || g.ultima.especialidade === vista.esp)
     .filter((g) => !vista.estado || (vista.estado === "estudo" ? g.ultima.estado === "estudo" : vista.estado === "semaprov" ? !g.aprovada : true))
     .filter((g) => !q || (g.ultima.numero + " " + (g.ultima.titulo || "")).toLowerCase().includes(q))
@@ -219,20 +229,40 @@ export default function Desenhos() {
         <Kpi l="Em estudo" v={String(emEstudo)} s="última revisão ainda não aprovada" cls={emEstudo ? "warn" : ""} />
         <Kpi l="Revisões nos últimos 30 dias" v={String(revRecentes)} />
       </div>
+      {propria ? (
+        <div className="seg ds-modo" role="group" aria-label="Que desenhos ver">
+          <button type="button" className={cx(!consultar && "on")} aria-pressed={!consultar} onClick={() => setVista({ ...vista, modo: "meus", esp: "", fase: "" })}>Os meus desenhos · {propria}</button>
+          <button type="button" className={cx(consultar && "on")} aria-pressed={consultar} onClick={() => setVista({ ...vista, modo: "consultar", esp: "", fase: "" })}>Consultar desenhos</button>
+        </div>
+      ) : null}
+      {consultar ? (
+        <nav className="ds-setas" aria-label="Especialidades">
+          {[["", "Todas"], ...ESPECIALIDADES.filter((x) => x !== propria && x !== "Outra").map((x) => [x, x])].map(([k, l]) => {
+            const n = naObra.filter((g) => !k || g.ultima.especialidade === k).length;
+            return <button key={k || "todas"} type="button" className={cx("ds-seta", vista.esp === k && "on", !n && "zero")} aria-pressed={vista.esp === k} onClick={() => setVista({ ...vista, esp: k })}>{l}<b>{n}</b></button>;
+          })}
+        </nav>
+      ) : (
+        <nav className="ds-setas" aria-label="Fases do projeto">
+          {[["", "Todas"], ...X.DES_FASES].map(([k, l]: [string, string]) => {
+            const n = naObra.filter((g) => !k || (g.ultima.fase || "exe") === k).length;
+            const [cod, nome] = k ? l.split(" · ") : ["", l];
+            return <button key={k || "todas"} type="button" className={cx("ds-seta", vista.fase === k && "on", !n && "zero")} aria-pressed={vista.fase === k} title={l} onClick={() => setVista({ ...vista, fase: k })}>{cod ? <strong>{cod}</strong> : null}{nome}<b>{n}</b></button>;
+          })}
+        </nav>
+      )}
       <div className="toolbar ds-filtros">
         <input type="search" aria-label="Procurar por número ou título" placeholder="Procurar número ou título" value={vista.q} onChange={(e) => setVista({ ...vista, q: e.target.value })} style={{ width: 220 }} />
         <select className="filtro-proprio" aria-label="Filtrar por obra" value={vista.obra} onChange={(e) => setVista({ ...vista, obra: e.target.value })} style={{ width: "auto" }}>
           <option value="">Todas as obras</option>
           {obrasCom.map((o: any) => <option key={o.id} value={o.id}>{o.codigo} · {o.designacao}</option>)}
         </select>
-        <select aria-label="Filtrar por fase" value={vista.fase} onChange={(e) => setVista({ ...vista, fase: e.target.value })} style={{ width: "auto" }}>
-          <option value="">Todas as fases</option>
-          {X.DES_FASES.map(([k, l]: [string, string]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-        <select aria-label="Filtrar por especialidade" value={vista.esp} onChange={(e) => setVista({ ...vista, esp: e.target.value })} style={{ width: "auto" }}>
-          <option value="">Todas as especialidades</option>
-          {ESPECIALIDADES.map((x) => <option key={x} value={x}>{x}</option>)}
-        </select>
+        {!propria ? (
+          <select aria-label="Filtrar por especialidade" value={vista.esp} onChange={(e) => setVista({ ...vista, esp: e.target.value })} style={{ width: "auto" }}>
+            <option value="">Todas as especialidades</option>
+            {ESPECIALIDADES.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        ) : null}
         <select aria-label="Filtrar por estado" value={vista.estado} onChange={(e) => setVista({ ...vista, estado: e.target.value })} style={{ width: "auto" }}>
           <option value="">Todos os estados</option>
           <option value="estudo">Com revisão em estudo</option>

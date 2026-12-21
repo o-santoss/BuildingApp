@@ -119,13 +119,14 @@ export default function Lateral() {
   const adm = todosExtras.filter((i) => i.k === "admin");
   const extras = todosExtras.filter((i) => i.k !== "admin");
   const ITEM = 60, BLOCO_OBRAS = obras.length ? 180 : 0;
-  const livre = alt - 30 - (its.length + 1 + adm.length) * ITEM - BLOCO_OBRAS;
+  const livre = alt - 80 - (its.length + 1 + adm.length) * ITEM - BLOCO_OBRAS;
   const nMenu = Math.max(0, Math.min(extras.length - 1, Math.floor(livre / ITEM)));
   const noMenu = extras.slice(0, nMenu).concat(adm), noMais = extras.slice(nMenu);
   const r: string = X.route || "";
   const obAtual = r.startsWith("obra-") ? r.slice(5) : "";
   return (
     <div className="rail-in">
+      <a href="#" className="rail-logo" aria-label="LOCQUI, início"><img className="lpjlogo" src="/logo.png" alt="LOCQUI" /></a>
       {its.map((i) => (
         <a key={i.k} href={i.href} className={cx("rail-i", i.on && !mais && "on")} aria-current={i.on ? "page" : undefined}>
           <span className="rail-ic">
