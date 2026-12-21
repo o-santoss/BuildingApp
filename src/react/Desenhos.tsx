@@ -204,7 +204,7 @@ export default function Desenhos() {
   const emEstudo = grupos.filter((g) => g.ultima.estado === "estudo").length;
   const hoje = X.today(), h30 = X.addDays(hoje, -30);
   const revRecentes = todos.filter((d: any) => d.data && d.data >= h30).length;
-  const novo = () => setForm({ novo: true, d: { id: X.uid(), obraId: vista.obra && edOb(vista.obra) ? vista.obra : "", numero: "", titulo: "", fase: "exe", revisao: "0", data: hoje, estado: "estudo", autor: (X.membro && X.membro.nome) || "" } });
+  const novo = () => setForm({ novo: true, d: { id: X.uid(), obraId: vista.obra && edOb(vista.obra) ? vista.obra : "", numero: "", titulo: "", fase: (!consultar && vista.fase) || "exe", especialidade: consultar ? vista.esp : propria, revisao: "0", data: hoje, estado: "estudo", autor: (X.membro && X.membro.nome) || "" } });
   const novaRev = (g: any) => setForm({ novo: false, d: { ...g.ultima, id: X.uid(), revisao: proxRev(g.ultima.revisao), data: hoje, estado: "estudo", alteracoes: "", anexo: null, aprovadoEm: undefined, substituidoPor: undefined, autor: (X.membro && X.membro.nome) || g.ultima.autor || "" } });
   const aprovar = (d: any) => {
     X.list("desenhos").filter((x: any) => x.id !== d.id && chave(x) === chave(d) && x.estado === "aprovado")
