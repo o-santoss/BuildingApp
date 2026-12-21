@@ -147,13 +147,25 @@ const lerVista = (): Vista => {
   return { obra: "", fase: "", esp: "", q: "", estado: "" };
 };
 
+// Menu do lado do arquiteto (21/12/2026): as fases de «Projetos» e as especialidades de «Consultar desenhos»
+// abrem este ecrã já filtrado. «ds-ir» vem do menu para o ecrã; «ds-mudou» vai do ecrã para o menu (para marcar a linha).
+export const ESPEC_CONSULTA = (X: any) => ESPECIALIDADES.filter((x) => x !== propriaDe(X) && x !== "Outra");
+export const vistaDesenhos = lerVista;
+export function irDesenhos(p: Partial<Vista>) {
+  try { localStorage.setItem(UI_KEY, JSON.stringify({ ...lerVista(), q: "", estado: "", ...p })); } catch (e) { /* sem armazenamento */ }
+  window.dispatchEvent(new Event("ds-ir"));
+  window.dispatchEvent(new Event("ds-mudou"));
+  if (location.hash !== "#desenhos") location.hash = "#desenhos";
+}
+
 export default function Desenhos() {
   useLegacy();
   const X = L();
   const [vista, setVista] = useState<Vista>(lerVista);
   const [aberto, setAberto] = useState<Record<string, boolean>>({});
   const [form, setForm] = useState<{ d: any; novo: boolean } | null>(null);
-  useEffect(() => { try { localStorage.setItem(UI_KEY, JSON.stringify(vista)); } catch (e) { /* sem armazenamento */ } }, [vista]);
+  useEffect(() => { try { localStorage.setItem(UI_KEY, JSON.stringify(vista)); } catch (e) { /* sem armazenamento */ } window.dispatchEvent(new Event("ds-mudou")); }, [vista]);
+  useEffect(() => { const f = () => setVista(lerVista()); window.addEventListener("ds-ir", f); return () => window.removeEventListener("ds-ir", f); }, []);
   useSeguirFiltro((id) => setVista((v: any) => (v.obra === id ? v : { ...v, obra: id })));
   const todos = X.list("desenhos");
   const grupos = useMemo(() => {

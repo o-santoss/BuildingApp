@@ -1238,3 +1238,20 @@ body.rail #undo.ti,body.novo-menu #undo.ti:disabled{display:inline-flex!importan
 .ds-seta.on{background:var(--petroleo);color:#fff}.ds-seta.on b{color:inherit;opacity:.85}
 .ds-seta.zero:not(.on){color:var(--texto2)}
 .ds-modo button{padding:0 16px}
+/* logótipo maior (21/12/2026) */
+.rail-logo{width:72px;margin:4px 0 12px}
+#toplogo img{height:40px!important;max-height:none!important}
+/* menu do lado do arquiteto: Projetos com as fases e Consultar desenhos com as especialidades (21/12/2026) */
+.col2-grupo{display:flex;align-items:center}
+.col2-grupo .col2-i{flex:1}
+.col2-abrir{width:32px;height:32px;border:0;background:none;color:var(--texto);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.col2-abrir:hover{background:var(--divisoria)}
+.col2-abrir svg,.col2-seta{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.col2-abrir svg{width:15px;height:15px}
+.col2-sub{display:flex;flex-direction:column;gap:1px;padding:0 0 6px 8px}
+.col2-s{display:flex;align-items:center;gap:6px;min-height:30px;padding:4px 8px;border:0;border-radius:6px;background:none;color:var(--texto2);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.col2-s:hover{background:var(--divisoria)}
+.col2-s.on{background:var(--superficie);color:var(--texto);font-weight:600}
+.col2-s b{width:28px;flex:none;font-weight:700;color:var(--texto)}
+.col2-seta{width:10px;height:10px;flex:none;color:var(--laranja);stroke-width:2.6}
+body.com-col2 #col2:has(.col2-arq){width:244px}
