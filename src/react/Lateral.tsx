@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { convidado, cx, L, useLegacy } from "./bridge";
+import { convidado, cx, L, participante, useLegacy } from "./bridge";
 import { iconDe, menuDe, dicaBadge, rotuloCurto, rotuloGrupo } from "./NavMenu";
 import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
@@ -8,7 +8,7 @@ import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
 import { abrirGrupoObra, abrirItemObra, grupoDoItem, grupoObraAberto, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
-import { ESPEC_CONSULTA, irDesenhos, vistaDesenhos } from "./Desenhos";
+import { ESPEC_CONSULTA, ehArquiteto, irDesenhos, vistaDesenhos } from "./Desenhos";
 
 // Computador (PDF de 15/12/2026): o menu fica sempre recolhido aos ícones, com o nome por baixo,
 // e por baixo as 3 obras mais usadas (iniciais e cor de cada uma) e «Mais obras».
@@ -229,6 +229,7 @@ function colunaDe(X: any) {
   if (r === "definicoes" && X.perfil === "admin") return null;
   // Administração: os separadores estão no próprio ecrã, sem segunda coluna
   if (r === "definicoes" && X.perfil === "admin") return null;
+  if (participante(X) && ehArquiteto(X)) return <ColunaArquiteto X={X} />;
   if (novoMenu(X)) {
     const s = secaoDe(X);
     if (!s || s.q.length < 2 || s.g === "Mais") return null;
@@ -245,7 +246,7 @@ function colunaDe(X: any) {
       </div>
     );
   }
-  if (X.perfil === "arquiteto") return <ColunaArquiteto X={X} />;
+
   const { grupos, itens: it, bd, cur } = menuDe(X);
   const g = grupos.find(([n, hs]) => !["Conta", "Cadastro"].includes(n) && hs.includes(cur));
   if (!g) return null;

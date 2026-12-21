@@ -15,7 +15,10 @@ const ESTADOS: Record<string, [string, string]> = { estudo: ["Em estudo", "warn"
 const ESPECIALIDADES = ["Arquitetura", "Estruturas", "Águas e esgotos", "Eletricidade", "Telecomunicações (ITED)", "AVAC", "Gás", "Segurança contra incêndio", "Paisagismo", "Outra"];
 // Folha 1 do arquiteto (21/12/2026): a especialidade de quem está a ver. Os seus desenhos organizam-se pelas fases do
 // projeto; os das outras especialidades ficam em «Consultar desenhos». Por agora só se sabe a do arquiteto.
-const propriaDe = (X: any) => (X.perfil === "arquiteto" ? "Arquitetura" : "");
+// É arquiteto quem entra como arquiteto ou quem tem o papel de arquiteto num projeto desta empresa
+// (um convidado pode ser arquiteto num projeto e responsável noutro: o perfil geral passa a ser o de gestor).
+export const ehArquiteto = (X: any) => X.perfil === "arquiteto" || (!!X.meusPapeis && [...X.meusPapeis].some(([k, p]: [string, any]) => String(k).startsWith(X.empId + "/") && p && p.papel === "arquiteto"));
+const propriaDe = (X: any) => (ehArquiteto(X) ? "Arquitetura" : "");
 const UI_KEY = "lpjcdb-desenhos-vista";
 
 // Próxima revisão: 0 → 1, A → B, 1.2 → 1.3; se não der para adivinhar, acrescenta "+1".
