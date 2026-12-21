@@ -26,12 +26,24 @@ export function proxRev(r: string) {
 }
 const chave = (d: any) => (d.obraId || "") + "|" + String(d.numero || "").trim().toUpperCase();
 
+// Quem pode carregar e rever desenhos numa obra: quem edita obras ou projetos (administrador, construtor,
+// gestor de projeto) e, em cada projeto, o responsável e quem tem «Desenhos» nas áreas em que escreve
+// (por padrão o arquiteto e o engenheiro, como na base de dados).
+export function escreveDesenhos(X: any, obraId: string) {
+  if (X.can("obras", 2) || X.can("proj", 2)) return true;
+  const m = obraId && X.meusPapeis && X.empId ? X.meusPapeis.get(X.empId + "/" + obraId) : null;
+  if (!m) return false;
+  if (m.papel === "responsavel") return true;
+  const f = (window as any).LPJ_PERMISSOES;
+  return !!(f && f(m, X.permEmp || {}, true).includes("desenhos"));
+}
+
 function Formulario({ X, d, novoDesenho, fechar }: { X: any; d: any; novoDesenho: boolean; fechar: () => void }) {
   const [v, setV] = useState<any>(() => ({ ...d }));
   const [ficheiro, setFicheiro] = useState<File | null>(null);
   const [aGuardar, setAGuardar] = useState(false);
   const set = (k: string, x: any) => setV((o: any) => ({ ...o, [k]: x }));
-  const obras = X.list("obras").filter((o: any) => !o.arquivada || o.id === v.obraId).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
+  const obras = X.list("obras").filter((o: any) => (!o.arquivada || o.id === v.obraId) && (o.id === v.obraId || escreveDesenhos(X, o.id))).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const existe = !!X.S.desenhos[d.id];
   const anteriores = X.list("desenhos").filter((x: any) => x.id !== d.id && chave(x) === chave(v));
   const guardar = async (e: React.FormEvent) => {
@@ -115,7 +127,7 @@ function Formulario({ X, d, novoDesenho, fechar }: { X: any; d: any; novoDesenho
           </div>
           {fechada ? <div className="note" style={{ margin: "0 18px 10px" }}>Esta revisão já foi {d.estado === "aprovado" ? "aprovada" : "substituída"}: fica guardada tal como está e não se apaga. Para mudar o desenho, crie uma revisão nova.</div> : null}
           <div className="mf">
-            {existe && !fechada && X.can("obras", 2) ? <button type="button" className="btn danger" onClick={apagar}>Apagar revisão</button> : null}
+            {existe && !fechada && escreveDesenhos(X, d.obraId) ? <button type="button" className="btn danger" onClick={apagar}>Apagar revisão</button> : null}
             <span className="sp" />
             <button type="button" className="btn" onClick={fechar}>{fechada ? "Fechar" : "Cancelar"}</button>
             {fechada ? null : <button type="submit" className="btn primary" disabled={aGuardar}>{aGuardar ? "A guardar…" : "Guardar"}</button>}
@@ -152,7 +164,8 @@ export default function Desenhos() {
     });
   }, [todos]);
   if (!(X.can("obras") || X.can("proj"))) return <NoAccess X={X} />;
-  const ed = X.can("obras", 2) || X.can("proj", 2);
+  const ed = X.can("obras", 2) || X.can("proj", 2) || X.list("obras").some((o: any) => escreveDesenhos(X, o.id));
+  const edOb = (obraId: string) => escreveDesenhos(X, obraId);
   const q = vista.q.trim().toLowerCase();
   const vis = grupos
     .filter((g) => !vista.obra || g.ultima.obraId === vista.obra)
@@ -169,7 +182,7 @@ export default function Desenhos() {
   const emEstudo = grupos.filter((g) => g.ultima.estado === "estudo").length;
   const hoje = X.today(), h30 = X.addDays(hoje, -30);
   const revRecentes = todos.filter((d: any) => d.data && d.data >= h30).length;
-  const novo = () => setForm({ novo: true, d: { id: X.uid(), obraId: vista.obra || "", numero: "", titulo: "", fase: "exe", revisao: "0", data: hoje, estado: "estudo", autor: (X.membro && X.membro.nome) || "" } });
+  const novo = () => setForm({ novo: true, d: { id: X.uid(), obraId: vista.obra && edOb(vista.obra) ? vista.obra : "", numero: "", titulo: "", fase: "exe", revisao: "0", data: hoje, estado: "estudo", autor: (X.membro && X.membro.nome) || "" } });
   const novaRev = (g: any) => setForm({ novo: false, d: { ...g.ultima, id: X.uid(), revisao: proxRev(g.ultima.revisao), data: hoje, estado: "estudo", alteracoes: "", anexo: null, aprovadoEm: undefined, substituidoPor: undefined, autor: (X.membro && X.membro.nome) || g.ultima.autor || "" } });
   const aprovar = (d: any) => {
     X.list("desenhos").filter((x: any) => x.id !== d.id && chave(x) === chave(d) && x.estado === "aprovado")
@@ -250,8 +263,8 @@ export default function Desenhos() {
                     <td>{g.aprovada ? <span>Rev. {g.aprovada.revisao || "0"}</span> : <span className="muted">nenhuma aprovada</span>}</td>
                     <td className="r ds-acoes">
                       {u.anexo && u.anexo.id ? <button type="button" className="btn sm" onClick={() => abrir(u)}>Abrir</button> : null}
-                      {ed && u.estado === "estudo" ? <button type="button" className="btn sm primary" onClick={() => aprovar(u)}>Aprovar</button> : null}
-                      {ed ? <button type="button" className="btn sm" onClick={() => novaRev(g)}>Nova revisão</button> : null}
+                      {edOb(u.obraId) && u.estado === "estudo" ? <button type="button" className="btn sm primary" onClick={() => aprovar(u)}>Aprovar</button> : null}
+                      {edOb(u.obraId) ? <button type="button" className="btn sm" onClick={() => novaRev(g)}>Nova revisão</button> : null}
                       <button type="button" className="btn sm" aria-expanded={exp} aria-label={`Histórico de ${u.numero}`} onClick={() => setAberto({ ...aberto, [g.k]: !exp })}>
                         {exp ? "Fechar" : `Histórico (${g.revs.length})`}
                       </button>
@@ -288,8 +301,8 @@ export default function Desenhos() {
                               })() : null}
                               <div className="ds-rev-acoes">
                                 {r.anexo && r.anexo.id ? <button type="button" className="btn sm" onClick={() => abrir(r)}>{r.estado === "substituido" ? "Descarregar (marcado como substituído)" : "Abrir ficheiro"}</button> : <span className="muted">sem ficheiro</span>}
-                                {ed && r.estado !== "aprovado" ? <button type="button" className="btn sm" onClick={() => aprovar(r)}>Aprovar esta revisão</button> : null}
-                                {ed ? <button type="button" className="btn sm" onClick={() => setForm({ novo: false, d: r })}>Editar</button> : null}
+                                {edOb(r.obraId) && r.estado !== "aprovado" ? <button type="button" className="btn sm" onClick={() => aprovar(r)}>Aprovar esta revisão</button> : null}
+                                {edOb(r.obraId) ? <button type="button" className="btn sm" onClick={() => setForm({ novo: false, d: r })}>Editar</button> : null}
                               </div>
                             </li>
                           ))}
