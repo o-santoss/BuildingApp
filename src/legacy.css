@@ -1537,3 +1537,14 @@ body.com-col2 #col2:has(.col2-arq){width:244px}
 .ag-dica{font-size:12.5px;margin:-4px 0 8px}
 .ag-dup{margin-top:8px}
 .mp-nova{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--divisoria)}.mp-nova select{flex:1;min-width:140px;width:auto}
+/* Várias pessoas ou equipas numa tarefa (24/12/2026) */
+.tl-avs{display:inline-flex}.tl-avs .tl-av{border:2px solid var(--superficie)}.tl-avs .tl-av+.tl-av{margin-left:-9px}
+.tl-av.eq{background:#9B5138;font-size:10px}
+.tl-varios{min-width:240px;display:flex;flex-direction:column;gap:2px}
+.tl-esc-t{font-size:11.5px;color:var(--texto2);text-transform:uppercase;letter-spacing:.8px;padding:6px 8px 2px}
+.tl-esc-o{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:6px;font-size:14px;cursor:pointer}
+.tl-esc-o:hover{background:var(--divisoria)}.tl-esc-o.on{font-weight:600}
+.tl-esc-o input{width:17px;height:17px;margin:0;flex:none}
+.tl-esc-o .tl-av{width:26px;height:26px;font-size:10.5px}
+.tl-esc-limpar{border:0;background:none;color:var(--laranja);font:inherit;font-size:13px;text-align:left;padding:8px;cursor:pointer}
+.tf-quem{border:1px solid var(--divisoria2);border-radius:8px;padding:4px 8px;min-height:40px;display:flex;align-items:center;background:var(--superficie)}

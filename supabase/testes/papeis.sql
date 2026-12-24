@@ -195,3 +195,9 @@ insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','ta
 update registos set dados=dados||'{"gastasH":3}' where id='t-out';
 select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
 select 'arquiteto convidado: horas e prioridade na sua tarefa, horas na que criou, nada na dos outros' t,string_agg(id||':'||coalesce(dados->>'gastasH','—')||':'||coalesce(dados->>'prioridade','—'),';' order by id) as "esperado t-arq:1.5:alta;t-e2:2:—;t-out:—:—" from registos where id in ('t-arq','t-e2','t-out');
+-- várias pessoas numa tarefa: o convidado está na lista «responsaveis» (24/12/2026)
+insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','tarefas','t-var','ob2','{"titulo":"Mapa de vãos","responsavel":"Luís","responsaveis":["Luís","e2@fora.pt"]}');
+select pg_temp.como('a1000000-0000-0000-0000-000000000012','e2@fora.pt');
+update registos set dados=dados||'{"gastasH":0.5}' where id='t-var';
+select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
+select 'convidado numa lista de responsáveis regista horas' t,dados->>'gastasH' as "esperado 0.5" from registos where id='t-var';
