@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cx, L, useLegacy } from "./bridge";
 import { useFiltroObra } from "./filtro";
 
@@ -273,6 +273,66 @@ function Chip({ X, r, abrir }: { X: any; r: any; abrir: () => void }) {
   );
 }
 
+
+// Semana e Dia com a grelha das horas, como no Outlook: uma coluna por dia, as horas à esquerda,
+// cada reunião ocupa a sua duração e a linha de agora marca a hora atual no dia de hoje.
+const HORA_PX = 48;
+const nomeDia = (d: string) => { const n = DS[deIso(d).getDay()]; return n.replace(/^./, (c) => c.toUpperCase()) + (n.endsWith("a") ? "-feira" : ""); };
+const minDe = (h: string) => { const [a, b] = String(h || "09:00").split(":").map(Number); return a * 60 + (b || 0); };
+function faixas(rs: any[]) {
+  // reuniões que se sobrepõem ficam lado a lado
+  const ord = [...rs].sort((a, b) => minDe(a.hora) - minDe(b.hora));
+  const fim: number[] = []; const lane = new Map<string, number>();
+  ord.forEach((r) => { const i0 = minDe(r.hora); let k = fim.findIndex((f) => f <= i0); if (k < 0) { k = fim.length; fim.push(0); } fim[k] = i0 + (Number(r.duracao) || 60); lane.set(r.id, k); });
+  return { lane, n: Math.max(1, fim.length) };
+}
+function Grelha({ X, f, dias, hj, abrir, nova, ed, irDia }: { X: any; f: string; dias: string[]; hj: string; abrir: (r: any) => void; nova: (p: any) => void; ed: boolean; irDia: (d: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setAgora(new Date()), 60000); return () => clearInterval(t); }, []);
+  useEffect(() => { if (ref.current) ref.current.scrollTop = 7.5 * HORA_PX; }, [dias[0]]);
+  const minAgora = agora.getHours() * 60 + agora.getMinutes();
+  const SEMC = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const um = dias.length === 1;
+  return (
+    <div className={cx("ag-grelha", um && "um")} style={{ ["--n" as any]: dias.length }}>
+      <div className="ag-g-cab">
+        <span />
+        {dias.map((d) => (
+          <button key={d} type="button" className={cx("ag-g-dia", d === hj && "ag-hoje")} onClick={() => irDia(d)}>
+            <strong>{deIso(d).getDate()}</strong><span>{um ? nomeDia(d) : SEMC[deIso(d).getDay()]}</span>
+          </button>
+        ))}
+      </div>
+      <div className="ag-g-corpo" ref={ref}>
+        <div className="ag-g-horas">{Array.from({ length: 24 }, (_, h) => <span key={h} style={{ top: h * HORA_PX }}>{h ? String(h).padStart(2, "0") : ""}</span>)}</div>
+        {dias.map((d) => {
+          const rs = reunioesDe(X, f).filter((r: any) => r.data === d);
+          const { lane, n } = faixas(rs);
+          return (
+            <div key={d} className={cx("ag-g-col", d === hj && "ag-hoje")} onClick={(e) => {
+              if (!ed || e.target !== e.currentTarget) return;
+              const y = e.nativeEvent.offsetY; const m = Math.floor(y / HORA_PX * 2) * 30;
+              nova({ data: d, hora: String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") });
+            }}>
+              {rs.map((r: any) => {
+                const i0 = minDe(r.hora), du = Number(r.duracao) || 60, k = lane.get(r.id) || 0;
+                const ob = X.S.obras[r.obraId];
+                return (
+                  <button key={r.id} type="button" className="ag-g-ev" style={{ top: i0 / 60 * HORA_PX, height: Math.max(22, du / 60 * HORA_PX - 2), left: (k / n * 100) + "%", width: "calc(" + (100 / n) + "% - 4px)", ["--c" as any]: corDe(X, r.obraId) }} onClick={() => abrir(r)} title={r.hora + "–" + fim(r) + " · " + semEx(r.titulo)}>
+                    <b>{r.hora}</b> {semEx(r.titulo)}{du >= 45 && ob ? <small>{semEx(ob.designacao || ob.codigo)}</small> : null}
+                  </button>
+                );
+              })}
+              {d === hj ? <i className="ag-agora" style={{ top: minAgora / 60 * HORA_PX }} aria-hidden="true" /> : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const VISTAS: [string, string][] = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["lista", "Lista"]];
 const VKEY = "lpjcdb-agenda-vista";
 
@@ -311,12 +371,12 @@ export default function Agenda() {
     const linhas = cels[35].slice(0, 7) === cur.slice(0, 7) ? 6 : 5;
     corpo = (
       <div className="ag-mes" role="grid" aria-label={rotulo}>
-        {SEM.map((s) => <div key={s} className="ag-sem" role="columnheader">{s}</div>)}
+        {["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"].map((s, i) => <div key={s} className="ag-sem" role="columnheader"><span className="ag-so-pc">{s}</span><span className="ag-so-tel">{SEM[i]}</span></div>)}
         {cels.slice(0, linhas * 7).map((d) => {
           const rs = doDia(d);
           return (
-            <div key={d} role="gridcell" className={cx("ag-cel", d.slice(0, 7) !== cur.slice(0, 7) && "fora", d === hj && "hoje")} onClick={() => { setCur(d); setVista("dia"); }}>
-              <span className="ag-n">{deIso(d).getDate()}</span>
+            <div key={d} role="gridcell" className={cx("ag-cel", d.slice(0, 7) !== cur.slice(0, 7) && "fora", d === hj && "ag-hoje")} onClick={() => { setCur(d); setVista("dia"); }}>
+              <span className="ag-n">{deIso(d).getDate() === 1 ? <><span className="ag-so-pc">{"1 de " + MS[deIso(d).getMonth()].slice(0, 3)}</span><span className="ag-so-tel">01</span></> : String(deIso(d).getDate()).padStart(2, "0")}</span>
               {rs.slice(0, 3).map((r: any) => <Chip key={r.id} X={X} r={r} abrir={() => abrir(r)} />)}
               {rs.length > 3 ? <span className="ag-mais">+{rs.length - 3}</span> : null}
               {rs.length ? <span className="ag-pontos" aria-hidden="true">{rs.slice(0, 4).map((r: any) => <i key={r.id} style={{ background: corDe(X, r.obraId) }} />)}</span> : null}
@@ -325,32 +385,15 @@ export default function Agenda() {
         })}
       </div>
     );
-  } else if (vista === "semana") {
-    const ini = segunda(cur);
-    corpo = (
-      <div className="ag-semana">
-        {Array.from({ length: 7 }, (_, i) => mais(ini, i)).map((d, i) => {
-          const rs = doDia(d);
-          return (
-            <div key={d} className={cx("ag-col", d === hj && "hoje")}>
-              <button type="button" className="ag-col-cab" onClick={() => { setCur(d); setVista("dia"); }}><span>{SEM[i]}</span><strong>{deIso(d).getDate()}</strong></button>
-              {rs.map((r: any) => <Chip key={r.id} X={X} r={r} abrir={() => abrir(r)} />)}
-              {ed ? <button type="button" className="ag-novo-dia" aria-label={"Marcar reunião a " + diaLongo(d)} onClick={() => nova({ data: d })}>+</button> : null}
-            </div>
-          );
-        })}
-      </div>
-    );
-  } else if (vista === "dia") {
-    const rs = doDia(cur);
-    corpo = (
-      <section className="card mv-card">
-        <h3>{cur === hj ? "Hoje · " + diaLongo(cur) : diaLongo(cur)}</h3>
-        {rs.length ? rs.map((r: any) => (
-          <div key={r.id} className="ag-linha"><ReuniaoLinha X={X} r={r} abrir={ed ? () => setForm({ ...r }) : undefined} cancelar={ed && !terminou(X, r) ? () => cancelar(r) : undefined} /></div>
-        )) : <div className="cb muted">Não há reuniões neste dia.{ed ? " Use a caixa «Marcar» ou «+ Marcar reunião»." : ""}</div>}
-      </section>
-    );
+  } else if (vista === "semana" || vista === "dia") {
+    const dias = vista === "dia" ? [cur] : Array.from({ length: 7 }, (_, i) => mais(segunda(cur), i));
+    const doHoje = vista === "dia" ? doDia(cur) : [];
+    corpo = <><Grelha X={X} f={f} dias={dias} hj={hj} abrir={abrir} nova={nova} ed={ed} irDia={(d) => { setCur(d); setVista("dia"); }} />
+      {doHoje.length ? (
+        <section className="card mv-card">
+          {doHoje.map((r: any) => <div key={r.id} className="ag-linha"><ReuniaoLinha X={X} r={r} abrir={ed ? () => setForm({ ...r }) : undefined} cancelar={ed && !terminou(X, r) ? () => cancelar(r) : undefined} /></div>)}
+        </section>
+      ) : null}</>;
   } else {
     const lista = todas.filter((r: any) => terminou(X, r) === antigas);
     if (antigas) lista.reverse();
