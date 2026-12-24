@@ -14,8 +14,10 @@ const ESTADOS: [string, string, string][] = [["por-fazer", "Por fazer", ""], ["e
 const FASES: [string, string][] = [["", "Sem fase"], ["projeto", "Projeto"], ["licenciamento", "Licenciamento"], ["execucao", "Execução"], ["acompanhamento", "Acompanhamento de obra"], ["outra", "Outra"]];
 const AREAS = ["construtor", "arquiteto", "pm", "engenheiro", "encarregado", "admin"];
 const UI_KEY = "lpjcdb-tarefas-vista";
+// Prioridade (24/12/2026): bandeira com cor, como no ClickUp; toca-se para mudar.
+const PRIORIDADES: [string, string, string][] = [["", "Sem prioridade", ""], ["baixa", "Baixa", "#8A9099"], ["normal", "Normal", "#2F6F8F"], ["alta", "Alta", "#D49A1A"], ["urgente", "Urgente", "#C0392B"]];
 
-type Vista = { ver: "minhas" | "todas"; obra: string; area: string };
+type Vista = { ver: "minhas" | "todas"; obra: string; area: string; modo?: "lista" | "quadro" };
 
 export function eu(X: any) {
   // Quem está a usar: com contas reais, a pessoa da conta; sem contas, o perfil escolhido.
@@ -82,6 +84,11 @@ function Formulario({ X, t, fechar, me }: { X: any; t: any; fechar: () => void; 
                   {ESTADOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </select>
               </div>
+              <div className="fld"><label htmlFor="t-pri">Prioridade</label>
+                <select id="t-pri" value={v.prioridade || ""} onChange={(e) => set("prioridade", e.target.value)}>
+                  {PRIORIDADES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </div>
               <div className="fld"><label htmlFor="t-prazo">Prazo</label><input id="t-prazo" type="date" value={v.prazo || ""} onChange={(e) => set("prazo", e.target.value)} /></div>
               <div className="fld"><label htmlFor="t-est">Tempo estimado (horas)</label><input id="t-est" type="number" step="any" min="0" inputMode="decimal" value={v.estimativaH ?? ""} onChange={(e) => set("estimativaH", e.target.value)} /></div>
               {convidado(X) ? null : <div className="fld"><label htmlFor="t-gas">Tempo gasto (horas){v.cronoInicio ? " · cronómetro a contar" : ""}</label><input id="t-gas" type="number" step="any" min="0" inputMode="decimal" value={v.gastasH ?? ""} onChange={(e) => set("gastasH", e.target.value)} /></div>}
@@ -129,7 +136,7 @@ function Relogio({ desde }: { desde: string }) {
   useEffect(() => { const i = setInterval(() => setT((n) => n + 1), 1000); return () => clearInterval(i); }, []);
   return <span className="tc-relogio" aria-live="off">{relogio(Date.now() - new Date(desde).getTime())}</span>;
 }
-function TempoTarefa({ X, t, me }: { X: any; t: any; me: { id: string; nome: string } }) {
+function useTempo(X: any, t: any, me: { id: string; nome: string }) {
   const [mao, setMao] = useState(false);
   const [hh, setHh] = useState("");
   const [mm, setMm] = useState("");
@@ -153,6 +160,10 @@ function TempoTarefa({ X, t, me }: { X: any; t: any; me: { id: string; nome: str
     X.render(); X.toast("Acrescentado: " + fmtTempo(h) + ".");
     setMao(false); setHh(""); setMm("");
   };
+  return { mao, setMao, hh, setHh, mm, setMm, iniciar, parar, juntar };
+}
+function TempoTarefa({ X, t, me }: { X: any; t: any; me: { id: string; nome: string } }) {
+  const { mao, setMao, hh, setHh, mm, setMm, iniciar, parar, juntar } = useTempo(X, t, me);
   const apagar = () => X.askConfirm("Apagar a tarefa \"" + (t.titulo || "") + "\"? Não se pode desfazer.", "Apagar", () => { X.del("tarefas", t.id); X.render(); });
   const comTempo = !convidado(X);
   return (
@@ -184,6 +195,113 @@ export function nomesPessoas(X: any, me: { nome: string }) {
   return [...s].sort((a, b) => a.localeCompare(b, "pt"));
 }
 
+
+// ---------- Lista como no ClickUp (24/12/2026): grupos por estado, colunas Responsável, Prazo, Prioridade e Tempo ----------
+const iniciais = (n: string) => String(n || "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+const DSEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+function prazoTexto(X: any, d: string, hoje: string) {
+  const dias = Math.round((new Date(d + "T12:00:00").getTime() - new Date(hoje + "T12:00:00").getTime()) / 86400000);
+  if (dias === 0) return "Hoje";
+  if (dias === 1) return "Amanhã";
+  if (dias === -1) return "Ontem";
+  if (dias > 1 && dias < 7) return DSEM[new Date(d + "T12:00:00").getDay()];
+  return X.fdate(d);
+}
+function TempoCelula({ X, t, me }: { X: any; t: any; me: { id: string; nome: string } }) {
+  const { mao, setMao, hh, setHh, mm, setMm, iniciar, parar, juntar } = useTempo(X, t, me);
+  const g = X.num(t.gastasH);
+  return (
+    <div className="tl-tempo">
+      {t.cronoInicio ? (
+        <button type="button" className="tl-play on" onClick={parar} aria-label={"Parar o cronómetro de " + t.titulo}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" /></svg></button>
+      ) : (
+        <button type="button" className="tl-play" onClick={iniciar} aria-label={"Iniciar a tarefa " + t.titulo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg></button>
+      )}
+      <span className="tl-t">{t.cronoInicio ? <Relogio desde={t.cronoInicio} /> : g > 0 ? fmtTempo(g) : <span className="muted">—</span>}{t.cronoInicio && g > 0 ? <small className="muted"> + {fmtTempo(g)}</small> : null}</span>
+      <button type="button" className="tl-mais" aria-expanded={mao} aria-label={"Pôr à mão o tempo de " + t.titulo} title="Esqueceu-se de iniciar? Ponha aqui o tempo" onClick={() => setMao(!mao)}>+</button>
+      {mao ? (
+        <div className="tl-pop" role="dialog" aria-label="Tempo gasto">
+          <strong>Quanto tempo levou?</strong>
+          <div className="tl-pop-l">
+            <label>Horas<input type="number" min="0" step="1" inputMode="numeric" value={hh} onChange={(e) => setHh(e.target.value)} autoFocus /></label>
+            <label>Minutos<input type="number" min="0" max="59" step="5" inputMode="numeric" value={mm} onChange={(e) => setMm(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") juntar(); if (e.key === "Escape") setMao(false); }} /></label>
+          </div>
+          <div className="tl-pop-b"><button type="button" className="btn sm" onClick={() => setMao(false)}>Cancelar</button><button type="button" className="btn sm primary" onClick={juntar}>Acrescentar</button></div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+function ListaTarefas({ X, ts, me, hoje, abrir, mover, criar }: { X: any; ts: any[]; me: { id: string; nome: string }; hoje: string; abrir: (t: any) => void; mover: (t: any, e: string) => void; criar: (titulo: string, estado: string) => void }) {
+  const [fechados, setFechados] = useState<Record<string, boolean>>({ feita: true });
+  const [novaEm, setNovaEm] = useState("");
+  const [txt, setTxt] = useState("");
+  const comTempo = !convidado(X);
+  const ORDEM: [string, string, string][] = [ESTADOS[1], ESTADOS[0], ESTADOS[2]];
+  const proxPri = (t: any) => { const i = PRIORIDADES.findIndex((p) => p[0] === (t.prioridade || "")); return PRIORIDADES[(i + 1) % PRIORIDADES.length][0]; };
+  const icEstado = (k: string) => k === "feita" ? <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" className="cheio" /><path d="M8 12.5l3 3 5-6" className="visto" /></svg>
+    : k === "em-curso" ? <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" className="cheio" /></svg>
+    : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" strokeDasharray="3 3" /></svg>;
+  const seguinte = (k: string) => (k === "por-fazer" ? "em-curso" : k === "em-curso" ? "feita" : "por-fazer");
+  const gravarNova = (estado: string) => { const v = txt.trim(); if (v) criar(v, estado); setTxt(""); };
+  return (
+    <div className="tl" role="table" aria-label="Tarefas">
+      <div className={cx("tl-l tl-cab", !comTempo && "sem-tempo")} role="row">
+        <span role="columnheader">Nome</span><span role="columnheader">Responsável</span><span role="columnheader">Prazo</span><span role="columnheader">Prioridade</span>{comTempo ? <span role="columnheader">Tempo</span> : null}
+      </div>
+      {ORDEM.map(([k, l, c]) => {
+        const grupo = ts.filter((t: any) => (t.estado || "por-fazer") === k);
+        const aberto = !fechados[k];
+        return (
+          <div key={k} className="tl-grupo" role="rowgroup">
+            <div className="tl-gcab">
+              <button type="button" className="tl-seta" aria-expanded={aberto} aria-label={(aberto ? "Fechar " : "Abrir ") + l} onClick={() => setFechados({ ...fechados, [k]: aberto })}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={aberto ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6"} /></svg>
+              </button>
+              <span className={cx("tl-pill", "tl-" + k)}>{icEstado(k)}{l.toUpperCase()}</span>
+              <span className="muted">{grupo.length}</span>
+              <button type="button" className="tl-add-cab" aria-label={"Nova tarefa em " + l} onClick={() => { setFechados({ ...fechados, [k]: false }); setNovaEm(k); setTxt(""); }}>+</button>
+            </div>
+            {aberto ? (
+              <>
+                {grupo.map((t: any) => {
+                  const ob = t.obraId && X.S.obras[t.obraId];
+                  const late = t.estado !== "feita" && t.prazo && t.prazo < hoje;
+                  const pri = PRIORIDADES.find((p) => p[0] === (t.prioridade || "")) || PRIORIDADES[0];
+                  return (
+                    <div key={t.id} className={cx("tl-l", t.estado === "feita" && "feita", !comTempo && "sem-tempo")} role="row">
+                      <span className="tl-nome" role="cell">
+                        <button type="button" className={cx("tl-est", "tl-" + (t.estado || "por-fazer"))} aria-label={"Passar a " + (ESTADOS.find((e) => e[0] === seguinte(t.estado || "por-fazer")) || ["", ""])[1]} title="Mudar o estado" onClick={() => mover(t, seguinte(t.estado || "por-fazer"))}>{icEstado(t.estado || "por-fazer")}</button>
+                        <button type="button" className="tl-titulo" onClick={() => abrir(t)}><span>{t.titulo}</span>{ob ? <small className="mono muted">{ob.codigo}</small> : null}</button>
+                      </span>
+                      <span role="cell">{t.responsavel ? <span className="tl-av" title={t.responsavel}>{iniciais(t.responsavel)}</span> : <button type="button" className="tl-vazio" aria-label="Escolher responsável" onClick={() => abrir(t)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M3 20c0-3.5 3-6 7-6M18 15v6M15 18h6" /></svg></button>}</span>
+                      <span role="cell">{t.prazo ? <button type="button" className={cx("tl-prazo", late && "neg")} onClick={() => abrir(t)}>{prazoTexto(X, t.prazo, hoje)}</button> : <button type="button" className="tl-vazio" aria-label="Escolher prazo" onClick={() => abrir(t)}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4M16 15v5M13.5 17.5h5" /></svg></button>}</span>
+                      <span role="cell"><button type="button" className={cx("tl-pri", !pri[0] && "tl-vazio")} style={{ ["--pc" as any]: pri[2] || "currentColor" }} aria-label={"Prioridade: " + pri[1] + ". Tocar para mudar"} onClick={() => { X.put("tarefas", t.id, { ...t, prioridade: proxPri(t), atualizado: X.nowIso() }); X.render(); }}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" className={pri[0] ? "cheia" : ""} /></svg>{pri[0] ? <span>{pri[1]}</span> : null}
+                      </button></span>
+                      {comTempo ? <span role="cell"><TempoCelula X={X} t={t} me={me} /></span> : null}
+                    </div>
+                  );
+                })}
+                {novaEm === k ? (
+                  <div className="tl-l tl-nova" role="row">
+                    <span className="tl-nome" role="cell">
+                      <span className="tl-est">{icEstado(k)}</span>
+                      <input autoFocus aria-label="Nome da tarefa nova" placeholder="Nome da tarefa e Enter" value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") gravarNova(k); if (e.key === "Escape") { setNovaEm(""); setTxt(""); } }} onBlur={() => { gravarNova(k); setNovaEm(""); }} />
+                    </span>
+                  </div>
+                ) : (
+                  <button type="button" className="tl-adicionar" onClick={() => { setNovaEm(k); setTxt(""); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></svg>Adicionar tarefa</button>
+                )}
+              </>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function TarefasCompleto() {
   useLegacy();
   const X = L();
@@ -210,6 +328,11 @@ function TarefasCompleto() {
   const obrasComTarefas = X.list("obras").filter((o: any) => todas.some((t: any) => t.obraId === o.id) || (!o.arquivada && X.ATIVAS.includes(o.estado)) || o.id === vista.obra)
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const nova = () => setAberta({ id: X.uid(), titulo: "", estado: "por-fazer", area: AREAS.includes(String(X.papelProjeto || "")) ? String(X.papelProjeto) : X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId: vista.obra && vista.obra !== "-" ? vista.obra : "", fase: "", criadoPor: me, criado: X.nowIso() });
+  const modo = vista.modo || "lista";
+  const criar = (titulo: string, estado: string) => {
+    const base = { id: X.uid(), titulo, estado, area: AREAS.includes(String(X.papelProjeto || "")) ? String(X.papelProjeto) : X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId: vista.obra && vista.obra !== "-" ? vista.obra : "", fase: "", criadoPor: me, criado: X.nowIso() };
+    X.put("tarefas", base.id, base); X.render();
+  };
   const mover = (t: any, estado: string) => {
     const o = { ...(estado === "feita" ? pararCronometro(X, t) : t), estado, atualizado: X.nowIso() };
     if (estado === "feita") o.feitaEm = X.today(); else delete o.feitaEm;
@@ -283,7 +406,13 @@ function TarefasCompleto() {
         <Kpi l="Tempo estimado" v={X.nf(somaH("estimativaH", ts.filter((t: any) => t.estado !== "feita")), 1) + " h"} s="nas tarefas por acabar" />
         {convidado(X) ? null : <Kpi l="Tempo gasto" v={X.nf(somaH("gastasH", ts), 1) + " h"} s="registado nas tarefas" />}
       </div>
-      {!ts.length ? (
+      <div className="seg tf-modo" role="tablist" aria-label="Como ver">
+        <button type="button" role="tab" aria-selected={modo === "lista"} className={cx(modo === "lista" && "on")} onClick={() => setVista({ ...vista, modo: "lista" })}>Lista</button>
+        <button type="button" role="tab" aria-selected={modo === "quadro"} className={cx(modo === "quadro" && "on")} onClick={() => setVista({ ...vista, modo: "quadro" })}>Quadro</button>
+      </div>
+      {modo === "lista" && (ts.length || todas.length) ? (
+        <ListaTarefas X={X} ts={ts} me={me} hoje={hoje} abrir={setAberta} mover={mover} criar={criar} />
+      ) : !ts.length ? (
         <div className="card">
           <Empty t={todas.length ? "Nenhuma tarefa com estes filtros" : "Ainda não há tarefas"} p={todas.length ? "Mude os filtros ou veja o quadro geral." : "Crie a primeira: o que é para fazer, quem faz, até quando e quanto tempo deve levar."}>
             <button type="button" className="btn primary" onClick={nova}>Nova tarefa</button>
