@@ -1515,3 +1515,15 @@ body.com-col2 #col2:has(.col2-arq){width:244px}
 .tl-subadd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media (hover:none){.tl-subadd{opacity:1}}
 .tl-est-h{width:44px}
+/* Uma cor por linha (24/12/2026): fundo alternado para seguir a linha de ponta a ponta,
+   faixa à esquerda com a cor do estado e marca da prioridade */
+.tl-grupo .tl-l:not(.tl-cab):not(.tl-nova){position:relative;box-shadow:inset 5px 0 0 var(--ec,transparent)}
+.tl-grupo .tl-l:not(.tl-cab):nth-of-type(even){background:color-mix(in srgb,var(--ec,var(--divisoria)) 13%,transparent)}
+.tl-grupo .tl-l:not(.tl-cab):nth-of-type(odd){background:color-mix(in srgb,var(--ec,var(--divisoria)) 4%,transparent)}
+.tl-c-em-curso{--ec:var(--petroleo)}
+.tl-c-por-fazer{--ec:#A6998F}
+.tl-c-feita{--ec:#2E7D4F}
+.tl-grupo .tl-l:not(.tl-cab):hover{background:color-mix(in srgb,var(--ec,var(--divisoria)) 20%,transparent)}
+.tl-l.tl-sub{box-shadow:inset 4px 0 0 var(--ec,transparent),inset 34px 0 0 color-mix(in srgb,var(--ec) 6%,transparent)!important}
+.mt table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--petroleo) 5%,transparent)}
+.mt table tbody tr:hover td{background:color-mix(in srgb,var(--petroleo) 11%,transparent)}

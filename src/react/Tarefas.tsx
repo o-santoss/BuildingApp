@@ -292,7 +292,7 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
                   const late = t.estado !== "feita" && t.prazo && t.prazo < hoje;
                   const pri = PRIORIDADES.find((p) => p[0] === (t.prioridade || "")) || PRIORIDADES[0];
                   return (
-                    <div key={t.id} className={cx("tl-l", t.estado === "feita" && "feita", !comTempo && "sem-tempo", sub && "tl-sub")} role="row">
+                    <div key={t.id} className={cx("tl-l", "tl-c-" + (t.estado || "por-fazer"), t.estado === "feita" && "feita", !comTempo && "sem-tempo", sub && "tl-sub")} style={{ ["--pc" as any]: (PRIORIDADES.find((p) => p[0] === (t.prioridade || "")) || PRIORIDADES[0])[2] || "transparent" }} role="row">
                       <span className="tl-nome" role="cell">
                         <button type="button" className={cx("tl-est", "tl-" + (t.estado || "por-fazer"))} aria-label={"Passar a " + (ESTADOS.find((e) => e[0] === seguinte(t.estado || "por-fazer")) || ["", ""])[1]} title="Mudar o estado" onClick={() => mover(t, seguinte(t.estado || "por-fazer"))}>{icEstado(t.estado || "por-fazer")}</button>
                         {!sub && subsDe(t).length ? <button type="button" className="tl-subseta" aria-expanded={!subFech[t.id]} aria-label={(subFech[t.id] ? "Mostrar" : "Esconder") + " as subtarefas"} onClick={() => setSubFech({ ...subFech, [t.id]: !subFech[t.id] })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={subFech[t.id] ? "M9 6l6 6-6 6" : "M6 9l6 6 6-6"} /></svg></button> : null}
