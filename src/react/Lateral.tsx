@@ -229,7 +229,14 @@ function colunaDe(X: any) {
   if (r === "definicoes" && X.perfil === "admin") return null;
   // Administração: os separadores estão no próprio ecrã, sem segunda coluna
   if (r === "definicoes" && X.perfil === "admin") return null;
-  if (participante(X) && ehArquiteto(X)) return <ColunaArquiteto X={X} />;
+  // A segunda coluna mostra só o que pertence ao botão escolhido à esquerda (24/12/2026):
+  // Hoje e Agenda não têm coluna; o menu do arquiteto só aparece nas obras.
+  if (participante(X) && !novoMenu(X)) {
+    const m = menuDe(X);
+    if (["resumo", "agenda"].includes(m.cur)) return null;
+    const gr = m.grupos.find(([n, hs]) => !["Conta", "Cadastro"].includes(n) && hs.includes(m.cur));
+    if (ehArquiteto(X) && gr && gr[0] === "As minhas obras") return <ColunaArquiteto X={X} />;
+  }
   if (novoMenu(X)) {
     const s = secaoDe(X);
     if (!s || s.q.length < 2 || s.g === "Mais") return null;
