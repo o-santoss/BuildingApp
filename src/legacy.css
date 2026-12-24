@@ -1378,3 +1378,4 @@ body.com-col2 #col2:has(.col2-arq){width:244px}
 .ag-cel.fora{opacity:1;color:var(--texto2);background:color-mix(in srgb,var(--divisoria) 30%,transparent)}
 @media (max-width:820px){.ag-sem{text-align:center;padding:6px 0;font-size:11px}}
 .ag-so-tel{display:none}@media (max-width:820px){.ag-so-pc{display:none}.ag-so-tel{display:inline}}
+.ag-nav{flex:1 0 auto}.ag-vistas{flex:none;margin-left:auto}
