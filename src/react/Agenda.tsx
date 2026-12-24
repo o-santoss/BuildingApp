@@ -102,6 +102,7 @@ function Formulario({ X, r, fechar }: { X: any; r: any; fechar: () => void }) {
           </div>
           <div className="fld"><label htmlFor="ag-n">Notas (ordem de trabalhos)</label><textarea id="ag-n" rows={3} value={v.notas || ""} onChange={(e) => set("notas", e.target.value)} /></div>
           <button type="submit" className="btn primary mv-grande">Guardar</button>
+          {X.S.reunioes && X.S.reunioes[v.id] ? <button type="button" className="btn mv-grande ag-dup" onClick={() => { const c = { ...v, id: X.uid(), estado: "marcada" }; X.put("reunioes", c.id, c); X.render(); fechar(); X.toast("Reunião copiada. Arraste-a ou abra-a para mudar o dia."); }}>Copiar esta reunião</button> : null}
         </div>
       </form>
     </div>
@@ -162,10 +163,36 @@ const segunda = (t: string) => { const d = deIso(t); return mais(t, -((d.getDay(
 const CORES = ["#9B5138", "#455738", "#2F6F8F", "#8A6A2E", "#7A4E8C", "#3F7F73", "#A0465F", "#5B6470"];
 
 const corDe = (X: any, obraId: string) => { const i = X.list("obras").findIndex((o: any) => o.id === obraId); return CORES[(i < 0 ? 0 : i) % CORES.length]; };
-function Chip({ X, r, abrir }: { X: any; r: any; abrir: () => void }) {
+
+// Arrastar reuniões (24/12/2026): arrastar muda o dia (e a hora, na Semana e no Dia); com Ctrl, Alt ou ⌘ carregado ao largar, faz uma cópia.
+const TIPO_DND = "application/x-locqui-reuniao";
+const copiaAoLargar = (e: React.DragEvent) => e.ctrlKey || e.altKey || e.metaKey;
+function largarReuniao(X: any, e: React.DragEvent, data: string, hora?: string) {
+  const id = e.dataTransfer.getData(TIPO_DND);
+  const r = id && X.S.reunioes && X.S.reunioes[id];
+  if (!r) return;
+  const novo = { ...r, data, ...(hora ? { hora } : {}) };
+  if (copiaAoLargar(e)) {
+    const c = { ...novo, id: X.uid(), estado: "marcada", criadoPor: (X.membro && X.membro.nome) || r.criadoPor || "" };
+    X.put("reunioes", c.id, c); X.render(); X.toast("Reunião copiada para " + diaLongo(data) + (hora ? " às " + hora : "") + ".");
+  } else {
+    if (novo.data === r.data && novo.hora === r.hora) return;
+    X.put("reunioes", r.id, novo); X.render(); X.toast("Reunião passada para " + diaLongo(data) + (hora ? " às " + hora : "") + ".");
+  }
+}
+const arrastavel = (ed: boolean, r: any) => (ed ? {
+  draggable: true,
+  onDragStart: (e: React.DragEvent) => { e.dataTransfer.setData(TIPO_DND, r.id); e.dataTransfer.effectAllowed = "copyMove"; },
+} : {});
+const alvo = (ed: boolean, ao: (e: React.DragEvent) => void) => (ed ? {
+  onDragOver: (e: React.DragEvent) => { if (Array.from(e.dataTransfer.types).includes(TIPO_DND)) { e.preventDefault(); e.dataTransfer.dropEffect = copiaAoLargar(e) ? "copy" : "move"; (e.currentTarget as HTMLElement).classList.add("ag-alvo"); } },
+  onDragLeave: (e: React.DragEvent) => (e.currentTarget as HTMLElement).classList.remove("ag-alvo"),
+  onDrop: (e: React.DragEvent) => { e.preventDefault(); (e.currentTarget as HTMLElement).classList.remove("ag-alvo"); ao(e); },
+} : {});
+function Chip({ X, r, abrir, ed }: { X: any; r: any; abrir: () => void; ed: boolean }) {
   const ob = X.S.obras[r.obraId];
   return (
-    <button type="button" className="ag-chip" style={{ ["--c" as any]: corDe(X, r.obraId) }} title={r.hora + " · " + semEx(r.titulo) + (ob ? " · " + semEx(ob.designacao || ob.codigo) : "")} onClick={(e) => { e.stopPropagation(); abrir(); }}>
+    <button type="button" className="ag-chip" {...arrastavel(ed, r)} style={{ ["--c" as any]: corDe(X, r.obraId) }} title={r.hora + " · " + semEx(r.titulo) + (ob ? " · " + semEx(ob.designacao || ob.codigo) : "")} onClick={(e) => { e.stopPropagation(); abrir(); }}>
       <b>{r.hora}</b> {semEx(r.titulo)}
     </button>
   );
@@ -208,7 +235,11 @@ function Grelha({ X, f, dias, hj, abrir, nova, ed, irDia }: { X: any; f: string;
           const rs = reunioesDe(X, f).filter((r: any) => r.data === d);
           const { lane, n } = faixas(rs);
           return (
-            <div key={d} className={cx("ag-g-col", d === hj && "ag-hoje")} onClick={(e) => {
+            <div key={d} className={cx("ag-g-col", d === hj && "ag-hoje")} {...alvo(ed, (e) => {
+              const y = e.clientY - (e.currentTarget as HTMLElement).getBoundingClientRect().top;
+              const m = Math.max(0, Math.min(23 * 60 + 45, Math.round(y / HORA_PX * 4) * 15));
+              largarReuniao(X, e, d, String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"));
+            })} onClick={(e) => {
               if (!ed || e.target !== e.currentTarget) return;
               const y = e.nativeEvent.offsetY; const m = Math.floor(y / HORA_PX * 2) * 30;
               nova({ data: d, hora: String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") });
@@ -217,7 +248,7 @@ function Grelha({ X, f, dias, hj, abrir, nova, ed, irDia }: { X: any; f: string;
                 const i0 = minDe(r.hora), du = Number(r.duracao) || 60, k = lane.get(r.id) || 0;
                 const ob = X.S.obras[r.obraId];
                 return (
-                  <button key={r.id} type="button" className="ag-g-ev" style={{ top: i0 / 60 * HORA_PX, height: Math.max(22, du / 60 * HORA_PX - 2), left: (k / n * 100) + "%", width: "calc(" + (100 / n) + "% - 4px)", ["--c" as any]: corDe(X, r.obraId) }} onClick={() => abrir(r)} title={r.hora + "–" + fim(r) + " · " + semEx(r.titulo)}>
+                  <button key={r.id} type="button" className="ag-g-ev" {...arrastavel(ed, r)} style={{ top: i0 / 60 * HORA_PX, height: Math.max(22, du / 60 * HORA_PX - 2), left: (k / n * 100) + "%", width: "calc(" + (100 / n) + "% - 4px)", ["--c" as any]: corDe(X, r.obraId) }} onClick={() => abrir(r)} title={r.hora + "–" + fim(r) + " · " + semEx(r.titulo)}>
                     <b>{r.hora}</b> {semEx(r.titulo)}{du >= 45 && ob ? <small>{semEx(ob.designacao || ob.codigo)}</small> : null}
                   </button>
                 );
@@ -273,9 +304,9 @@ export default function Agenda() {
         {cels.slice(0, linhas * 7).map((d) => {
           const rs = doDia(d);
           return (
-            <div key={d} role="gridcell" className={cx("ag-cel", d.slice(0, 7) !== cur.slice(0, 7) && "fora", d === hj && "ag-hoje")} onClick={() => { setCur(d); setVista("dia"); }}>
+            <div key={d} role="gridcell" className={cx("ag-cel", d.slice(0, 7) !== cur.slice(0, 7) && "fora", d === hj && "ag-hoje")} onClick={() => { setCur(d); setVista("dia"); }} {...alvo(ed, (e) => largarReuniao(X, e, d))}>
               <span className="ag-n">{deIso(d).getDate() === 1 ? <><span className="ag-so-pc">{"1 de " + MS[deIso(d).getMonth()].slice(0, 3)}</span><span className="ag-so-tel">01</span></> : String(deIso(d).getDate()).padStart(2, "0")}</span>
-              {rs.slice(0, 3).map((r: any) => <Chip key={r.id} X={X} r={r} abrir={() => abrir(r)} />)}
+              {rs.slice(0, 3).map((r: any) => <Chip key={r.id} X={X} r={r} abrir={() => abrir(r)} ed={ed} />)}
               {rs.length > 3 ? <span className="ag-mais">+{rs.length - 3}</span> : null}
               {rs.length ? <span className="ag-pontos" aria-hidden="true">{rs.slice(0, 4).map((r: any) => <i key={r.id} style={{ background: corDe(X, r.obraId) }} />)}</span> : null}
             </div>
@@ -335,6 +366,7 @@ export default function Agenda() {
           {VISTAS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={vista === k} className={cx(vista === k && "on")} onClick={() => setVista(k)}>{l}</button>)}
         </div>
       </div>
+      {ed && vista !== "lista" ? <p className="muted ag-dica">Arraste uma reunião para outro dia{vista === "mes" ? "" : " ou hora"}. Para a copiar, carregue em Ctrl (ou Alt) ao largar.</p> : null}
       {corpo}
       {form ? <Formulario X={X} r={form} fechar={() => setForm(null)} /> : null}
     </div>

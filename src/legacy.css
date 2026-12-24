@@ -1531,3 +1531,8 @@ body.com-col2 #col2:has(.col2-arq){width:244px}
 .tf-sub-l{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400}
 .tf-sub-l input{width:18px;height:18px}
 .tf-sub-nova{display:flex;gap:8px}.tf-sub-nova input{flex:1}
+/* Agenda: arrastar e copiar reuniões (24/12/2026) */
+.ag-chip[draggable="true"],.ag-g-ev[draggable="true"]{cursor:grab}
+.ag-alvo{outline:2px dashed var(--laranja);outline-offset:-2px;background:color-mix(in srgb,var(--laranja) 8%,transparent)!important}
+.ag-dica{font-size:12.5px;margin:-4px 0 8px}
+.ag-dup{margin-top:8px}
