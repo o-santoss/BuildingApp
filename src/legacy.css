@@ -1527,3 +1527,8 @@ body.com-col2 #col2:has(.col2-arq){width:244px}
 .tl-l.tl-sub{box-shadow:inset 4px 0 0 var(--ec,transparent),inset 34px 0 0 color-mix(in srgb,var(--ec) 6%,transparent)!important}
 .mt table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--petroleo) 5%,transparent)}
 .mt table tbody tr:hover td{background:color-mix(in srgb,var(--petroleo) 11%,transparent)}
+/* Botões Lista · Quadro · Mapa do tempo bem visíveis (24/12/2026) */
+.tf-modo{background:var(--superficie);border:1px solid var(--divisoria2);border-radius:10px;padding:3px;gap:3px;display:inline-flex}
+.tf-modo button{border-radius:7px;min-height:36px;color:var(--texto);font-weight:600}
+.tf-modo button:not(.on):hover{background:var(--divisoria)}
+.tf-modo button.on{background:var(--petroleo);color:#fff}
