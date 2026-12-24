@@ -30,6 +30,38 @@ const lerVista = (): Vista => {
   return { ver: "minhas", obra: "", area: "" };
 };
 
+
+// Subtarefas dentro da janela da tarefa (24/12/2026): ver, marcar como feitas e acrescentar.
+function SubtarefasForm({ X, t, me }: { X: any; t: any; me: { id: string; nome: string } }) {
+  const [txt, setTxt] = useState("");
+  const [, setN] = useState(0);
+  if (t.paiId) { const pai = X.S.tarefas && X.S.tarefas[t.paiId]; return pai ? <p className="muted" style={{ margin: "9px 0 0" }}>Subtarefa de «{pai.titulo}».</p> : null; }
+  const subs = X.list("tarefas").filter((x: any) => x.paiId === t.id).sort((a: any, b: any) => String(a.criado || "").localeCompare(String(b.criado || "")));
+  const juntar = () => {
+    const v = txt.trim(); if (!v) return;
+    const o = { id: X.uid(), titulo: v, estado: "por-fazer", area: t.area || "", responsavel: t.responsavel || me.nome, obraId: t.obraId || "", fase: t.fase || "", criadoPor: me, criado: X.nowIso(), paiId: t.id };
+    X.put("tarefas", o.id, o); X.render(); setTxt(""); setN((n) => n + 1);
+  };
+  return (
+    <div className="fld tf-subs" style={{ marginTop: 9 }}>
+      <span className="lbl">Subtarefas{subs.length ? " · " + subs.filter((x: any) => x.estado === "feita").length + "/" + subs.length + " feitas" : ""}</span>
+      {subs.map((x: any) => (
+        <label key={x.id} className="tf-sub-l">
+          <input type="checkbox" checked={x.estado === "feita"} onChange={(e) => { X.put("tarefas", x.id, { ...x, estado: e.target.checked ? "feita" : "por-fazer", feitaEm: e.target.checked ? X.today() : undefined, atualizado: X.nowIso() }); X.render(); setN((n) => n + 1); }} />
+          <span className={x.estado === "feita" ? "muted" : ""} style={x.estado === "feita" ? { textDecoration: "line-through" } : undefined}>{x.titulo}</span>
+          {x.responsavel ? <span className="muted"> · {x.responsavel}</span> : null}
+        </label>
+      ))}
+      {X.S.tarefas && X.S.tarefas[t.id] ? (
+        <div className="tf-sub-nova">
+          <input aria-label="Nova subtarefa" placeholder="Nova subtarefa e Enter" value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); juntar(); } }} />
+          <button type="button" className="btn sm" onClick={juntar}>Juntar</button>
+        </div>
+      ) : <span className="muted" style={{ fontSize: 12.5 }}>Grave a tarefa primeiro; depois pode juntar subtarefas.</span>}
+    </div>
+  );
+}
+
 function Formulario({ X, t, fechar, me }: { X: any; t: any; fechar: () => void; me: { id: string; nome: string } }) {
   const [v, setV] = useState<any>(() => ({ ...t }));
   const set = (k: string, x: any) => setV((o: any) => ({ ...o, [k]: x }));
@@ -93,6 +125,7 @@ function Formulario({ X, t, fechar, me }: { X: any; t: any; fechar: () => void; 
               <div className="fld"><label htmlFor="t-est">Tempo estimado (horas)</label><input id="t-est" type="number" step="any" min="0" inputMode="decimal" value={v.estimativaH ?? ""} onChange={(e) => set("estimativaH", e.target.value)} /></div>
               {<div className="fld"><label htmlFor="t-gas">Tempo gasto (horas){v.cronoInicio ? " · cronómetro a contar" : ""}</label><input id="t-gas" type="number" step="any" min="0" inputMode="decimal" value={v.gastasH ?? ""} onChange={(e) => set("gastasH", e.target.value)} /></div>}
             </div>
+            <SubtarefasForm X={X} t={v} me={me} />
             <div className="fld" style={{ marginTop: 9 }}><label htmlFor="t-desc">Notas</label><textarea id="t-desc" rows={3} value={v.descricao || ""} onChange={(e) => set("descricao", e.target.value)} /></div>
             <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>Criada por {v.criadoPor ? v.criadoPor.nome : me.nome}.</p>
           </div>
@@ -298,7 +331,7 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
                         {!sub && subsDe(t).length ? <button type="button" className="tl-subseta" aria-expanded={!subFech[t.id]} aria-label={(subFech[t.id] ? "Mostrar" : "Esconder") + " as subtarefas"} onClick={() => setSubFech({ ...subFech, [t.id]: !subFech[t.id] })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={subFech[t.id] ? "M9 6l6 6-6 6" : "M6 9l6 6 6-6"} /></svg></button> : null}
                         <button type="button" className="tl-titulo" onClick={() => abrir(t)}><span>{t.titulo}</span></button>
                         {!sub && subsDe(t).length ? <span className="tl-subcont" title="Subtarefas feitas">{subsDe(t).filter((x: any) => x.estado === "feita").length}/{subsDe(t).length}</span> : null}
-                        {!sub ? <button type="button" className="tl-subadd" aria-label={"Nova subtarefa de " + t.titulo} title="Nova subtarefa" onClick={() => { setSubFech({ ...subFech, [t.id]: false }); setNovaSub(t.id); setTxt(""); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v9a3 3 0 0 0 3 3h9M14 12l4 4-4 4" /></svg></button> : null}
+                        {!sub ? <button type="button" className="tl-subadd" aria-label={"Nova subtarefa de " + t.titulo} title="Nova subtarefa" onClick={() => { setSubFech({ ...subFech, [t.id]: false }); setNovaSub(t.id); setTxt(""); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v9a3 3 0 0 0 3 3h9M14 12l4 4-4 4" /></svg><span>Subtarefa</span></button> : null}
                       </span>
                       <span role="cell"><Escolher rotulo={"Responsável de " + t.titulo} botao={t.responsavel ? <><span className="tl-av">{iniciais(t.responsavel)}</span><span className="tl-nm">{t.responsavel.split(" ")[0]}</span></> : <span className="tl-vazio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M3 20c0-3.5 3-6 7-6M18 15v6M15 18h6" /></svg></span>}
                         opcoes={[["", "Sem responsável"], ...pessoas.map((n) => [n, n] as [string, string])]} valor={t.responsavel || ""} mostrar={(k, l) => k ? <><span className="tl-av">{iniciais(k)}</span>{l}</> : <span className="muted">{l}</span>} escolher={(v) => grava(t, { responsavel: v })} /></span>
@@ -532,6 +565,7 @@ function TarefasCompleto() {
     return { o, pj, hEst: somaH("estimativaH", tt), hGas: somaH("gastasH", tt), est, gas, hon };
   }).filter(Boolean) : [];
 
+  const pessoasQ = nomesPessoas(X, me);
   const Cartao = ({ t }: { t: any }) => {
     const ob = t.obraId && X.S.obras[t.obraId];
     const late = t.estado !== "feita" && t.prazo && t.prazo < hoje;
@@ -546,7 +580,15 @@ function TarefasCompleto() {
             {t.fase ? <span className="muted">{(FASES.find((f) => f[0] === t.fase) || ["", ""])[1]}</span> : null}
           </span>
           <span className="tc-meta">
-            <span>{t.responsavel || "Sem responsável"}</span>
+          </span>
+        </button>
+        <div className="tc-resp" onClick={(e) => e.stopPropagation()}>
+          <Escolher rotulo={"Quem faz: " + t.titulo} botao={t.responsavel ? <><span className="tl-av">{iniciais(t.responsavel)}</span><span className="tl-nm">{t.responsavel}</span></> : <span className="muted">+ Quem faz?</span>}
+            opcoes={[["", "Sem responsável"], ...pessoasQ.map((n: string) => [n, n] as [string, string])]} valor={t.responsavel || ""} mostrar={(k, l) => k ? <><span className="tl-av">{iniciais(k)}</span>{l}</> : <span className="muted">{l}</span>}
+            escolher={(v) => { X.put("tarefas", t.id, { ...t, responsavel: v, atualizado: X.nowIso() }); X.render(); }} />
+        </div>
+        <button type="button" className="tc-main tc-main2" onClick={() => setAberta(t)} aria-label={"Abrir tarefa " + t.titulo}>
+          <span className="tc-meta">
             {t.prazo ? <span className={late ? "neg" : "muted"}>{late ? "Atrasada · " : ""}{X.fdate(t.prazo)}</span> : null}
             {!X.blank(t.estimativaH) || X.num(t.gastasH) > 0 ? <span className="muted">{[!X.blank(t.estimativaH) ? X.nf(t.estimativaH, 1) + " h est." : "", X.num(t.gastasH) > 0 ? fmtTempo(X.num(t.gastasH)) + " gastas" : ""].filter(Boolean).join(" · ")}</span> : null}
           </span>
