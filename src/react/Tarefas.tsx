@@ -1,7 +1,7 @@
 import { novoMenu, useMovel } from "./Construtor";
 import { TarefasMovel, emCompleto, pedirCompleto } from "./Movel";
 import { useSeguirFiltro } from "./filtro";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { L, useLegacy, cx } from "./bridge";
 import { Pill, Kpi, Head, Empty } from "./Ui";
 
@@ -17,7 +17,7 @@ const UI_KEY = "lpjcdb-tarefas-vista";
 // Prioridade (24/12/2026): bandeira com cor, como no ClickUp; toca-se para mudar.
 const PRIORIDADES: [string, string, string][] = [["", "Sem prioridade", ""], ["baixa", "Baixa", "#8A9099"], ["normal", "Normal", "#2F6F8F"], ["alta", "Alta", "#D49A1A"], ["urgente", "Urgente", "#C0392B"]];
 
-type Vista = { ver: "minhas" | "todas"; obra: string; area: string; modo?: "lista" | "quadro" };
+type Vista = { ver: "minhas" | "todas"; obra: string; area: string; modo?: "lista" | "quadro" | "tempo" };
 
 export function eu(X: any) {
   // Quem está a usar: com contas reais, a pessoa da conta; sem contas, o perfil escolhido.
@@ -224,7 +224,7 @@ function TempoCelula({ X, t, me }: { X: any; t: any; me: { id: string; nome: str
       ) : (
         <button type="button" className="tl-play" onClick={iniciar} aria-label={"Iniciar a tarefa " + t.titulo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg></button>
       )}
-      <span className="tl-t">{t.cronoInicio ? <Relogio desde={t.cronoInicio} /> : g > 0 ? fmtTempo(g) : <span className="muted">—</span>}{t.cronoInicio && g > 0 ? <small className="muted"> + {fmtTempo(g)}</small> : null}</span>
+      <span className="tl-t">{t.cronoInicio ? <Relogio desde={t.cronoInicio} /> : fmtTempo(g)}{t.cronoInicio && g > 0 ? <small className="muted"> + {fmtTempo(g)}</small> : null}</span>
       <button type="button" className="tl-mais" aria-expanded={mao} aria-label={"Pôr à mão o tempo de " + t.titulo} title="Esqueceu-se de iniciar? Ponha aqui o tempo" onClick={() => setMao(!mao)}>+</button>
       {mao ? (
         <div className="tl-pop" role="dialog" aria-label="Tempo gasto">
@@ -265,7 +265,7 @@ function Escolher({ rotulo, botao, opcoes, valor, mostrar, escolher }: { rotulo:
     </div>
   );
 }
-function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: any; ts: any[]; me: { id: string; nome: string }; hoje: string; abrir: (t: any) => void; mover: (t: any, e: string) => void; vistaObra: string; criar: (titulo: string, estado: string, obraId: string) => void }) {
+function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: any; ts: any[]; me: { id: string; nome: string }; hoje: string; abrir: (t: any) => void; mover: (t: any, e: string) => void; vistaObra: string; criar: (titulo: string, estado: string, obraId: string, paiId?: string) => void }) {
   const [fechados, setFechados] = useState<Record<string, boolean>>({});
   const fechado = (k: string) => (k in fechados ? fechados[k] : k.endsWith("|feita"));
   const [novaEm, setNovaEm] = useState("");
@@ -274,6 +274,11 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
   const comTempo = true;
   const pessoas = nomesPessoas(X, me);
   const grava = (t: any, mud: any) => { X.put("tarefas", t.id, { ...t, ...mud, atualizado: X.nowIso() }); X.render(); };
+  // Subtarefas (24/12/2026): tarefas com «paiId»; aparecem por baixo da tarefa principal, com o seu estado, responsável e tempo.
+  const [subFech, setSubFech] = useState<Record<string, boolean>>({});
+  const [novaSub, setNovaSub] = useState("");
+  const subsDe = (t: any) => X.list("tarefas").filter((x: any) => x.paiId === t.id).sort((a: any, b: any) => String(a.criado || "").localeCompare(String(b.criado || "")));
+  const criarSub = (titulo: string, pai: any) => criar(titulo, "por-fazer", pai.obraId || "", pai.id);
   // uma secção por obra, como os projetos do ClickUp; as tarefas sem obra ficam no fim
   const obrasL: string[] = [...new Set(ts.map((t: any) => String(t.obraId || "")))].sort((a, b) => (!a ? 1 : !b ? -1 : String((X.S.obras[a] || {}).codigo).localeCompare(String((X.S.obras[b] || {}).codigo))));
   if (!obrasL.length) obrasL.push(vistaObra && vistaObra !== "-" ? vistaObra : "");
@@ -282,12 +287,41 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
     : k === "em-curso" ? <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" className="cheio" /></svg>
     : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" strokeDasharray="3 3" /></svg>;
   const seguinte = (k: string) => (k === "por-fazer" ? "em-curso" : k === "em-curso" ? "feita" : "por-fazer");
+  // uma linha de tarefa; as subtarefas aparecem por baixo, um pouco para dentro
+  const linha = (t: any, sub: boolean): any => {
+                  const late = t.estado !== "feita" && t.prazo && t.prazo < hoje;
+                  const pri = PRIORIDADES.find((p) => p[0] === (t.prioridade || "")) || PRIORIDADES[0];
+                  return (
+                    <div key={t.id} className={cx("tl-l", t.estado === "feita" && "feita", !comTempo && "sem-tempo", sub && "tl-sub")} role="row">
+                      <span className="tl-nome" role="cell">
+                        <button type="button" className={cx("tl-est", "tl-" + (t.estado || "por-fazer"))} aria-label={"Passar a " + (ESTADOS.find((e) => e[0] === seguinte(t.estado || "por-fazer")) || ["", ""])[1]} title="Mudar o estado" onClick={() => mover(t, seguinte(t.estado || "por-fazer"))}>{icEstado(t.estado || "por-fazer")}</button>
+                        {!sub && subsDe(t).length ? <button type="button" className="tl-subseta" aria-expanded={!subFech[t.id]} aria-label={(subFech[t.id] ? "Mostrar" : "Esconder") + " as subtarefas"} onClick={() => setSubFech({ ...subFech, [t.id]: !subFech[t.id] })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={subFech[t.id] ? "M9 6l6 6-6 6" : "M6 9l6 6 6-6"} /></svg></button> : null}
+                        <button type="button" className="tl-titulo" onClick={() => abrir(t)}><span>{t.titulo}</span></button>
+                        {!sub && subsDe(t).length ? <span className="tl-subcont" title="Subtarefas feitas">{subsDe(t).filter((x: any) => x.estado === "feita").length}/{subsDe(t).length}</span> : null}
+                        {!sub ? <button type="button" className="tl-subadd" aria-label={"Nova subtarefa de " + t.titulo} title="Nova subtarefa" onClick={() => { setSubFech({ ...subFech, [t.id]: false }); setNovaSub(t.id); setTxt(""); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v9a3 3 0 0 0 3 3h9M14 12l4 4-4 4" /></svg></button> : null}
+                      </span>
+                      <span role="cell"><Escolher rotulo={"Responsável de " + t.titulo} botao={t.responsavel ? <><span className="tl-av">{iniciais(t.responsavel)}</span><span className="tl-nm">{t.responsavel.split(" ")[0]}</span></> : <span className="tl-vazio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M3 20c0-3.5 3-6 7-6M18 15v6M15 18h6" /></svg></span>}
+                        opcoes={[["", "Sem responsável"], ...pessoas.map((n) => [n, n] as [string, string])]} valor={t.responsavel || ""} mostrar={(k, l) => k ? <><span className="tl-av">{iniciais(k)}</span>{l}</> : <span className="muted">{l}</span>} escolher={(v) => grava(t, { responsavel: v })} /></span>
+                      <span role="cell" className="tl-data">
+                        <button type="button" className={cx(t.prazo ? "tl-prazo" : "tl-vazio", late && "neg")} aria-label={"Data limite de " + t.titulo + (t.prazo ? ": " + X.fdate(t.prazo) : "")} onClick={(e) => { const inp = (e.currentTarget.nextSibling as HTMLInputElement); try { inp.showPicker(); } catch (er) { inp.focus(); inp.click(); } }}>
+                          {t.prazo ? prazoTexto(X, t.prazo, hoje) : <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4M16 15v5M13.5 17.5h5" /></svg>}
+                        </button>
+                        <input type="date" tabIndex={-1} aria-hidden="true" className="tl-data-inp" value={t.prazo || ""} onChange={(e) => grava(t, { prazo: e.target.value })} />
+                        {t.prazo ? <button type="button" className="tl-limpar" aria-label="Tirar a data limite" onClick={() => grava(t, { prazo: "" })}>×</button> : null}
+                      </span>
+                      <span role="cell"><Escolher rotulo={"Prioridade de " + t.titulo} botao={<span className={cx("tl-pri", !pri[0] && "tl-vazio")} style={{ ["--pc" as any]: pri[2] || "currentColor" }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" className={pri[0] ? "cheia" : ""} /></svg>{pri[0] ? <span>{pri[1]}</span> : null}</span>}
+                        opcoes={PRIORIDADES.map(([k, l]) => [k, l] as [string, string])} valor={t.prioridade || ""} mostrar={(k, l) => { const c = (PRIORIDADES.find((x) => x[0] === k) || PRIORIDADES[0])[2]; return <span className="tl-pri" style={{ ["--pc" as any]: c || "currentColor" }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" className={k ? "cheia" : ""} /></svg>{l}</span>; }} escolher={(v) => grava(t, { prioridade: v })} /></span>
+                      <span role="cell"><input className="tl-est-h" type="number" min="0" step="0.5" inputMode="decimal" aria-label={"Tempo estimado de " + t.titulo + ", em horas"} placeholder="—" defaultValue={X.blank(t.estimativaH) ? "" : String(t.estimativaH)} key={t.id + ":" + (t.estimativaH ?? "")} onBlur={(e) => { const v = e.target.value; if (String(v) !== String(t.estimativaH ?? "")) grava(t, { estimativaH: v }); }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} /><span className="muted tl-h">h</span></span>
+                      {comTempo ? <span role="cell"><TempoCelula X={X} t={t} me={me} /></span> : null}
+                    </div>
+                  );
+  };
   const gravarNova = (estado: string, obraId: string) => { const v = txt.trim(); if (v) criar(v, estado, obraId); setTxt(""); };
   return (
     <div className="tl" role="table" aria-label="Tarefas">
       {obrasL.map((oid) => {
         const ob = oid ? X.S.obras[oid] : null;
-        const doProj = ts.filter((t: any) => (t.obraId || "") === oid);
+        const doProj = ts.filter((t: any) => (t.obraId || "") === oid && !(t.paiId && X.S.tarefas && X.S.tarefas[t.paiId]));
         const projAberto = !fechado("o:" + oid);
         return (
         <section key={oid || "-"} className="tl-proj" aria-label={nomeProj(X, ob)}>
@@ -298,12 +332,12 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={projAberto ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6"} /></svg>
               </button>
               <h2>{nomeProj(X, ob)}</h2>
-              <span className="muted">{doProj.length}</span>
+              <span className="muted">{doProj.length} {doProj.length === 1 ? "tarefa" : "tarefas"} · {fmtTempo(X.sum(doProj, (t: any) => X.num(t.gastasH)))} gastas{X.sum(doProj, (t: any) => X.num(t.estimativaH)) ? " de " + X.nf(X.sum(doProj, (t: any) => X.num(t.estimativaH)), 1) + " h estimadas" : ""}</span>
             </div>
           </div>
           {projAberto ? <>
           <div className={cx("tl-l tl-cab", !comTempo && "sem-tempo")} role="row">
-            <span role="columnheader">Nome</span><span role="columnheader">Responsável</span><span role="columnheader">Data limite</span><span role="columnheader">Prioridade</span>{comTempo ? <span role="columnheader">Cronómetro</span> : null}
+            <span role="columnheader">Nome</span><span role="columnheader">Responsável</span><span role="columnheader">Data limite</span><span role="columnheader">Prioridade</span><span role="columnheader">Estimado</span>{comTempo ? <span role="columnheader">Tempo gasto</span> : null}
           </div>
       {ORDEM.map(([k, l, c]) => {
         const grupo = doProj.filter((t: any) => (t.estado || "por-fazer") === k);
@@ -321,30 +355,20 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
             </div>
             {aberto ? (
               <>
-                {grupo.map((t: any) => {
-                  const late = t.estado !== "feita" && t.prazo && t.prazo < hoje;
-                  const pri = PRIORIDADES.find((p) => p[0] === (t.prioridade || "")) || PRIORIDADES[0];
-                  return (
-                    <div key={t.id} className={cx("tl-l", t.estado === "feita" && "feita", !comTempo && "sem-tempo")} role="row">
-                      <span className="tl-nome" role="cell">
-                        <button type="button" className={cx("tl-est", "tl-" + (t.estado || "por-fazer"))} aria-label={"Passar a " + (ESTADOS.find((e) => e[0] === seguinte(t.estado || "por-fazer")) || ["", ""])[1]} title="Mudar o estado" onClick={() => mover(t, seguinte(t.estado || "por-fazer"))}>{icEstado(t.estado || "por-fazer")}</button>
-                        <button type="button" className="tl-titulo" onClick={() => abrir(t)}><span>{t.titulo}</span></button>
-                      </span>
-                      <span role="cell"><Escolher rotulo={"Responsável de " + t.titulo} botao={t.responsavel ? <><span className="tl-av">{iniciais(t.responsavel)}</span><span className="tl-nm">{t.responsavel.split(" ")[0]}</span></> : <span className="tl-vazio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M3 20c0-3.5 3-6 7-6M18 15v6M15 18h6" /></svg></span>}
-                        opcoes={[["", "Sem responsável"], ...pessoas.map((n) => [n, n] as [string, string])]} valor={t.responsavel || ""} mostrar={(k, l) => k ? <><span className="tl-av">{iniciais(k)}</span>{l}</> : <span className="muted">{l}</span>} escolher={(v) => grava(t, { responsavel: v })} /></span>
-                      <span role="cell" className="tl-data">
-                        <button type="button" className={cx(t.prazo ? "tl-prazo" : "tl-vazio", late && "neg")} aria-label={"Data limite de " + t.titulo + (t.prazo ? ": " + X.fdate(t.prazo) : "")} onClick={(e) => { const inp = (e.currentTarget.nextSibling as HTMLInputElement); try { inp.showPicker(); } catch (er) { inp.focus(); inp.click(); } }}>
-                          {t.prazo ? prazoTexto(X, t.prazo, hoje) : <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4M16 15v5M13.5 17.5h5" /></svg>}
-                        </button>
-                        <input type="date" tabIndex={-1} aria-hidden="true" className="tl-data-inp" value={t.prazo || ""} onChange={(e) => grava(t, { prazo: e.target.value })} />
-                        {t.prazo ? <button type="button" className="tl-limpar" aria-label="Tirar a data limite" onClick={() => grava(t, { prazo: "" })}>×</button> : null}
-                      </span>
-                      <span role="cell"><Escolher rotulo={"Prioridade de " + t.titulo} botao={<span className={cx("tl-pri", !pri[0] && "tl-vazio")} style={{ ["--pc" as any]: pri[2] || "currentColor" }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" className={pri[0] ? "cheia" : ""} /></svg>{pri[0] ? <span>{pri[1]}</span> : null}</span>}
-                        opcoes={PRIORIDADES.map(([k, l]) => [k, l] as [string, string])} valor={t.prioridade || ""} mostrar={(k, l) => { const c = (PRIORIDADES.find((x) => x[0] === k) || PRIORIDADES[0])[2]; return <span className="tl-pri" style={{ ["--pc" as any]: c || "currentColor" }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" className={k ? "cheia" : ""} /></svg>{l}</span>; }} escolher={(v) => grava(t, { prioridade: v })} /></span>
-                      {comTempo ? <span role="cell"><TempoCelula X={X} t={t} me={me} /></span> : null}
-                    </div>
-                  );
-                })}
+                {grupo.map((t: any) => (
+                  <Fragment key={t.id}>
+                    {linha(t, false)}
+                    {!subFech[t.id] ? subsDe(t).map((x: any) => linha(x, true)) : null}
+                    {novaSub === t.id ? (
+                      <div className="tl-l tl-nova tl-sub" role="row">
+                        <span className="tl-nome" role="cell">
+                          <span className="tl-est">{icEstado("por-fazer")}</span>
+                          <input autoFocus aria-label={"Nome da subtarefa de " + t.titulo} placeholder="Nome da subtarefa e Enter" value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { const v = txt.trim(); if (v) criarSub(v, t); setTxt(""); } if (e.key === "Escape") { setNovaSub(""); setTxt(""); } }} onBlur={() => { const v = txt.trim(); if (v) criarSub(v, t); setTxt(""); setNovaSub(""); }} />
+                        </span>
+                      </div>
+                    ) : null}
+                  </Fragment>
+                ))}
                 {novaEm === gk ? (
                   <div className="tl-l tl-nova" role="row">
                     <span className="tl-nome" role="cell">
@@ -364,6 +388,96 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
         </section>
         );
       })}
+    </div>
+  );
+}
+
+
+// Mapa do tempo (24/12/2026): quanto tempo está a levar cada tarefa, por projeto, face ao estimado; e o total por pessoa.
+function MapaTempo({ X, ts }: { X: any; ts: any[] }) {
+  const [ver, setVer] = useState<"projetos" | "pessoas">("projetos");
+  const obrasL: string[] = [...new Set(ts.map((t: any) => String(t.obraId || "")))].sort((a, b) => (!a ? 1 : !b ? -1 : String((X.S.obras[a] || {}).codigo).localeCompare(String((X.S.obras[b] || {}).codigo))));
+  const gasto = (t: any) => X.num(t.gastasH) + (t.cronoInicio ? (Date.now() - new Date(t.cronoInicio).getTime()) / 3600000 : 0);
+  const Barra = ({ g, e }: { g: number; e: number }) => {
+    const max = Math.max(g, e, 0.01);
+    const passou = e > 0 && g > e;
+    return (
+      <span className="mt-barra" title={fmtTempo(g) + (e ? " de " + X.nf(e, 1) + " h estimadas" : "")}>
+        {e > 0 ? <i className="mt-est" style={{ width: (e / max) * 100 + "%" }} /> : null}
+        <i className={cx("mt-gas", passou && "passou")} style={{ width: (g / max) * 100 + "%" }} />
+      </span>
+    );
+  };
+  const Pct = ({ g, e }: { g: number; e: number }) => (e > 0 ? <Pill t={X.nf((g / e) * 100, 0) + " %"} cls={g > e ? "bad" : g > e * 0.8 ? "warn" : "ok"} /> : <span className="muted">—</span>);
+  const csv = () => {
+    const l = [["Projeto", "Tarefa", "Responsável", "Estado", "Estimado (h)", "Gasto (h)"]];
+    ts.forEach((t: any) => { const ob = t.obraId && X.S.obras[t.obraId]; l.push([nomeProj(X, ob), t.titulo, t.responsavel || "", (ESTADOS.find((e) => e[0] === t.estado) || ["", ""])[1], String(X.num(t.estimativaH)).replace(".", ","), String(Math.round(gasto(t) * 100) / 100).replace(".", ",")]); });
+    const txt = "\ufeff" + l.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const u = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = u; a.download = X.today().replace(/-/g, "") + "-Mapa do tempo das tarefas.csv"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 2000);
+  };
+  const pessoas = [...new Set(ts.map((t: any) => t.responsavel || "Sem responsável"))].sort((a, b) => a.localeCompare(b, "pt"));
+  const totG = X.sum(ts, gasto), totE = X.sum(ts, (t: any) => X.num(t.estimativaH));
+  return (
+    <div className="mt">
+      <div className="mt-topo">
+        <div className="seg" role="tablist" aria-label="Ver o tempo por">
+          <button type="button" role="tab" aria-selected={ver === "projetos"} className={cx(ver === "projetos" && "on")} onClick={() => setVer("projetos")}>Por projeto</button>
+          <button type="button" role="tab" aria-selected={ver === "pessoas"} className={cx(ver === "pessoas" && "on")} onClick={() => setVer("pessoas")}>Por pessoa</button>
+        </div>
+        <span className="mt-tot"><strong>{fmtTempo(totG)}</strong> gastas{totE ? <> de <strong>{X.nf(totE, 1)} h</strong> estimadas</> : null}</span>
+        <button type="button" className="btn sm" onClick={csv}>Descarregar (Excel)</button>
+      </div>
+      <p className="muted mt-leg"><i className="mt-sw gas" /> gasto <i className="mt-sw est" /> estimado <i className="mt-sw passou" /> passou do estimado</p>
+      {ver === "projetos" ? obrasL.map((oid) => {
+        const ob = oid ? X.S.obras[oid] : null;
+        const doP = ts.filter((t: any) => String(t.obraId || "") === oid);
+        // as subtarefas ficam logo a seguir à sua tarefa
+        const tt = doP.filter((t: any) => !t.paiId || !doP.some((x: any) => x.id === t.paiId)).sort((a: any, b: any) => gasto(b) - gasto(a))
+          .flatMap((t: any) => [t, ...doP.filter((x: any) => x.paiId === t.id)]);
+        const g = X.sum(tt, gasto), e = X.sum(tt, (t: any) => X.num(t.estimativaH));
+        return (
+          <section key={oid || "-"} className="card mt-proj">
+            <div className="ch"><h3>{nomeProj(X, ob)}</h3><span className="muted">{fmtTempo(g)}{e ? " de " + X.nf(e, 1) + " h" : ""}</span></div>
+            <div className="tw">
+              <table>
+                <colgroup><col /><col style={{ width: "16%" }} /><col style={{ width: "10%" }} /><col style={{ width: "11%" }} /><col style={{ width: "26%" }} /><col style={{ width: "8%" }} /></colgroup>
+                <thead><tr><th>Tarefa</th><th>Responsável</th><th className="r">Estimado</th><th className="r">Gasto</th><th /><th className="r">%</th></tr></thead>
+                <tbody>
+                  {tt.map((t: any) => (
+                    <tr key={t.id}>
+                      <td>{t.paiId ? <span className="muted">↳ </span> : null}{t.titulo}{t.cronoInicio ? <span className="mt-agora"> · a contar</span> : null}</td>
+                      <td>{t.responsavel || "—"}</td>
+                      <td className="r">{X.num(t.estimativaH) ? X.nf(t.estimativaH, 1) + " h" : "—"}</td>
+                      <td className="r">{fmtTempo(gasto(t))}</td>
+                      <td><Barra g={gasto(t)} e={X.num(t.estimativaH)} /></td>
+                      <td className="r"><Pct g={gasto(t)} e={X.num(t.estimativaH)} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot><tr><td colSpan={2}><strong>Total do projeto</strong></td><td className="r"><strong>{e ? X.nf(e, 1) + " h" : "—"}</strong></td><td className="r"><strong>{fmtTempo(g)}</strong></td><td><Barra g={g} e={e} /></td><td className="r"><Pct g={g} e={e} /></td></tr></tfoot>
+              </table>
+            </div>
+          </section>
+        );
+      }) : (
+        <section className="card mt-proj">
+          <div className="tw">
+            <table>
+              <colgroup><col /><col style={{ width: "10%" }} /><col style={{ width: "10%" }} /><col style={{ width: "11%" }} /><col style={{ width: "30%" }} /><col style={{ width: "8%" }} /></colgroup>
+              <thead><tr><th>Pessoa</th><th className="r">Tarefas</th><th className="r">Estimado</th><th className="r">Gasto</th><th /><th className="r">%</th></tr></thead>
+              <tbody>
+                {pessoas.map((n) => {
+                  const tt = ts.filter((t: any) => (t.responsavel || "Sem responsável") === n);
+                  const g = X.sum(tt, gasto), e = X.sum(tt, (t: any) => X.num(t.estimativaH));
+                  return <tr key={n}><td>{n}</td><td className="r">{tt.length}</td><td className="r">{e ? X.nf(e, 1) + " h" : "—"}</td><td className="r">{fmtTempo(g)}</td><td><Barra g={g} e={e} /></td><td className="r"><Pct g={g} e={e} /></td></tr>;
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -395,8 +509,8 @@ function TarefasCompleto() {
     .sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const nova = () => setAberta({ id: X.uid(), titulo: "", estado: "por-fazer", area: AREAS.includes(String(X.papelProjeto || "")) ? String(X.papelProjeto) : X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId: vista.obra && vista.obra !== "-" ? vista.obra : "", fase: "", criadoPor: me, criado: X.nowIso() });
   const modo = vista.modo || "lista";
-  const criar = (titulo: string, estado: string, obraId: string) => {
-    const base = { id: X.uid(), titulo, estado, area: AREAS.includes(String(X.papelProjeto || "")) ? String(X.papelProjeto) : X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId, fase: "", criadoPor: me, criado: X.nowIso() };
+  const criar = (titulo: string, estado: string, obraId: string, paiId?: string) => {
+    const base = { id: X.uid(), titulo, estado, area: AREAS.includes(String(X.papelProjeto || "")) ? String(X.papelProjeto) : X.perfil && AREAS.includes(X.perfil) ? X.perfil : "construtor", responsavel: me.nome, obraId, fase: "", criadoPor: me, criado: X.nowIso(), ...(paiId ? { paiId } : {}) };
     X.put("tarefas", base.id, base); X.render();
   };
   const mover = (t: any, estado: string) => {
@@ -466,7 +580,7 @@ function TarefasCompleto() {
           {AREAS.map((a) => <option key={a} value={a}>{(X.PERFIS[a] || {}).nome || a}</option>)}
         </select>
       </div>
-      {modo === "lista" ? null : <div className="kpis">
+      {modo !== "quadro" ? null : <div className="kpis">
         <Kpi l="Por fazer" v={String(ts.filter((t: any) => t.estado === "por-fazer").length)} s={atrasadas ? atrasadas + " atrasada(s)" : "nenhuma atrasada"} cls={atrasadas ? "bad" : "hl"} />
         <Kpi l="Em curso" v={String(ts.filter((t: any) => t.estado === "em-curso").length)} />
         <Kpi l="Tempo estimado" v={X.nf(somaH("estimativaH", ts.filter((t: any) => t.estado !== "feita")), 1) + " h"} s="nas tarefas por acabar" />
@@ -475,8 +589,10 @@ function TarefasCompleto() {
       <div className="seg tf-modo" role="tablist" aria-label="Como ver">
         <button type="button" role="tab" aria-selected={modo === "lista"} className={cx(modo === "lista" && "on")} onClick={() => setVista({ ...vista, modo: "lista" })}>Lista</button>
         <button type="button" role="tab" aria-selected={modo === "quadro"} className={cx(modo === "quadro" && "on")} onClick={() => setVista({ ...vista, modo: "quadro" })}>Quadro</button>
+        <button type="button" role="tab" aria-selected={modo === "tempo"} className={cx(modo === "tempo" && "on")} onClick={() => setVista({ ...vista, modo: "tempo" })}>Mapa do tempo</button>
       </div>
-      {modo === "lista" && (ts.length || todas.length) ? (
+      {modo === "tempo" && ts.length ? <MapaTempo X={X} ts={ts} /> : null}
+      {modo === "tempo" && ts.length ? null : modo === "lista" && (ts.length || todas.length) ? (
         <ListaTarefas X={X} ts={ts} me={me} hoje={hoje} abrir={setAberta} mover={mover} vistaObra={vista.obra} criar={criar} />
       ) : !ts.length ? (
         <div className="card">
@@ -487,7 +603,7 @@ function TarefasCompleto() {
       ) : (
         <>{[...new Set(ts.map((t: any) => String(t.obraId || "")))].sort((a: any, b: any) => (!a ? 1 : !b ? -1 : String((X.S.obras[a] || {}).codigo).localeCompare(String((X.S.obras[b] || {}).codigo)))).map((oid: any) => {
           const ob = oid ? X.S.obras[oid] : null;
-          const doProj = ts.filter((t: any) => String(t.obraId || "") === oid);
+          const doProj = ts.filter((t: any) => String(t.obraId || "") === oid && !t.paiId);
           return (
             <section key={oid || "-"} className="tb-proj" aria-label={nomeProj(X, ob)}>
               <div className="tl-pcab"><span className="tl-migalha muted" style={{ marginLeft: 0 }}>Projetos{ob ? " / " + ob.codigo : ""}</span><div className="tl-ptit"><h2>{nomeProj(X, ob)}</h2><span className="muted">{doProj.length}</span></div></div>

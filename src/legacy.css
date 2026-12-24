@@ -1483,3 +1483,35 @@ body.com-col2 #col2:has(.col2-arq){width:244px}
 .tl-data-inp{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .tl-limpar{border:0;background:none;color:var(--texto2);cursor:pointer;font-size:15px;opacity:0;padding:0 4px}
 .tl-l:hover .tl-limpar,.tl-limpar:focus{opacity:1}
+/* Tarefas: coluna do tempo estimado e mapa do tempo (24/12/2026) */
+.tl-l{grid-template-columns:minmax(0,1fr) 14% 13% 12% 86px 170px}
+.tl-l.sem-tempo{grid-template-columns:minmax(0,1fr) 15% 14% 13% 86px}
+.tl-est-h{width:52px;border:1px solid transparent;background:none;font:inherit;font-size:14px;text-align:right;padding:4px 4px;border-radius:6px;color:var(--texto)}
+.tl-est-h:hover,.tl-est-h:focus{border-color:var(--divisoria2);background:var(--superficie)}
+.tl-h{font-size:13px;margin-left:3px}
+.mt-topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 6px}
+.mt-tot{flex:1;font-size:14.5px}
+.mt-leg{font-size:12.5px;margin:0 0 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mt-sw{display:inline-block;width:14px;height:8px;border-radius:3px;margin-left:8px}
+.mt-sw.gas,.mt-gas{background:var(--petroleo)}.mt-sw.est,.mt-est{background:color-mix(in srgb,var(--petroleo) 22%,transparent)}.mt-sw.passou,.mt-gas.passou{background:#C0392B}
+.mt-proj{margin-bottom:14px}
+.mt-barra{position:relative;display:block;height:10px;border-radius:5px;background:color-mix(in srgb,var(--divisoria) 60%,transparent);overflow:hidden;min-width:80px}
+.mt-barra i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.mt-gas{height:6px;top:2px!important}
+.mt-agora{color:var(--laranja);font-size:12.5px}
+@media (max-width:820px){.tl-l>span:nth-child(5){justify-self:start}}
+.mt table{table-layout:fixed;width:100%}
+.tf-modo button,.mt-topo .seg button{white-space:nowrap}
+/* Subtarefas (24/12/2026) */
+.tl-l.tl-sub{background:color-mix(in srgb,var(--divisoria) 22%,transparent)}
+.tl-l.tl-sub .tl-nome{padding-left:34px}
+.tl-l.tl-sub .tl-titulo{font-size:14.5px}
+.tl-subseta{border:0;background:none;color:var(--texto2);cursor:pointer;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;margin-left:-6px;padding:0}
+.tl-subseta svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2}
+.tl-subcont{font-size:12px;color:var(--texto2);border:1px solid var(--divisoria2);border-radius:999px;padding:1px 7px;flex:none}
+.tl-subadd{border:0;background:none;color:var(--texto2);cursor:pointer;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;opacity:0;flex:none}
+.tl-l:hover .tl-subadd,.tl-subadd:focus{opacity:1}
+.tl-subadd:hover{background:var(--divisoria);color:var(--texto)}
+.tl-subadd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:none){.tl-subadd{opacity:1}}
+.tl-est-h{width:44px}
