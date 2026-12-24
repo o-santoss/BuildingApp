@@ -197,6 +197,12 @@ export function nomesPessoas(X: any, me: { nome: string }) {
 
 
 // ---------- Lista como no ClickUp (24/12/2026): grupos por estado, colunas Responsável, Prazo, Prioridade e Tempo ----------
+// Nome do projeto de uma obra: o do projeto ligado a ela, se houver; senão a designação da obra.
+const nomeProj = (X: any, ob: any) => {
+  if (!ob) return "Sem projeto";
+  const pj = X.projDaObra ? X.projDaObra(ob) : null;
+  return String((pj && pj.nome) || ob.designacao || ob.codigo).replace(/\s*\(exemplo\)\s*$/i, "");
+};
 const iniciais = (n: string) => String(n || "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 const DSEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 function prazoTexto(X: any, d: string, hoje: string) {
@@ -255,14 +261,14 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
         const doProj = ts.filter((t: any) => (t.obraId || "") === oid);
         const projAberto = !fechado("o:" + oid);
         return (
-        <section key={oid || "-"} className="tl-proj" aria-label={ob ? ob.designacao : "Sem obra"}>
+        <section key={oid || "-"} className="tl-proj" aria-label={nomeProj(X, ob)}>
           <div className="tl-pcab">
-            <span className="tl-migalha muted">Obras{ob ? " / " + ob.codigo : ""}</span>
+            <span className="tl-migalha muted">Projetos{ob ? " / " + ob.codigo : ""}</span>
             <div className="tl-ptit">
-              <button type="button" className="tl-seta" aria-expanded={projAberto} aria-label={(projAberto ? "Fechar " : "Abrir ") + (ob ? ob.designacao : "Sem obra")} onClick={() => setFechados({ ...fechados, ["o:" + oid]: projAberto })}>
+              <button type="button" className="tl-seta" aria-expanded={projAberto} aria-label={(projAberto ? "Fechar " : "Abrir ") + nomeProj(X, ob)} onClick={() => setFechados({ ...fechados, ["o:" + oid]: projAberto })}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={projAberto ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6"} /></svg>
               </button>
-              <h2>{ob ? String(ob.designacao || ob.codigo).replace(/\s*\(exemplo\)\s*$/i, "") : "Sem obra"}</h2>
+              <h2>{nomeProj(X, ob)}</h2>
               <span className="muted">{doProj.length}</span>
             </div>
           </div>
@@ -444,17 +450,26 @@ function TarefasCompleto() {
           </Empty>
         </div>
       ) : (
-        <div className="tboard">
-          {ESTADOS.map(([k, l, c]) => {
-            const col = ts.filter((t: any) => (t.estado || "por-fazer") === k);
-            return (
-              <section key={k} className="tcol" aria-label={l}>
-                <h3><Pill t={l} cls={c} /> <span className="muted">{col.length}</span></h3>
-                <ul>{col.map((t: any) => <Cartao key={t.id} t={t} />)}</ul>
-              </section>
-            );
-          })}
-        </div>
+        <>{[...new Set(ts.map((t: any) => String(t.obraId || "")))].sort((a: any, b: any) => (!a ? 1 : !b ? -1 : String((X.S.obras[a] || {}).codigo).localeCompare(String((X.S.obras[b] || {}).codigo)))).map((oid: any) => {
+          const ob = oid ? X.S.obras[oid] : null;
+          const doProj = ts.filter((t: any) => String(t.obraId || "") === oid);
+          return (
+            <section key={oid || "-"} className="tb-proj" aria-label={nomeProj(X, ob)}>
+              <div className="tl-pcab"><span className="tl-migalha muted" style={{ marginLeft: 0 }}>Projetos{ob ? " / " + ob.codigo : ""}</span><div className="tl-ptit"><h2>{nomeProj(X, ob)}</h2><span className="muted">{doProj.length}</span></div></div>
+              <div className="tboard">
+                {ESTADOS.map(([k, l, c]) => {
+                  const col = doProj.filter((t: any) => (t.estado || "por-fazer") === k);
+                  return (
+                    <section key={k} className="tcol" aria-label={l}>
+                      <h3><Pill t={l} cls={c} /> <span className="muted">{col.length}</span></h3>
+                      <ul>{col.map((t: any) => <Cartao key={t.id} t={t} />)}</ul>
+                    </section>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}</>
       )}
       {verValores && comp.length ? (
         <div className="card">
