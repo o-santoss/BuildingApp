@@ -1,3 +1,4 @@
+import { escreveMensagens } from "./escreveMensagens";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, participante, useLegacy } from "./bridge";
 import { iconDe, menuDe, rotuloGrupo } from "./NavMenu";
@@ -376,6 +377,9 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
   fios.sort((a, b) => String(b.ult.em).localeCompare(String(a.ult.em)));
   const [aberta, setAberta] = useState<{ ob: string; canal: "cliente" | "interno" } | null>(null);
   const [resp, setResp] = useState("");
+  // começar uma conversa num projeto onde ainda não há mensagens (24/12/2026)
+  const podeComecar = X.list("obras").filter((o: any) => !o.arquivada && escreveMensagens(X, o.id));
+  const [novaOb, setNovaOb] = useState("");
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") fechar(); };
     document.addEventListener("keydown", k);
@@ -388,6 +392,7 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
   const responder = () => {
     const t = resp.trim();
     if (!t || !topo) return;
+    if (!escreveMensagens(X, topo.ob.id)) { X.toast("Neste projeto só pode ler as mensagens."); return; }
     const eq = X.equipaOb ? X.equipaOb(topo.ob) : [];
     X.msgAdd(topo.ob, { canal: topo.canal, lado: "equipa", autor: X.ui.msgAutor || (X.membro && X.membro.nome) || eq[0] || "Equipa", texto: t, lig: null });
     setResp(""); X.render(); X.toast("Mensagem enviada.");
@@ -405,7 +410,7 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
         </div>
         {ob && aberta ? (
           <div className="msg-pop-corpo">
-            <Conversa key={aberta.ob + aberta.canal} X={X} ob={ob} lado="equipa" canal={aberta.canal} T={TC} ed={X.can("obras", 2)} />
+            <Conversa key={aberta.ob + aberta.canal} X={X} ob={ob} lado="equipa" canal={aberta.canal} T={TC} ed={escreveMensagens(X, ob.id)} />
           </div>
         ) : topo ? (
           <div className="msg-pop-corpo sem-pad">
@@ -428,6 +433,16 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
             ))}
           </div>
         ) : <div className="msg-pop-corpo muted">Ainda não há mensagens.</div>}
+        {!ob && podeComecar.length ? (
+          <div className="mp-nova">
+            <span className="muted">Nova conversa</span>
+            <select aria-label="Projeto da conversa" value={novaOb} onChange={(e) => setNovaOb(e.target.value)}>
+              {podeComecar.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
+            </select>
+            <button type="button" className="btn sm" onClick={() => setAberta({ ob: novaOb || podeComecar[0].id, canal: "interno" })}>Com a equipa</button>
+            {X.can("obras", 2) ? <button type="button" className="btn sm" onClick={() => setAberta({ ob: novaOb || podeComecar[0].id, canal: "cliente" })}>Com o cliente</button> : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
