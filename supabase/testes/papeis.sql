@@ -155,7 +155,7 @@ select 'convidar uma pessoa interna (deve falhar: limite 1)' t;
 insert into convites(empresa_id,email,perfil) values (:'emp2','colega@fora.pt','arquiteto');
 insert into projeto_membros(empresa_id,ref,email,papel) values (:'emp2','p1','eng@fora.pt','engenheiro');
 select 'convidado de projeto entra de graça (1)' t,count(*) from projeto_membros where empresa_id=:'emp2' and papel='engenheiro';
--- ===== sem limite de convidados com edição (18/12/2026); convidados não registam horas
+-- ===== sem limite de convidados com edição (18/12/2026); convidados registam horas só nas suas tarefas (24/12/2026)
 select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
 insert into projeto_membros(empresa_id,ref,email,papel) values
  (:'empresa','ob2','e1@fora.pt','engenheiro'),(:'empresa','ob2','e2@fora.pt','arquiteto'),(:'empresa','ob2','e3@fora.pt','fiscalizacao'),
@@ -176,10 +176,22 @@ select 'mesmo só a ler, dá o visto (1)' t,count(*) from registos where id='v-e
 select 'só leitura tenta escrever um desenho (deve falhar)' t;
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','desenhos','d-e1','ob2','{}');
 select pg_temp.como('a1000000-0000-0000-0000-000000000005','encfora@fora.pt');
-select 'encarregado convidado tenta registar presença e horas numa tarefa (devem falhar)' t;
+select 'encarregado convidado tenta registar presença (deve falhar) e horas numa tarefa nova sua (agora pode); a t-y não é lida por este convidado, por isso não muda' t;
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','presencas','pr-x','ob1','{"estado":"presente"}');
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','tarefas','t-x','ob1','{"titulo":"Betonar","gastasH":4}');
 insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','tarefas','t-y','ob1','{"titulo":"Cofrar","estimativaH":6}');
 update registos set dados=dados||'{"gastasH":2}' where id='t-y';
 select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
-select 'tarefa do convidado aceite sem horas gastas (t-y, —)' t,string_agg(id||', '||coalesce(dados->>'gastasH','—'),';') from registos where colecao='tarefas';
+select 'tarefas do convidado com as suas horas' t,string_agg(id||', '||coalesce(dados->>'gastasH','—'),';' order by id) as "esperado t-x, 4;t-y, —" from registos where colecao='tarefas' and id in ('t-x','t-y');
+-- ===== convidados registam horas e mexem nas tarefas em que são responsáveis (24/12/2026)
+select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
+insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','tarefas','t-arq','ob2','{"titulo":"Rever planta","responsavel":"e2@fora.pt"}');
+insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','tarefas','t-out','ob2','{"titulo":"Encomendar betão","responsavel":"Luís"}');
+reset role; insert into auth.users values ('a1000000-0000-0000-0000-000000000012','e2@fora.pt') on conflict do nothing; set role authenticated;
+select pg_temp.como('a1000000-0000-0000-0000-000000000012','e2@fora.pt');
+select public.aceitar_convites() + public.responder_convite_projeto(null, true) as aceites_e2;
+update registos set dados=dados||'{"gastasH":1.5,"prioridade":"alta"}' where id='t-arq';
+insert into registos(empresa_id,colecao,id,obra_id,dados) values (:'empresa','tarefas','t-e2','ob2','{"titulo":"Pormenores","gastasH":2}');
+update registos set dados=dados||'{"gastasH":3}' where id='t-out';
+select pg_temp.como('11111111-1111-1111-1111-111111111111','luis@exemplo.pt');
+select 'arquiteto convidado: horas e prioridade na sua tarefa, horas na que criou, nada na dos outros' t,string_agg(id||':'||coalesce(dados->>'gastasH','—')||':'||coalesce(dados->>'prioridade','—'),';' order by id) as "esperado t-arq:1.5:alta;t-e2:2:—;t-out:—:—" from registos where id in ('t-arq','t-e2','t-out');
