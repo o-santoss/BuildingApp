@@ -1379,3 +1379,17 @@ body.com-col2 #col2:has(.col2-arq){width:244px}
 @media (max-width:820px){.ag-sem{text-align:center;padding:6px 0;font-size:11px}}
 .ag-so-tel{display:none}@media (max-width:820px){.ag-so-pc{display:none}.ag-so-tel{display:inline}}
 .ag-nav{flex:1 0 auto}.ag-vistas{flex:none;margin-left:auto}
+/* Desenhos: carregar vários de uma vez, arrastando ou escolhendo (24/12/2026) */
+.desenhos{position:relative}
+.ds-arrastar-dica{margin:-6px 0 8px;font-size:13px}
+.ds-largar{position:absolute;inset:0;z-index:20;border:2px dashed var(--laranja);border-radius:14px;background:color-mix(in srgb,var(--laranja) 10%,transparent);display:flex;align-items:flex-start;justify-content:center;padding-top:120px;font-size:20px;font-weight:600;color:var(--laranja);pointer-events:none}
+.ds-lote{max-width:860px;width:calc(100vw - 32px)}
+.ds-lote .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ds-lote-lista{display:flex;flex-direction:column;gap:6px;margin:14px 0;max-height:46vh;overflow:auto}
+.ds-lote-l{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1.6fr) 120px;gap:8px;align-items:center}
+.ds-lote-l.cab{font-size:12px;color:var(--texto2)}
+.ds-lote-l>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.ds-lote-est{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;color:var(--texto2)}
+.ds-lote-l.feito .ds-lote-est{color:var(--verde,#2E7D4F);font-weight:600}
+.ds-lote-l.agora .ds-lote-est{color:var(--laranja);font-weight:600}
+@media (max-width:820px){.ds-lote .grid3{grid-template-columns:1fr}.ds-lote-l{grid-template-columns:1fr 90px;}.ds-lote-l>span:first-child{grid-column:1/-1}.ds-lote-l.cab{display:none}.ds-lote-l>input:nth-of-type(2){grid-column:1/-1}}
