@@ -154,114 +154,12 @@ export function ProximasReunioes({ X, obraId, max = 3, titulo = "Próximas reuni
   );
 }
 
-// ---------- Agenda como a do Vagar Hub (24/12/2026): caixa «Marcar» que percebe uma frase, e vistas Dia, Semana, Mês e Lista ----------
+// ---------- Agenda (24/12/2026): vistas Dia, Semana, Mês e Lista, como no Outlook ----------
 const iso = (d: Date) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const deIso = (t: string) => new Date(t + "T12:00:00");
 const mais = (t: string, n: number) => { const d = deIso(t); d.setDate(d.getDate() + n); return iso(d); };
 const segunda = (t: string) => { const d = deIso(t); return mais(t, -((d.getDay() + 6) % 7)); };
 const CORES = ["#9B5138", "#455738", "#2F6F8F", "#8A6A2E", "#7A4E8C", "#3F7F73", "#A0465F", "#5B6470"];
-const sem = (t: string) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const PALAVRAS_OBRA = new Set(["casa", "obra", "moradia", "projeto", "quinta", "villa", "vila", "rua", "de", "da", "do", "das", "dos", "e", "ii", "i"]);
-
-// Lê uma frase como «reunião com a Teresa quinta às 10h na obra da Amendoeira» e devolve o que conseguir perceber.
-// Não usa inteligência artificial: procura dias, horas, durações, nomes de obras e de pessoas. O resto fica para confirmar no formulário.
-export function lerFrase(X: any, frase: string, hoje: string) {
-  const t = " " + sem(frase) + " ";
-  let data = "", hora = "", duracao = 0;
-  const dias = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
-  let m: RegExpMatchArray | null;
-  if (/ depois de amanha /.test(t)) data = mais(hoje, 2);
-  else if (/ amanha /.test(t)) data = mais(hoje, 1);
-  else if (/ hoje /.test(t)) data = hoje;
-  else if ((m = t.match(/ (\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))? /))) {
-    const a = m[3] ? (m[3].length === 2 ? "20" + m[3] : m[3]) : hoje.slice(0, 4);
-    data = a + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
-    if (!m[3] && data < hoje) data = String(Number(a) + 1) + data.slice(4);
-  } else if ((m = t.match(/ (?:dia )?(\d{1,2}) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)/))) {
-    const mm = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"].indexOf(m[2]) + 1;
-    data = hoje.slice(0, 4) + "-" + String(mm).padStart(2, "0") + "-" + m[1].padStart(2, "0");
-    if (data < hoje) data = String(Number(hoje.slice(0, 4)) + 1) + data.slice(4);
-  } else {
-    const k = dias.findIndex((d) => new RegExp(" (?:na |no |esta |este |proxima |proximo )?" + d + "(?:-feira)? ").test(t));
-    if (k >= 0) { const n = (k - deIso(hoje).getDay() + 7) % 7 || 7; data = mais(hoje, n); }
-    else if ((m = t.match(/ dia (\d{1,2}) /))) { data = hoje.slice(0, 8) + m[1].padStart(2, "0"); if (data < hoje) { const d = deIso(hoje.slice(0, 8) + "01"); d.setMonth(d.getMonth() + 1); data = iso(d).slice(0, 8) + m[1].padStart(2, "0"); } }
-  }
-  if ((m = t.match(/ (?:as |a |pelas )?(\d{1,2})(?:h|:|\s?horas?)(\d{2})? /)) || (m = t.match(/ (?:as|pelas) (\d{1,2}) /))) {
-    let h = Number(m[1]); if (/ (da tarde|da noite) /.test(t) && h < 12) h += 12;
-    if (h < 24) hora = String(h).padStart(2, "0") + ":" + (m[2] || "00");
-  } else if (/ (de )?manha /.test(t) && !/ amanha /.test(t)) hora = "09:00";
-  if ((m = t.match(/ (\d+) ?(?:min|minutos) /))) duracao = Number(m[1]);
-  else if ((m = t.match(/ (\d)(?:,5)? ?h(?:ora)?s? de (?:reuniao|duracao) /))) duracao = Number(m[1]) * 60;
-  // obra: a que tiver uma palavra própria do nome na frase
-  let obraId = "", melhor = 0;
-  X.list("obras").filter((o: any) => !o.arquivada).forEach((o: any) => {
-    const ps = sem(semEx(o.designacao || "") + " " + (o.codigo || "")).split(/[^a-z0-9]+/).filter((p) => p.length > 2 && !PALAVRAS_OBRA.has(p));
-    const n = ps.filter((p) => t.includes(" " + p + " ") || t.includes(" " + p)).length;
-    if (n > melhor) { melhor = n; obraId = o.id; }
-  });
-  // pessoas: «com a Teresa e o Rui»
-  const participantes: any[] = [];
-  const ob = obraId ? X.S.obras[obraId] : null;
-  const ps = pessoasDaObra(X, ob);
-  if ((m = frase.match(/\bcom\s+(?:o|a|os|as)?\s*([^,.]+?)(?=\s+(?:na|no|em|amanh|hoje|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|[àa]s|pelas|dia|\d)|[,.]|$)/i))) {
-    m[1].split(/\s+e\s+(?:o\s+|a\s+)?|,\s*/i).map((n) => n.trim()).filter(Boolean).forEach((n) => {
-      const p = ps.find((x) => sem(x.nome).split(" ")[0] === sem(n).split(" ")[0]);
-      participantes.push(p || { k: "x:" + n, nome: n.replace(/^./, (c) => c.toUpperCase()), tipo: "Outro" });
-    });
-  }
-  // assunto: a frase sem o dia e a hora
-  const titulo = frase.replace(/\s*\b(hoje|amanh[ãa]|depois de amanh[ãa])\b/gi, "")
-    .replace(/\s*\b(na |no |esta |este |pr[óo]xim[ao] )?(segunda|ter[çc]a|quarta|quinta|sexta)(-feira)?\b|\s*\b(no |na )?(s[áa]bado|domingo)\b/gi, "")
-    .replace(/(^|\s)(?:[àa]s|pelas)\s+\d{1,2}(?:h|:|\s?horas?)?\d{0,2}\b|\s*\b\d{1,2}h\d{0,2}\b/gi, "")
-    .replace(obraId ? /\s+(?:na|no|em)\s+(?:obra|casa|moradia|projeto)?\s*(?:d[aoe]s?\s+)?[^,.]*$/i : /$^/, "")
-    .replace(/\s*\bdia \d{1,2}( de \w+)?\b|\s*\b\d{1,2}[\/.-]\d{1,2}([\/.-]\d{2,4})?\b/gi, "")
-    .replace(/\s{2,}/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
-  return { data, hora, duracao, obraId, participantes, titulo };
-}
-
-// Ditar: usa o reconhecimento de voz do navegador, quando existe (Chrome, Edge, Safari).
-function useDitar(aoOuvir: (t: string) => void) {
-  const [ouvir, setOuvir] = useState(false);
-  const W: any = typeof window !== "undefined" ? window : {};
-  const SR = W.SpeechRecognition || W.webkitSpeechRecognition;
-  const comecar = () => {
-    if (!SR) return;
-    const r = new SR(); r.lang = "pt-PT"; r.interimResults = false; r.maxAlternatives = 1;
-    r.onresult = (e: any) => aoOuvir(e.results[0][0].transcript);
-    r.onend = () => setOuvir(false); r.onerror = () => setOuvir(false);
-    setOuvir(true); r.start();
-  };
-  return { pode: !!SR, ouvir, comecar };
-}
-
-function Marcar({ X, f, preparar }: { X: any; f: string; preparar: (r: any) => void }) {
-  const [txt, setTxt] = useState("");
-  const voz = useDitar((t) => setTxt((v) => (v ? v + " " : "") + t));
-  const ir = () => {
-    const hj = X.today();
-    const p = lerFrase(X, txt, hj);
-    preparar({ obraId: p.obraId || f || "", titulo: p.titulo, data: p.data || hj, hora: p.hora || "09:00", duracao: p.duracao || 60, participantes: p.participantes });
-    setTxt("");
-  };
-  return (
-    <section className="card ag-marcar">
-      <h2>Marcar</h2>
-      <p className="muted">Escreva ou dite o que é e quando — ex.: «reunião com a Teresa quinta às 10h na obra da Amendoeira».</p>
-      <div className="ag-marcar-l">
-        <textarea aria-label="O quê e quando" rows={2} value={txt} placeholder="O quê e quando…" onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && txt.trim()) { e.preventDefault(); ir(); } }} />
-        {voz.pode ? (
-          <button type="button" className={cx("ag-mic", voz.ouvir && "on")} aria-label={voz.ouvir ? "A ouvir…" : "Ditar"} aria-pressed={voz.ouvir} onClick={voz.comecar}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
-          </button>
-        ) : null}
-      </div>
-      <div className="ag-marcar-b">
-        <button type="button" className="btn" disabled={!txt.trim()} onClick={ir}>Preparar a reunião</button>
-        <button type="button" className="ag-mao" onClick={() => preparar({ obraId: f || "" })}>Ou preencher à mão</button>
-      </div>
-    </section>
-  );
-}
 
 const corDe = (X: any, obraId: string) => { const i = X.list("obras").findIndex((o: any) => o.id === obraId); return CORES[(i < 0 ? 0 : i) % CORES.length]; };
 function Chip({ X, r, abrir }: { X: any; r: any; abrir: () => void }) {
@@ -423,7 +321,6 @@ export default function Agenda() {
       <div className="phead">
         <div><div className="eyebrow">Todos os intervenientes</div><h1>Agenda</h1></div>
       </div>
-      {ed ? <Marcar X={X} f={f} preparar={(p) => nova(p)} /> : null}
       <div className="ag-barra">
         {ed ? <button type="button" className="btn primary" onClick={() => nova()}>+ Marcar reunião</button> : null}
         {vista !== "lista" ? (

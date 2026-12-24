@@ -1316,16 +1316,6 @@ body.rail #undo.ti:not(:disabled){display:inline-flex!important}
 .col2-seta{width:10px;height:10px;flex:none;color:var(--laranja);stroke-width:2.6}
 body.com-col2 #col2:has(.col2-arq){width:244px}
 /* Agenda como a do Vagar Hub (24/12/2026): caixa «Marcar», barra com setas e vistas Dia/Semana/Mês/Lista, cor por obra */
-.ag-marcar{padding:18px 20px;display:flex;flex-direction:column;gap:8px}
-.ag-marcar h2{margin:0;font-size:20px;font-weight:500}
-.ag-marcar p{margin:0;font-size:13.5px}
-.ag-marcar-l{display:flex;gap:10px;align-items:flex-start}
-.ag-marcar-l textarea{flex:1;min-height:64px;resize:vertical}
-.ag-mic{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--divisoria2);background:var(--superficie);color:var(--texto);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.ag-mic.on{background:var(--laranja);color:#fff;border-color:transparent}
-.ag-mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.ag-marcar-b{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.ag-mao{border:0;background:none;color:var(--laranja);font:inherit;font-size:13.5px;cursor:pointer;padding:6px 0}
 .ag-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:4px 0 10px}
 .ag-nav{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .ag-rot{font-size:20px;font-weight:500;padding:0 6px;white-space:nowrap}
