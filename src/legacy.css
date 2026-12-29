@@ -1560,3 +1560,11 @@ body.com-col2 #col2{width:164px}
 body.com-col2 #col2:has(.col2-arq){width:212px}
 .col2-in{padding:12px 6px}.col2-i{padding:6px 8px;font-size:13px}
 @media (max-width:820px){.obras-chips{display:none}}
+/* Mudar de obra (29/12/2026) */
+.trocar-obra{display:flex;flex-direction:column;gap:3px}
+.trocar-obra-t{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--texto2)}
+.trocar-obra select{width:100%;font-weight:700;font-size:13.5px;min-height:36px;padding:4px 8px;border-radius:8px;background:var(--superficie);border:1px solid var(--divisoria2);color:var(--texto)}
+.col2-trocar{margin-bottom:4px}
+.of-trocar{display:inline-flex;flex-direction:row;align-items:center;gap:8px;margin-left:14px}
+.of-trocar select{width:auto;max-width:280px}
+@media (min-width:821px){.of-trocar{display:none}}

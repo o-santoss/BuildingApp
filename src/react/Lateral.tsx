@@ -5,7 +5,7 @@ import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
 import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
-import { abrirGrupoObra, abrirItemObra, grupoDoItem, grupoObraAberto, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
+import { TrocarObra, abrirGrupoObra, abrirItemObra, grupoDoItem, grupoObraAberto, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
 import { ESPEC_CONSULTA, ehArquiteto, irDesenhos, vistaDesenhos } from "./Desenhos";
@@ -205,7 +205,7 @@ function colunaDe(X: any) {
     const atualG = grupoDoItem(X, ob, naFicha ? tab : rr);
     return (
       <div className="col2-in col2-obra">
-        <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao) : ""}</span></div>
+        <div className="col2-cab"><TrocarObra X={X} ob={ob} className="col2-trocar" />{X.list("obras").filter((o: any) => !o.arquivada || o.id === ob.id).length < 2 ? <strong>{nomeCurtoObra(ob)}</strong> : null}<span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao) : ""}</span></div>
         {X.can("obras") ? <button type="button" data-t="dados" className={cx("col2-i", naFicha && tab === "dados" && "on")} aria-current={naFicha && tab === "dados" ? "page" : undefined} onClick={() => abrirItemObra(X, ob, { k: "dados", tipo: "tab" })}>Resumo</button> : null}
         {menuObra(X, ob).map(([g, its]) => {
           const aberto = (grupoObraAberto(ob) || atualG) === g;

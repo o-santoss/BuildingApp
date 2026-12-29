@@ -537,6 +537,27 @@ export function tabObra(X: any, ob: any): string {
   if (v === "dados" || menuObra(X, ob).some(([, its]) => its.some((i) => i.tipo === "tab" && i.k === v))) return v;
   return "dados";
 }
+// Mudar de obra sem sair do sítio (29/12/2026): quem está em várias obras escolhe aqui em qual trabalha.
+// Na ficha, abre a mesma parte da outra obra; nos outros ecrãs (tarefas, desenhos…), muda o filtro da obra.
+export function TrocarObra({ X, ob, className }: { X: any; ob: any; className?: string }) {
+  const obras = X.list("obras").filter((o: any) => !o.arquivada || o.id === ob.id).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
+  if (obras.length < 2) return null;
+  const mudar = (id: string) => {
+    const nova = X.S.obras[id];
+    if (!nova || id === ob.id) return;
+    const r: string = X.route || "";
+    if (r.startsWith("obra-")) abrirItemObra(X, nova, { k: (X.ui.tab && X.ui.tab[ob.id]) || "dados", tipo: "tab" });
+    else setFiltroObra(id);
+  };
+  return (
+    <label className={cx("trocar-obra", className)}>
+      <span className="trocar-obra-t">Obra</span>
+      <select aria-label="Mudar de obra" value={ob.id} onChange={(e) => mudar(e.target.value)}>
+        {obras.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
+      </select>
+    </label>
+  );
+}
 export function abrirItemObra(X: any, ob: any, i: { k: string; tipo: "tab" | "rota" }) {
   setFiltroObra(ob.id, false);
   if (i.tipo === "rota") { location.hash = "#" + i.k; return; }
