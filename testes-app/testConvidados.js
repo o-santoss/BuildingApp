@@ -44,9 +44,10 @@ const {chromium}=require('playwright');const fs=require('fs');const T='supabase/
  await p.goto(U+'#obra-ob1');await W(800);
  const tabs=await p.locator('.tabs').textContent();ok(!/Orçamento|Custos|Tesouraria|Pessoas|Área do cliente/.test(tabs),'na obra só vê os separadores com os seus dados ('+tabs+')');
  await p.goto(U+'#tarefas');await W(800);
- ok(!/Tempo gasto/.test(await p.locator('#view').textContent()),'nas tarefas não aparece o tempo gasto');
+ // desde 24/12/2026 os convidados também registam o tempo das suas tarefas (a base de dados só aceita nas tarefas deles)
+ ok(/Tempo gasto/.test(await p.locator('#view').textContent()),'nas tarefas aparece o tempo gasto');
  await p.getByRole('button',{name:'Nova tarefa'}).first().click();await W(500);
- ok(await p.locator('#t-gas').count()===0&&await p.locator('#tform').count()===1,'o formulário da tarefa não tem o campo das horas gastas');
+ ok(await p.locator('#t-gas').count()===1&&await p.locator('#tform').count()===1,'o formulário da tarefa tem o campo das horas gastas');
  // 3. a dona de obra entra e aprova o auto
  await sair();await criar('mary@mail.pt');
  await p.click('[data-act="convResp"][data-v="1"]');await W(2000);

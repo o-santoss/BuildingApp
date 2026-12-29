@@ -371,7 +371,7 @@ function ListaTarefas({ X, ts, me, hoje, abrir, mover, vistaObra, criar }: { X: 
                       <span className="tl-nome" role="cell">
                         <button type="button" className={cx("tl-est", "tl-" + (t.estado || "por-fazer"))} aria-label={"Passar a " + (ESTADOS.find((e) => e[0] === seguinte(t.estado || "por-fazer")) || ["", ""])[1]} title="Mudar o estado" onClick={() => mover(t, seguinte(t.estado || "por-fazer"))}>{icEstado(t.estado || "por-fazer")}</button>
                         {!sub && subsDe(t).length ? <button type="button" className="tl-subseta" aria-expanded={!subFech[t.id]} aria-label={(subFech[t.id] ? "Mostrar" : "Esconder") + " as subtarefas"} onClick={() => setSubFech({ ...subFech, [t.id]: !subFech[t.id] })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={subFech[t.id] ? "M9 6l6 6-6 6" : "M6 9l6 6 6-6"} /></svg></button> : null}
-                        <button type="button" className="tl-titulo" onClick={() => abrir(t)}><span>{t.titulo}</span></button>
+                        <button type="button" className="tl-titulo" onClick={() => abrir(t)}><span>{t.titulo}</span></button>{" "}
                         {!sub && subsDe(t).length ? <span className="tl-subcont" title="Subtarefas feitas">{subsDe(t).filter((x: any) => x.estado === "feita").length}/{subsDe(t).length}</span> : null}
                         {!sub ? <button type="button" className="tl-subadd" aria-label={"Nova subtarefa de " + t.titulo} title="Nova subtarefa" onClick={() => { setSubFech({ ...subFech, [t.id]: false }); setNovaSub(t.id); setTxt(""); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v9a3 3 0 0 0 3 3h9M14 12l4 4-4 4" /></svg><span>Subtarefa</span></button> : null}
                       </span>
