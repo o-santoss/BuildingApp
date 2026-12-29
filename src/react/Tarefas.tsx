@@ -17,7 +17,7 @@ const UI_KEY = "lpjcdb-tarefas-vista";
 // Prioridade (24/12/2026): bandeira com cor, como no ClickUp; toca-se para mudar.
 const PRIORIDADES: [string, string, string][] = [["", "Sem prioridade", ""], ["baixa", "Baixa", "#8A9099"], ["normal", "Normal", "#2F6F8F"], ["alta", "Alta", "#D49A1A"], ["urgente", "Urgente", "#C0392B"]];
 
-type Vista = { ver: "minhas" | "todas"; obra: string; area: string; modo?: "lista" | "quadro" | "tempo" };
+type Vista = { ver: "minhas" | "todas"; obra: string; area: string; modo?: "lista" | "quadro" | "cronograma" | "tempo" };
 
 export function eu(X: any) {
   // Quem está a usar: com contas reais, a pessoa da conta; sem contas, o perfil escolhido.
@@ -120,6 +120,7 @@ function Formulario({ X, t, fechar, me }: { X: any; t: any; fechar: () => void; 
                   {PRIORIDADES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </select>
               </div>
+              <div className="fld"><label htmlFor="t-ini">Início</label><input id="t-ini" type="date" value={v.inicio || ""} max={v.prazo || undefined} onChange={(e) => set("inicio", e.target.value)} /></div>
               <div className="fld"><label htmlFor="t-prazo">Prazo</label><input id="t-prazo" type="date" value={v.prazo || ""} onChange={(e) => set("prazo", e.target.value)} /></div>
               <div className="fld"><label htmlFor="t-est">Tempo estimado (horas)</label><input id="t-est" type="number" step="any" min="0" inputMode="decimal" value={v.estimativaH ?? ""} onChange={(e) => set("estimativaH", e.target.value)} /></div>
               {<div className="fld"><label htmlFor="t-gas">Tempo gasto (horas){v.cronoInicio ? " · cronómetro a contar" : ""}</label><input id="t-gas" type="number" step="any" min="0" inputMode="decimal" value={v.gastasH ?? ""} onChange={(e) => set("gastasH", e.target.value)} /></div>}
@@ -556,6 +557,150 @@ function MapaTempo({ X, ts }: { X: any; ts: any[] }) {
   );
 }
 
+
+// ---------- Cronograma (diagrama de Gantt), 29/12/2026 ----------
+// Uma linha por tarefa (as subtarefas por baixo), agrupadas por projeto; a barra vai do início à data limite.
+// Arrastar a barra muda as duas datas; arrastar a ponta direita muda só a data limite.
+const DIA_MS = 86400000;
+const dIso = (t: string) => new Date(t + "T12:00:00");
+const isoD = (d: Date) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const somaDias = (t: string, n: number) => { const d = dIso(t); d.setDate(d.getDate() + n); return isoD(d); };
+const entre = (a: string, b: string) => Math.round((dIso(b).getTime() - dIso(a).getTime()) / DIA_MS);
+const MESES_C = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const DSEM_C = ["dom", "2ª", "3ª", "4ª", "5ª", "6ª", "sáb"];
+const semanaN = (t: string) => { const d = dIso(t); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const j = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d.getTime() - j.getTime()) / DIA_MS - 3 + ((j.getDay() + 6) % 7)) / 7); };
+function Cronograma({ X, ts, hoje, abrir }: { X: any; ts: any[]; hoje: string; abrir: (t: any) => void }) {
+  const [escala, setEscala] = useState<"semana" | "mes">("semana");
+  const [arr, setArr] = useState<{ id: string; modo: "mover" | "fim"; x0: number; dd: number } | null>(null);
+  // tarefa sem datas: clicar num dia marca esse dia; arrastar marca do primeiro ao último dia (como no ClickUp)
+  const [agd, setAgd] = useState<{ id: string; a: string; b: string } | null>(null);
+  const corpo = useRef<HTMLDivElement>(null);
+  const DW = escala === "semana" ? 44 : 16;
+  const iniDe = (t: any) => t.inicio || t.prazo || "";
+  const fimDe = (t: any) => t.prazo || t.inicio || "";
+  const datas = ts.flatMap((t: any) => [iniDe(t), fimDe(t)]).filter(Boolean).sort();
+  let a0 = somaDias(datas[0] && datas[0] < hoje ? datas[0] : hoje, -7);
+  const dA = dIso(a0); a0 = somaDias(a0, -((dA.getDay() + 6) % 7)); // começa numa segunda
+  const fim = somaDias(datas.length && datas[datas.length - 1] > hoje ? datas[datas.length - 1] : hoje, 42);
+  const nDias = entre(a0, fim) + 1;
+  const dias = Array.from({ length: nDias }, (_, i) => somaDias(a0, i));
+  const xDe = (d: string) => entre(a0, d) * DW;
+  useEffect(() => { if (corpo.current) corpo.current.scrollLeft = Math.max(0, xDe(hoje) - 3 * DW - (escala === "semana" ? 0 : 60)); }, [escala, a0]);
+  const irHoje = () => { if (corpo.current) corpo.current.scrollTo({ left: Math.max(0, xDe(hoje) - 3 * DW), behavior: "smooth" }); };
+  const grava = (t: any, mud: any) => { X.put("tarefas", t.id, { ...t, ...mud, atualizado: X.nowIso() }); X.render(); };
+  // linhas: projeto, tarefas, subtarefas
+  const obrasL: string[] = [...new Set(ts.map((t: any) => String(t.obraId || "")))].sort((a, b) => (!a ? 1 : !b ? -1 : String((X.S.obras[a] || {}).codigo).localeCompare(String((X.S.obras[b] || {}).codigo))));
+  const linhas: { tipo: "proj" | "tar"; oid: string; t?: any; sub?: boolean }[] = [];
+  obrasL.forEach((oid) => {
+    linhas.push({ tipo: "proj", oid });
+    const doP = ts.filter((t: any) => String(t.obraId || "") === oid);
+    doP.filter((t: any) => !t.paiId || !doP.some((x: any) => x.id === t.paiId))
+      .sort((a: any, b: any) => String(iniDe(a) || "9999").localeCompare(String(iniDe(b) || "9999")))
+      .forEach((t: any) => { linhas.push({ tipo: "tar", oid, t }); doP.filter((x: any) => x.paiId === t.id).forEach((x: any) => linhas.push({ tipo: "tar", oid, t: x, sub: true })); });
+  });
+  const projIntervalo = (oid: string) => {
+    const ds = ts.filter((t: any) => String(t.obraId || "") === oid).flatMap((t: any) => [iniDe(t), fimDe(t)]).filter(Boolean).sort();
+    return ds.length ? [ds[0], ds[ds.length - 1]] : null;
+  };
+  const diaEm = (e: React.PointerEvent) => {
+    const g = corpo.current && corpo.current.querySelector(".gt-grelha");
+    if (!g) return agd ? agd.b : hoje;
+    const r = g.getBoundingClientRect();
+    return somaDias(a0, Math.max(0, Math.floor((e.clientX - r.left) / DW)));
+  };
+  const mover = (e: React.PointerEvent) => {
+    if (agd) { const d = diaEm(e); if (d !== agd.b) setAgd({ ...agd, b: d }); return; }
+    if (!arr) return;
+    const dd = Math.round((e.clientX - arr.x0) / DW);
+    if (dd !== arr.dd) setArr({ ...arr, dd });
+  };
+  const largar = () => {
+    if (agd) {
+      const t = X.S.tarefas[agd.id];
+      const [i, f] = agd.a <= agd.b ? [agd.a, agd.b] : [agd.b, agd.a];
+      if (t) grava(t, { inicio: i, prazo: f });
+      setAgd(null); return;
+    }
+    if (!arr) return;
+    const t = X.S.tarefas[arr.id];
+    if (t && arr.dd) {
+      if (arr.modo === "mover") grava(t, { inicio: somaDias(iniDe(t), arr.dd), prazo: somaDias(fimDe(t), arr.dd) });
+      else { const nf = somaDias(fimDe(t), arr.dd); grava(t, { prazo: nf < iniDe(t) ? iniDe(t) : nf, inicio: iniDe(t) }); }
+    }
+    setArr(null);
+  };
+  const semanas = dias.filter((d, i) => i === 0 || dIso(d).getDay() === 1);
+  const quem = (t: any) => quemFaz(t);
+  const ROW = 40;
+  return (
+    <div className="gt">
+      <div className="gt-barra">
+        <button type="button" className="btn sm" onClick={irHoje}>Hoje</button>
+        <div className="seg" role="tablist" aria-label="Escala">
+          <button type="button" role="tab" aria-selected={escala === "semana"} className={cx(escala === "semana" && "on")} onClick={() => setEscala("semana")}>Semana</button>
+          <button type="button" role="tab" aria-selected={escala === "mes"} className={cx(escala === "mes" && "on")} onClick={() => setEscala("mes")}>Mês</button>
+        </div>
+        <span className="muted gt-dica">Sem datas? Clique num dia da linha da tarefa ou arraste pelos dias. Arraste a barra para mudar as datas; a ponta direita muda só a data limite.</span>
+      </div>
+      <div className="gt-quadro">
+        <div className="gt-nomes">
+          <div className="gt-cab gt-cab-n">Nome</div>
+          {linhas.map((l, i) => l.tipo === "proj" ? (
+            <div key={"p" + l.oid + i} className="gt-l gt-proj" style={{ height: ROW }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg><strong>{nomeProj(X, l.oid ? X.S.obras[l.oid] : null)}</strong></div>
+          ) : (
+            <button key={l.t.id} type="button" className={cx("gt-l gt-tar", l.sub && "sub", "tl-c-" + (l.t.estado || "por-fazer"))} style={{ height: ROW }} onClick={() => abrir(l.t)} title={l.t.titulo}>
+              <span className={cx("gt-est", "e-" + (l.t.estado || "por-fazer"))} aria-hidden="true" />
+              <span className="gt-tit">{l.t.titulo}</span>
+            </button>
+          ))}
+        </div>
+        <div className="gt-tempo" ref={corpo} onPointerMove={mover} onPointerUp={largar} onPointerLeave={largar}>
+          <div style={{ width: nDias * DW, position: "relative" }}>
+            <div className="gt-cab">
+              <div className="gt-sem">{semanas.map((d) => <span key={d} style={{ left: xDe(d) }}><b>S{semanaN(d)}</b> {escala === "semana" ? dIso(d).getDate() + " " + MESES_C[dIso(d).getMonth()] + " – " + dIso(somaDias(d, 6)).getDate() + " " + MESES_C[dIso(somaDias(d, 6)).getMonth()] : dIso(d).getDate() + " " + MESES_C[dIso(d).getMonth()]}</span>)}</div>
+              <div className="gt-dias">{dias.map((d) => { const w = dIso(d).getDay(); return <span key={d} className={cx(d === hoje && "hoje", (w === 0 || w === 6) && "fds")} style={{ left: xDe(d), width: DW }}>{escala === "semana" ? DSEM_C[w] + " " + dIso(d).getDate() : dIso(d).getDate()}</span>; })}</div>
+            </div>
+            <div className="gt-grelha" style={{ height: linhas.length * ROW, backgroundSize: DW + "px 100%" }}>
+              {dias.map((d) => { const w = dIso(d).getDay(); return w === 0 || w === 6 ? <i key={d} className="gt-fds" style={{ left: xDe(d), width: DW }} /> : null; })}
+              <i className="gt-hoje" style={{ left: xDe(hoje) + DW / 2 }} />
+              {linhas.map((l, i) => {
+                const top = i * ROW;
+                if (l.tipo === "proj") {
+                  const iv = projIntervalo(l.oid);
+                  return iv ? <i key={"pb" + l.oid + i} className="gt-pbar" style={{ top: top + ROW / 2 - 3, left: xDe(iv[0]), width: (entre(iv[0], iv[1]) + 1) * DW }} /> : null;
+                }
+                const t = l.t; const ini = iniDe(t), fi = fimDe(t);
+                if (!ini) {
+                  const sel = agd && agd.id === t.id ? (agd.a <= agd.b ? [agd.a, agd.b] : [agd.b, agd.a]) : null;
+                  return (
+                    <div key={t.id} className="gt-agendar" style={{ top, height: ROW }} title="Clique ou arraste para agendar a tarefa"
+                      onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); const d = diaEm(e); setAgd({ id: t.id, a: d, b: d }); }}
+                      onPointerMove={mover} onPointerUp={largar}>
+                      {sel ? <i className="gt-bar e-por-fazer gt-fantasma" style={{ top: 7, left: xDe(sel[0]), width: (entre(sel[0], sel[1]) + 1) * DW - 2, height: ROW - 14 }} /> : null}
+                    </div>
+                  );
+                }
+                const d = arr && arr.id === t.id ? arr.dd : 0;
+                const x = xDe(ini) + (arr && arr.id === t.id && arr.modo === "mover" ? d * DW : 0);
+                const w = Math.max(1, entre(ini, fi) + 1 + (arr && arr.id === t.id ? (arr.modo === "fim" ? d : 0) : 0)) * DW;
+                const late = t.estado !== "feita" && fi < hoje;
+                return (
+                  <div key={t.id} className={cx("gt-bar", "e-" + (t.estado || "por-fazer"), late && "atraso", arr && arr.id === t.id && "arr")} style={{ top: top + 7, left: x, width: w - 2, height: ROW - 14 }}
+                    onPointerDown={(e) => { if ((e.target as HTMLElement).classList.contains("gt-pega")) return; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); setArr({ id: t.id, modo: "mover", x0: e.clientX, dd: 0 }); }}
+                    onDoubleClick={() => abrir(t)} title={t.titulo + " · " + X.fdate(ini) + (fi !== ini ? " → " + X.fdate(fi) : "")}>
+                    <span className="gt-fora"><span className="gt-quem">{quem(t).slice(0, 2).map((k) => <b key={k}>{k.startsWith("equipa:") ? "EQ" : iniciais(k)}</b>)}</span><span className="gt-bt">{t.titulo}</span></span>
+                    <i className="gt-pega" onPointerDown={(e) => { e.stopPropagation(); setArr({ id: t.id, modo: "fim", x0: e.clientX, dd: 0 }); }} aria-hidden="true" />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TarefasCompleto() {
   useLegacy();
   const X = L();
@@ -670,10 +815,12 @@ function TarefasCompleto() {
       <div className="seg tf-modo" role="tablist" aria-label="Como ver">
         <button type="button" role="tab" aria-selected={modo === "lista"} className={cx(modo === "lista" && "on")} onClick={() => setVista({ ...vista, modo: "lista" })}>Lista</button>
         <button type="button" role="tab" aria-selected={modo === "quadro"} className={cx(modo === "quadro" && "on")} onClick={() => setVista({ ...vista, modo: "quadro" })}>Quadro</button>
+        <button type="button" role="tab" aria-selected={modo === "cronograma"} className={cx(modo === "cronograma" && "on")} onClick={() => setVista({ ...vista, modo: "cronograma" })} title="Diagrama de Gantt">Cronograma</button>
         <button type="button" role="tab" aria-selected={modo === "tempo"} className={cx(modo === "tempo" && "on")} onClick={() => setVista({ ...vista, modo: "tempo" })}>Mapa do tempo</button>
       </div>
       {modo === "tempo" && ts.length ? <MapaTempo X={X} ts={ts} /> : null}
-      {modo === "tempo" && ts.length ? null : modo === "lista" && (ts.length || todas.length) ? (
+      {modo === "cronograma" && ts.length ? <Cronograma X={X} ts={ts} hoje={hoje} abrir={setAberta} /> : null}
+      {(modo === "tempo" || modo === "cronograma") && ts.length ? null : modo === "lista" && (ts.length || todas.length) ? (
         <ListaTarefas X={X} ts={ts} me={me} hoje={hoje} abrir={setAberta} mover={mover} vistaObra={vista.obra} criar={criar} />
       ) : !ts.length ? (
         <div className="card">
