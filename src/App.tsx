@@ -59,7 +59,9 @@ function Shell() {
             <img className="lpjlogo" src="/logo.png" alt="Locqui" />
           </a>
           <span className="sp"></span>
-          <button className="btn sm" id="undo" type="button" data-act="undo" disabled title="Não há nada para anular">Anular</button>
+          <button className="ti" id="undo" type="button" data-act="undo" disabled title="Não há nada para anular" aria-label="Anular a última alteração">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+          </button>
           <Pesquisa />
           <TopoIcones />
           <button type="button" className="perfbtn" id="perfbtn" data-act="trocarPerfil" title="A sua conta"></button>

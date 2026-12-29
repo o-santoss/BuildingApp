@@ -16,4 +16,3 @@
 155: ERROR:  O plano da empresa permite 1 utilizador(es) interno(s). Os convidados de projetos não contam. Mude de plano para juntar mais pessoas à empresa.
 177: ERROR:  new row violates row-level security policy for table "registos"
 180: ERROR:  new row violates row-level security policy for table "registos"
-181: ERROR:  Os convidados não registam horas.

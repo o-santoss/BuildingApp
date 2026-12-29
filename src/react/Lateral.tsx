@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { convidado, cx, L, useLegacy } from "./bridge";
+import { convidado, cx, L, participante, useLegacy } from "./bridge";
 import { iconDe, menuDe, dicaBadge, rotuloCurto, rotuloGrupo } from "./NavMenu";
 import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
 import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
-import { abrirGrupoObra, abrirItemObra, grupoDoItem, grupoObraAberto, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
+import { TrocarObra, abrirGrupoObra, abrirItemObra, grupoDoItem, grupoObraAberto, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
+import { ESPEC_CONSULTA, ehArquiteto, irDesenhos, vistaDesenhos } from "./Desenhos";
 
 // Computador (PDF de 15/12/2026): o menu fica sempre recolhido aos ícones, com o nome por baixo,
 // e por baixo as 3 obras mais usadas (iniciais e cor de cada uma) e «Mais obras».
@@ -119,13 +120,14 @@ export default function Lateral() {
   const adm = todosExtras.filter((i) => i.k === "admin");
   const extras = todosExtras.filter((i) => i.k !== "admin");
   const ITEM = 60, BLOCO_OBRAS = obras.length ? 180 : 0;
-  const livre = alt - 30 - (its.length + 1 + adm.length) * ITEM - BLOCO_OBRAS;
+  const livre = alt - 100 - (its.length + 1 + adm.length) * ITEM - BLOCO_OBRAS;
   const nMenu = Math.max(0, Math.min(extras.length - 1, Math.floor(livre / ITEM)));
   const noMenu = extras.slice(0, nMenu).concat(adm), noMais = extras.slice(nMenu);
   const r: string = X.route || "";
   const obAtual = r.startsWith("obra-") ? r.slice(5) : "";
   return (
     <div className="rail-in">
+      <a href="#" className="rail-logo" aria-label="LOCQUI, início"><img className="lpjlogo" src="/logo.png" alt="LOCQUI" /></a>
       {its.map((i) => (
         <a key={i.k} href={i.href} className={cx("rail-i", i.on && !mais && "on")} aria-current={i.on ? "page" : undefined}>
           <span className="rail-ic">
@@ -203,7 +205,7 @@ function colunaDe(X: any) {
     const atualG = grupoDoItem(X, ob, naFicha ? tab : rr);
     return (
       <div className="col2-in col2-obra">
-        <div className="col2-cab"><strong>{nomeCurtoObra(ob)}</strong><span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao) : ""}</span></div>
+        <div className="col2-cab"><TrocarObra X={X} ob={ob} className="col2-trocar" />{X.list("obras").filter((o: any) => !o.arquivada || o.id === ob.id).length < 2 ? <strong>{nomeCurtoObra(ob)}</strong> : null}<span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao) : ""}</span></div>
         {X.can("obras") ? <button type="button" data-t="dados" className={cx("col2-i", naFicha && tab === "dados" && "on")} aria-current={naFicha && tab === "dados" ? "page" : undefined} onClick={() => abrirItemObra(X, ob, { k: "dados", tipo: "tab" })}>Resumo</button> : null}
         {menuObra(X, ob).map(([g, its]) => {
           const aberto = (grupoObraAberto(ob) || atualG) === g;
@@ -227,6 +229,14 @@ function colunaDe(X: any) {
   if (r === "definicoes" && X.perfil === "admin") return null;
   // Administração: os separadores estão no próprio ecrã, sem segunda coluna
   if (r === "definicoes" && X.perfil === "admin") return null;
+  // A segunda coluna mostra só o que pertence ao botão escolhido à esquerda (24/12/2026):
+  // Hoje e Agenda não têm coluna; o menu do arquiteto só aparece nas obras.
+  if (participante(X) && !novoMenu(X)) {
+    const m = menuDe(X);
+    if (["resumo", "agenda"].includes(m.cur)) return null;
+    const gr = m.grupos.find(([n, hs]) => !["Conta", "Cadastro"].includes(n) && hs.includes(m.cur));
+    if (ehArquiteto(X) && gr && gr[0] === "As minhas obras") return <ColunaArquiteto X={X} />;
+  }
   if (novoMenu(X)) {
     const s = secaoDe(X);
     if (!s || s.q.length < 2 || s.g === "Mais") return null;
@@ -243,6 +253,7 @@ function colunaDe(X: any) {
       </div>
     );
   }
+
   const { grupos, itens: it, bd, cur } = menuDe(X);
   const g = grupos.find(([n, hs]) => !["Conta", "Cadastro"].includes(n) && hs.includes(cur));
   if (!g) return null;
@@ -260,3 +271,56 @@ function colunaDe(X: any) {
   );
 }
 export { convidado };
+
+// Menu do lado do arquiteto (folha 1, 21/12/2026): Projetos com as fases do projeto (os seus desenhos),
+// Tarefas, Consultar desenhos com as especialidades dos outros, Aprovações e Mensagens.
+const SETA = <svg className="col2-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
+function ColunaArquiteto({ X }: { X: any }) {
+  const { itens: it, bd, cur } = menuDe(X);
+  const [v, setV] = useState(vistaDesenhos());
+  const [ab, setAb] = useState<Record<string, boolean>>({ proj: true, cons: true });
+  useEffect(() => { const f = () => setV(vistaDesenhos()); window.addEventListener("ds-mudou", f); return () => window.removeEventListener("ds-mudou", f); }, []);
+  const r: string = X.route || "";
+  const emDes = r === "desenhos";
+  const consultar = v.modo === "consultar";
+  const Cab = ({ k, nome, href }: { k: string; nome: string; href: string }) => (
+    <div className="col2-grupo">
+      <a href={href} className={cx("col2-i", r === href.slice(1) && "on")} aria-current={r === href.slice(1) ? "page" : undefined}>{nome}</a>
+      <button type="button" className="col2-abrir" aria-expanded={!!ab[k]} aria-label={(ab[k] ? "Fechar " : "Abrir ") + nome} onClick={() => setAb({ ...ab, [k]: !ab[k] })}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ab[k] ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6"} /></svg>
+      </button>
+    </div>
+  );
+  const Linha = ({ h }: { h: string }) => (it[h] ? (
+    <a href={"#" + h} className={cx("col2-i", cur === h && "on")} aria-current={cur === h ? "page" : undefined}>
+      <span>{h === "obras" ? "Projetos" : it[h][0]}</span>{bd[h] ? <b className="badge">{bd[h]}</b> : null}
+    </a>
+  ) : null);
+  return (
+    <div className="col2-in col2-arq">
+      <div className="col2-cab"><strong>Projetos</strong></div>
+      <Cab k="proj" nome="Projetos" href="#obras" />
+      {ab.proj ? (
+        <div className="col2-fases" role="group" aria-label="Fases do projeto">
+          {X.DES_FASES.map(([k, l]: [string, string]) => {
+            const [cod, nome] = l.split(" · ");
+            const on = emDes && !consultar && v.fase === k;
+            return <button key={k} type="button" className={cx("col2-s", on && "on")} aria-current={on ? "page" : undefined} onClick={() => irDesenhos({ modo: "meus", fase: k, esp: "" })}>{SETA}<b>{cod}</b>{nome}</button>;
+          })}
+        </div>
+      ) : null}
+      <Linha h="tarefas" />
+      <Cab k="cons" nome="Consultar desenhos" href="#desenhos" />
+      {ab.cons ? (
+        <div className="col2-fases" role="group" aria-label="Especialidades">
+          {ESPEC_CONSULTA(X).map((e) => {
+            const on = emDes && consultar && v.esp === e;
+            return <button key={e} type="button" className={cx("col2-s", on && "on")} aria-current={on ? "page" : undefined} onClick={() => irDesenhos({ modo: "consultar", esp: e, fase: "" })}>{SETA}{e}</button>;
+          })}
+        </div>
+      ) : null}
+      <Linha h="aprovacoes" />
+      <Linha h="mensagens" />
+    </div>
+  );
+}

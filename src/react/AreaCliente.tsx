@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { cx } from "./bridge";
 import { Pill } from "./Ui";
 import Conversa from "./Conversa";
+import { escreveMensagens } from "./escreveMensagens";
 
 // Separador "Área do cliente" da ficha da obra: o que a equipa partilha com o dono de obra.
 // Mensagens (com a conversa interna à parte) e atas, calendário e prazo em React;
@@ -103,7 +104,7 @@ export default function AreaCliente({ X, ob }: { X: any; ob: any }) {
               <button type="button" className={cx("chip", canal === "interno" && "on")} aria-pressed={canal === "interno"} data-act="mCanal" data-c="interno">Conversa interna da equipa</button>
             </div>
           </div>
-          <Conversa key={canal} X={X} ob={ob} lado="equipa" canal={canal} T={T} ed={ed} />
+          <Conversa key={canal} X={X} ob={ob} lado="equipa" canal={canal} T={T} ed={ed || escreveMensagens(X, ob.id)} />
         </>
       ) : t === "atas" ? <Atas X={X} ob={ob} ed={ed} /> : <Peca html={X[LEG[t]](ob, ed)} />}
     </div>

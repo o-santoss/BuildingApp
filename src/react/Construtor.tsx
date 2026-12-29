@@ -1,3 +1,4 @@
+import { escreveMensagens } from "./escreveMensagens";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { convidado, cx, L, participante, useLegacy } from "./bridge";
 import { iconDe, menuDe, rotuloGrupo } from "./NavMenu";
@@ -311,14 +312,24 @@ export function TopoIcones() {
   const completo = ativo || (!movelT && X && X.S && !convidado(X) && X.role !== "dono" && !document.body.classList.contains("entrar"));
   if (!completo) {
     if (!X || !X.S || document.body.classList.contains("entrar")) return null;
+    const nLidas = X.role !== "dono" ? X.list("obras").reduce((n: number, o: any) => n + X.naoLidasEq(o), 0) : 0;
     return (
       <div className="topo-ic so-lua">
         <button type="button" className="ti" aria-label={cliEn(X) ? (noite ? "Switch to day mode" : "Switch to night mode") : noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{noite ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></> : <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />}</svg>
         </button>
+        {/* Folha 1 do arquiteto (21/12/2026): quem trabalha num projeto também tem o balão das mensagens no topo,
+            no computador e no telemóvel (as mensagens que vê são as que a base de dados lhe deixa ler). */}
+        {X.role !== "dono" ? (
+          <button type="button" className="ti" aria-label={"Mensagens" + (nLidas ? ", " + nLidas + " por ler" : "")} aria-haspopup="dialog" aria-expanded={msgs} onClick={() => setMsgs(!msgs)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+            {nLidas ? <b className="badge">{nLidas}</b> : null}
+          </button>
+        ) : null}
         {/* convidados e dono de obra (contas grátis): também têm «O meu perfil» e «Sair da conta» */}
         {X.mode === "cloud" ? <button type="button" className="ti ini" aria-label={cliEn(X) ? "Your account" : "A sua conta"} aria-haspopup="menu" aria-expanded={conta} title={cliEn(X) ? "Your account" : "A sua conta"} onClick={() => setConta(!conta)}>{iniciais(X)}</button> : null}
         {conta ? <ContaMenu X={X} fechar={() => setConta(false)} /> : null}
+        {msgs ? <MensagensPopup X={X} fechar={() => setMsgs(false)} /> : null}
       </div>
     );
   }
@@ -366,6 +377,9 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
   fios.sort((a, b) => String(b.ult.em).localeCompare(String(a.ult.em)));
   const [aberta, setAberta] = useState<{ ob: string; canal: "cliente" | "interno" } | null>(null);
   const [resp, setResp] = useState("");
+  // começar uma conversa num projeto onde ainda não há mensagens (24/12/2026)
+  const podeComecar = X.list("obras").filter((o: any) => !o.arquivada && escreveMensagens(X, o.id));
+  const [novaOb, setNovaOb] = useState("");
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") fechar(); };
     document.addEventListener("keydown", k);
@@ -378,6 +392,7 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
   const responder = () => {
     const t = resp.trim();
     if (!t || !topo) return;
+    if (!escreveMensagens(X, topo.ob.id)) { X.toast("Neste projeto só pode ler as mensagens."); return; }
     const eq = X.equipaOb ? X.equipaOb(topo.ob) : [];
     X.msgAdd(topo.ob, { canal: topo.canal, lado: "equipa", autor: X.ui.msgAutor || (X.membro && X.membro.nome) || eq[0] || "Equipa", texto: t, lig: null });
     setResp(""); X.render(); X.toast("Mensagem enviada.");
@@ -395,7 +410,7 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
         </div>
         {ob && aberta ? (
           <div className="msg-pop-corpo">
-            <Conversa key={aberta.ob + aberta.canal} X={X} ob={ob} lado="equipa" canal={aberta.canal} T={TC} ed={X.can("obras", 2)} />
+            <Conversa key={aberta.ob + aberta.canal} X={X} ob={ob} lado="equipa" canal={aberta.canal} T={TC} ed={escreveMensagens(X, ob.id)} />
           </div>
         ) : topo ? (
           <div className="msg-pop-corpo sem-pad">
@@ -418,6 +433,16 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
             ))}
           </div>
         ) : <div className="msg-pop-corpo muted">Ainda não há mensagens.</div>}
+        {!ob && podeComecar.length ? (
+          <div className="mp-nova">
+            <span className="muted">Nova conversa</span>
+            <select aria-label="Projeto da conversa" value={novaOb} onChange={(e) => setNovaOb(e.target.value)}>
+              {podeComecar.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
+            </select>
+            <button type="button" className="btn sm" onClick={() => setAberta({ ob: novaOb || podeComecar[0].id, canal: "interno" })}>Com a equipa</button>
+            {X.can("obras", 2) ? <button type="button" className="btn sm" onClick={() => setAberta({ ob: novaOb || podeComecar[0].id, canal: "cliente" })}>Com o cliente</button> : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -511,6 +536,27 @@ export function tabObra(X: any, ob: any): string {
   const v = (X.ui.tab && X.ui.tab[ob.id]) || "";
   if (v === "dados" || menuObra(X, ob).some(([, its]) => its.some((i) => i.tipo === "tab" && i.k === v))) return v;
   return "dados";
+}
+// Mudar de obra sem sair do sítio (29/12/2026): quem está em várias obras escolhe aqui em qual trabalha.
+// Na ficha, abre a mesma parte da outra obra; nos outros ecrãs (tarefas, desenhos…), muda o filtro da obra.
+export function TrocarObra({ X, ob, className }: { X: any; ob: any; className?: string }) {
+  const obras = X.list("obras").filter((o: any) => !o.arquivada || o.id === ob.id).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
+  if (obras.length < 2) return null;
+  const mudar = (id: string) => {
+    const nova = X.S.obras[id];
+    if (!nova || id === ob.id) return;
+    const r: string = X.route || "";
+    if (r.startsWith("obra-")) abrirItemObra(X, nova, { k: (X.ui.tab && X.ui.tab[ob.id]) || "dados", tipo: "tab" });
+    else setFiltroObra(id);
+  };
+  return (
+    <label className={cx("trocar-obra", className)}>
+      <span className="trocar-obra-t">Obra</span>
+      <select aria-label="Mudar de obra" value={ob.id} onChange={(e) => mudar(e.target.value)}>
+        {obras.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
+      </select>
+    </label>
+  );
 }
 export function abrirItemObra(X: any, ob: any, i: { k: string; tipo: "tab" | "rota" }) {
   setFiltroObra(ob.id, false);

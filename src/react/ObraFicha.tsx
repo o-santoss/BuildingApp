@@ -1,4 +1,4 @@
-import { MENU_OBRA, menuObra, novoMenu, podeGerirObra, tabObra, useMovel } from "./Construtor";
+import { MENU_OBRA, TrocarObra, menuObra, novoMenu, podeGerirObra, tabObra, useMovel } from "./Construtor";
 import { ObraMovel, emCompleto, pedirCompleto, sairCompleto } from "./Movel";
 import { contarUsoObra } from "./filtro";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -129,6 +129,7 @@ export default function ObraFicha() {
       {movel && novoMenu(X) ? <button type="button" className="mv-ligacao of-volta" onClick={() => sairCompleto(X)}>‹ Menu da obra</button> : null}
       <div>
         <a href="#obras">← Obras</a>
+        <TrocarObra X={X} ob={ob} className="of-trocar" />
         {pj && X.can("proj") ? <> · projeto: <a href={`#projeto-${pj.id}`}>{pj.nome}</a></> : null}
       </div>
       <div className="phead">

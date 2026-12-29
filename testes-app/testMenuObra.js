@@ -19,7 +19,7 @@ const GR=['Projeto','Orçamento e contrato','Execução','Dinheiro','Cliente e e
    for(const k of ks){total++;
     await obra();if(!(await p.locator(cont+' [data-t="'+k+'"]').count())){await p.click(cont+' [data-g="'+g+'"]');await W(300)}
     await p.click(cont+' [data-t="'+k+'"]');await W(800);
-    const r=await p.evaluate(()=>({col2:!!document.querySelector('#col2 .col2-obra'),cab:(document.querySelector('#col2 .col2-cab strong')||{}).textContent||'',volta:[...document.querySelectorAll('.tc-volta,.of-volta')].map(x=>x.textContent).join(' '),menu:(document.querySelector('#barra-baixo .on, .rail-i.on')||{}).textContent||''}));
+    const r=await p.evaluate(()=>({col2:!!document.querySelector('#col2 .col2-obra'),cab:(document.querySelector('#col2 .col2-cab strong, #col2 .col2-cab select option:checked')||{}).textContent||'',volta:[...document.querySelectorAll('.tc-volta,.of-volta')].map(x=>x.textContent).join(' '),menu:(document.querySelector('#barra-baixo .on, .rail-i.on')||{}).textContent||''}));
     const dentro=pc?(r.col2&&/Hotel/.test(r.cab)):/Hotel|Menu da obra/.test(r.volta);
     ok(dentro&&/Obras/.test(r.menu),nome+': '+g+' › '+k+' fica dentro da obra');
    }}
