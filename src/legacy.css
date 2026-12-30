@@ -1609,3 +1609,52 @@ body.com-col2 #col2:has(.col2-arq){width:212px}
 .gt-agendar:hover{background:color-mix(in srgb,var(--laranja) 5%,transparent)}
 .gt-fantasma{opacity:.55;pointer-events:none}
 @media (max-width:820px){.gt-nomes{width:150px}.gt-l{padding:0 8px}.gt-tar.sub{padding-left:20px}}
+/* Cores LOCQUI escolhidas pela Beatriz (30/12/2026): verde-escuro #272B24, marfim #F3F2EE, terracota #8C553E.
+   Barras laterais com transparência, para se ver a cor de fundo por trás. */
+:root:not([data-theme="dark"]):not(#_),:root[data-theme="light"]:not(#_){
+  --fundo:#F3F2EE;--superficie:#FFFFFF;--borda:#DEDBD2;--divisoria:#ECEAE4;--divisoria2:#E6E3DC;
+  --texto:#272B24;--texto2:#66675F;--petroleo:#272B24;--progresso:#272B24;--laranja:#8C553E;
+  --titulo:#8C553E;--alerta:#8C553E}
+:root[data-theme="dark"]:not(#_){--laranja:#8C553E;--titulo:#C98B6F;--alerta:#8C553E}
+@media (min-width:821px){
+  /* barra dos ícones clara (30/12/2026): só o botão escolhido fica verde, com 40 % de opacidade */
+  :root:not([data-theme="dark"]) body.rail #side{background:rgba(243,242,238,.72);border-right-color:rgba(39,43,36,.08);backdrop-filter:blur(10px)}
+  :root:not([data-theme="dark"]) body.rail #side .rail-i.on,:root:not([data-theme="dark"]) #nav .rail-i.on{background:rgba(39,43,36,.4);color:#272B24}
+  :root:not([data-theme="dark"]) body.rail #side .rail-i:hover{background:rgba(39,43,36,.08)}
+  :root:not([data-theme="dark"]) body.com-col2 #col2{background:rgba(255,255,255,.5);border-right-color:rgba(39,43,36,.08);backdrop-filter:blur(10px)}
+  :root:not([data-theme="dark"]) .col2-i:hover,:root:not([data-theme="dark"]) .col2-i.on{background:rgba(39,43,36,.07)}
+  :root:not([data-theme="dark"]) .col2-i.on{color:#8C553E}
+}
+
+/* Mensagens no computador: botão fixo no canto de baixo e janelas de conversa ao lado (30/12/2026) */
+.doca{position:fixed;right:24px;bottom:0;z-index:45;display:flex;flex-direction:row-reverse;align-items:flex-end;gap:12px;pointer-events:none}
+.doca>*{pointer-events:auto}
+.doca-canto{position:relative;display:flex;flex-direction:column;align-items:flex-end;gap:10px;padding-bottom:20px}
+.doca-pilula{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px 0 20px;border-radius:28px;border:1px solid var(--borda);background:var(--superficie);color:var(--texto);font:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.14);position:relative}
+.doca-pilula svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.doca-pilula .badge{position:absolute;top:-4px;left:34px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:18px;background:var(--laranja);color:#fff}
+.doca-caras{display:flex}.doca-caras>span+span{margin-left:-8px}
+.doca-cara{width:32px;height:32px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;box-shadow:0 0 0 2px var(--superficie)}
+.doca-lista{width:360px;max-height:min(560px,calc(100vh - 140px));display:flex;flex-direction:column;background:var(--superficie);border:1px solid var(--borda);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.18);overflow:hidden}
+.doca-cab{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--divisoria)}
+.doca-cab h3{margin:0;font-size:16px}
+.doca-fios{overflow-y:auto;flex:1}
+.doca-fios .mp-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 16px;border:0;border-bottom:1px solid var(--divisoria);background:none;font:inherit;text-align:left;color:var(--texto);cursor:pointer}
+.doca-fios .mp-item:hover{background:var(--divisoria)}
+.doca-fios .mp-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.doca-fios .mp-txt .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.doca-vazio{padding:16px;margin:0}
+.doca-lista .mp-nova{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--divisoria)}
+.doca-lista .mp-nova select{flex:1;min-width:120px}
+.doca-jan{width:340px;height:460px;display:flex;flex-direction:column;background:var(--superficie);border:1px solid var(--borda);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:0 8px 30px rgba(0,0,0,.18);overflow:hidden}
+.doca-jan.min{height:auto}
+.doca-jan-cab{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 10px;border-bottom:1px solid var(--divisoria);min-height:52px;box-sizing:border-box}
+.doca-jan-tit{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--texto);cursor:pointer;text-align:left;min-height:40px}
+.doca-jan-tit span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doca-bt{width:40px;height:40px;border:0;background:none;border-radius:8px;font-size:18px;color:var(--texto2);cursor:pointer}
+.doca-bt:hover{background:var(--divisoria);color:var(--texto)}
+.doca-jan-corpo{flex:1;min-height:0;display:flex}
+.doca-jan-corpo .conversa{flex:1;display:flex;flex-direction:column;margin:0;border:0;border-radius:0;box-shadow:none;min-height:0}
+.doca-jan-corpo .mlist{flex:1;overflow-y:auto;min-height:0}
+.doca-jan-corpo .mcomp textarea{min-height:56px}
+@media (max-width:820px){.doca{display:none}}
