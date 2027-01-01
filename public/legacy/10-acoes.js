@@ -198,6 +198,7 @@ const ACT={
  msgLigX(){ui.msgLig=null;render()},
  msgResp(d){const m=S.mensagens[d.id];ui.msgLig=Object.assign({ob:m.obraId},m.lig);render();const t=$('#msg-txt');if(t)t.focus()},
  msgGo(d){const m=S.mensagens[d.id];if(!m||!m.lig)return;const c=m.lig.c,id=m.lig.id;
+  if(c==='desenhos'&&role!=='dono'&&window.LPJ_ABRIR_FOLHA&&window.LPJ_ABRIR_FOLHA(id))return;
   if(role==='dono'){if(c==='pedidos'){ui.pSec='orcs';ui.pPed=id}else if(c==='escolhas'){pEscolhaView(id);return}else ui.pSec={desenhos:'des',fotos:'fotos',autos:'contas',atas:'atas',tma:'aprov',prazos:'atas'}[c]||'inicio';render();return}
   ui.tab[m.obraId]={autos:'autos',tma:'tma'}[c]||'cliente';ui.ctab=ui.ctab||{};ui.ctab[m.obraId]={pedidos:'orcs',desenhos:'des',fotos:'fotos',atas:'atas',prazos:'atas',escolhas:'esc'}[c]||'msgs';location.hash='#obra-'+m.obraId;render()},
  mCanal(d){ui.mCanal=d.c;render()},cTab(d){ui.ctab=ui.ctab||{};ui.ctab[d.id]=d.t;render()},
