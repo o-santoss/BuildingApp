@@ -4,7 +4,7 @@ import { iconDe, menuDe, dicaBadge, rotuloCurto, rotuloGrupo } from "./NavMenu";
 import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
 import NavMenu from "./NavMenu";
-import { projetoAberto, setFiltroObra, usoObras } from "./filtro";
+import { filtroObra, projetoAberto, setFiltroObra, usoObras } from "./filtro";
 import { TrocarObra, abrirGrupoObra, abrirItemObra, grupoDoItem, grupoObraAberto, menuObra, tabObra, barraSec, entradaSecao, FiltroObra, ic, ICONES, itensMais, MaisColuna, nomeCurtoObra, nomeEntrada, novoMenu, quadrosDe, secaoDe, seccoes, useMovel } from "./Construtor";
 import { avisosHoje } from "./hoje";
 import { obrasEnc } from "./Estaleiro";
@@ -205,7 +205,7 @@ function colunaDe(X: any) {
     const atualG = grupoDoItem(X, ob, naFicha ? tab : rr);
     return (
       <div className="col2-in col2-obra">
-        <div className="col2-cab"><TrocarObra X={X} ob={ob} className="col2-trocar" />{X.list("obras").filter((o: any) => !o.arquivada || o.id === ob.id).length < 2 ? <strong>{nomeCurtoObra(ob)}</strong> : null}<span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao) : ""}</span></div>
+        <div className="col2-cab"><TrocarObra X={X} ob={ob} className="col2-trocar" /><span className="muted">{X.ESTADOS[ob.estado] || ""} · {pct}% feito{ob.conclusao ? " · fim a " + X.fdate(ob.conclusao) : ""}</span></div>
         {X.can("obras") ? <button type="button" data-t="dados" className={cx("col2-i", naFicha && tab === "dados" && "on")} aria-current={naFicha && tab === "dados" ? "page" : undefined} onClick={() => abrirItemObra(X, ob, { k: "dados", tipo: "tab" })}>Resumo</button> : null}
         {menuObra(X, ob).map(([g, its]) => {
           const aberto = (grupoObraAberto(ob) || atualG) === g;
@@ -261,6 +261,7 @@ function colunaDe(X: any) {
   if (hs.length < 2) return null;
   return (
     <div className="col2-in">
+      {g[0] === "Obras" || g[0] === "As minhas obras" ? <div className="col2-escolher"><TrocarObra X={X} ob={X.S.obras[filtroObra()] || null} className="col2-trocar" abrir /></div> : null}
       <div className="col2-cab"><strong>{g[0].replace("As minhas obras", "Obras")}</strong></div>
       {hs.map((h) => (
         <a key={h} href={"#" + h} className={cx("col2-i", cur === h && "on")} aria-current={cur === h ? "page" : undefined}>
@@ -298,6 +299,7 @@ function ColunaArquiteto({ X }: { X: any }) {
   ) : null);
   return (
     <div className="col2-in col2-arq">
+      <div className="col2-escolher"><TrocarObra X={X} ob={X.S.obras[filtroObra()] || null} className="col2-trocar" abrir /></div>
       <div className="col2-cab"><strong>Projetos</strong></div>
       <Cab k="proj" nome="Projetos" href="#obras" />
       {ab.proj ? (

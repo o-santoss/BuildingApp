@@ -1,4 +1,5 @@
 import PermissoesPapeis from "./react/PermissoesPapeis";
+import { MenuTopo } from "./react/MenuTopo";
 import { Fichas, Perguntas } from "./react/DesenhosObra";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -58,6 +59,7 @@ function Shell() {
           <a id="toplogo" href="#" aria-label="Locqui, início">
             <img className="lpjlogo" src="/logo.png" alt="Locqui" />
           </a>
+          <MenuTopo />
           <span className="sp"></span>
           <button className="ti" id="undo" type="button" data-act="undo" disabled title="Não há nada para anular" aria-label="Anular a última alteração">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
