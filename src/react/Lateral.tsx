@@ -280,7 +280,7 @@ const SETA = <svg className="col2-seta" viewBox="0 0 24 24" aria-hidden="true"><
 function ColunaArquiteto({ X, mais }: { X: any; mais: string[] }) {
   const { itens: it, bd, cur } = menuDe(X);
   const [v, setV] = useState(vistaDesenhos());
-  const [ab, setAb] = useState<Record<string, boolean>>({ proj: true, cons: true });
+  const [ab, setAb] = useState<Record<string, boolean>>({ proj: true, esp: true, cons: true });
   useEffect(() => { const f = () => setV(vistaDesenhos()); window.addEventListener("ds-mudou", f); return () => window.removeEventListener("ds-mudou", f); }, []);
   const r: string = X.route || "";
   const emDes = r === "desenhos";
@@ -288,10 +288,11 @@ function ColunaArquiteto({ X, mais }: { X: any; mais: string[] }) {
   // letra escura onde já há desenhos (na obra escolhida, ou em todas), para se ver onde há informação
   const obF = filtroObra(), minhas = minhasDe(X);
   const des = X.list("desenhos").filter((d: any) => !obF || d.obraId === obF);
+  const eng = minhas.length > 1; // engenheiro: as suas especialidades também estão no menu
   const meus = des.filter((d: any) => !d.especialidade || minhas.includes(d.especialidade));
-  const Cab = ({ k, nome, href }: { k: string; nome: string; href: string }) => (
+  const Cab = ({ k, nome, href, ir, on = r === href.slice(1) }: { k: string; nome: string; href: string; ir?: () => void; on?: boolean }) => (
     <div className="col2-grupo">
-      <a href={href} className={cx("col2-i", r === href.slice(1) && "on")} aria-current={r === href.slice(1) ? "page" : undefined}>{nome}</a>
+      <a href={href} onClick={ir} className={cx("col2-i", on && "on")} aria-current={on ? "page" : undefined}>{nome}</a>
       <button type="button" className="col2-abrir" aria-expanded={!!ab[k]} aria-label={(ab[k] ? "Fechar " : "Abrir ") + nome} onClick={() => setAb({ ...ab, [k]: !ab[k] })}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ab[k] ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6"} /></svg>
       </button>
@@ -312,13 +313,22 @@ function ColunaArquiteto({ X, mais }: { X: any; mais: string[] }) {
           {X.DES_FASES.map(([k, l]: [string, string]) => {
             const [cod, nome] = l.split(" · ");
             const on = emDes && !consultar && v.fase === k, tem = meus.some((d: any) => (d.fase || "exe") === k);
-            return <button key={k} type="button" className={cx("col2-s", on && "on", tem ? "tem" : "vazia")} title={tem ? undefined : "Ainda sem desenhos"} aria-current={on ? "page" : undefined} onClick={() => irDesenhos({ modo: "meus", fase: k, esp: "" })}>{SETA}<b>{cod}</b>{nome}</button>;
+            return <button key={k} type="button" className={cx("col2-s", on && "on", tem ? "tem" : "vazia")} title={tem ? undefined : "Ainda sem desenhos"} aria-current={on ? "page" : undefined} onClick={() => irDesenhos({ modo: "meus", fase: k, esp: eng && !consultar ? v.esp : "" })}>{SETA}<b>{cod}</b>{nome}</button>;
+          })}
+        </div>
+      ) : null}
+      {eng ? <Cab k="esp" nome="Os meus desenhos" href="#desenhos" ir={() => irDesenhos({ modo: "meus", esp: "", fase: "" })} on={emDes && !consultar} /> : null}
+      {eng && ab.esp ? (
+        <div className="col2-fases" role="group" aria-label="As minhas especialidades">
+          {minhas.map((e) => {
+            const on = emDes && !consultar && v.esp === e, tem = des.some((d: any) => d.especialidade === e);
+            return <button key={e} type="button" className={cx("col2-s", on && "on", tem ? "tem" : "vazia")} title={tem ? undefined : "Ainda sem desenhos"} aria-current={on ? "page" : undefined} onClick={() => irDesenhos({ modo: "meus", esp: e, fase: consultar ? "" : v.fase })}>{SETA}{e}</button>;
           })}
         </div>
       ) : null}
       {mais.map((h) => <Linha key={h} h={h} />)}
       <Linha h="tarefas" />
-      <Cab k="cons" nome="Consultar desenhos" href="#desenhos" />
+      <Cab k="cons" nome="Consultar desenhos" href="#desenhos" {...(eng ? { ir: () => irDesenhos({ modo: "consultar", esp: "", fase: "" }), on: emDes && consultar } : {})} />
       {ab.cons ? (
         <div className="col2-fases" role="group" aria-label="Especialidades">
           {ESPEC_CONSULTA(X).map((e) => {

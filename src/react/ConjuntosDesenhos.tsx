@@ -191,7 +191,7 @@ export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, consu
 }
 
 // ---------- lista por fase ----------
-export function ListaConjuntos({ X, lista, abrir, ed }: { X: any; lista: Conjunto[]; abrir: (id: string) => void; ed: boolean }) {
+export function ListaConjuntos({ X, lista, abrir, ed, esp, carregar }: { X: any; lista: Conjunto[]; abrir: (id: string) => void; ed: boolean; esp?: string; carregar?: React.ReactNode }) {
   const [aJuntar, setAJuntar] = useState("");
   const descarregar = async (c: Conjunto) => {
     setAJuntar(c.id);
@@ -206,7 +206,7 @@ export function ListaConjuntos({ X, lista, abrir, ed }: { X: any; lista: Conjunt
     setAJuntar("");
   };
   const apagar = (c: Conjunto) => X.askConfirm("Apagar " + c.nome + ", com " + plural(c.folhas.length) + "?", "Apagar", () => { c.folhas.forEach((d) => X.del("desenhos", d.id)); X.render(); });
-  if (!lista.length) return <div className="card"><Empty t="Ainda não há conjuntos aqui" p={ed ? "Carregue um PDF com as folhas todas, em «Carregar desenhos», ou arraste-o para esta página. Fica guardado por fase e por versão." : "Quando a equipa de projeto carregar um conjunto, aparece aqui."} /></div>;
+  if (!lista.length) return <div className="card"><Empty t={esp ? "Ainda não há desenhos de " + esp : "Ainda não há conjuntos aqui"} p={ed ? "Carregue um PDF com as folhas todas, em «Carregar desenhos», ou arraste-o para esta página. Fica guardado por fase e por versão." : "Quando a equipa de projeto carregar um conjunto, aparece aqui."}>{ed ? carregar : null}</Empty></div>;
   return (
     <div className="cj-lista">
       {lista.map((c) => {

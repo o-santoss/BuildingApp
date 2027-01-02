@@ -84,7 +84,10 @@ async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=aw
  {const c=p.locator('[aria-label="Notas nos desenhos para rever"]');ok(await c.count()===1&&/2 notas de/.test(await c.textContent())&&/Rever a bancada/.test(await c.textContent()),'quem recebe as notas vê-as no Hoje para rever');ok(await p.locator('[aria-label="Desenhos para aprovar"]').count()===1,'e os desenhos de outros para aprovar');await foto('31-hoje-recebe');
  await c.getByRole('button',{name:'Já revi'}).click();await W();ok(await c.count()===0,'«Já revi» tira o cartão')}
  ok(await p.evaluate(()=>LPJ.list('vistos').some(v=>/^notas-/.test(v.desenhoId))),'e fica registado quem reviu');
- await p.evaluate(()=>{location.hash='#desenhos'});await W(600);await sobe();await p.selectOption('#cj-obra','ob1');
+ await p.evaluate(()=>{location.hash='#desenhos'});await W(600);
+ ok(await p.locator('#col2 [aria-label="As minhas especialidades"] .col2-s').count()===10,'o engenheiro tem todas as suas especialidades no menu');
+ await p.locator('#col2 .col2-s:has-text("AVAC")').click();await W();ok(await p.locator('#view label.btn:has-text("Carregar AVAC")').count()===1,'e em cada uma vazia o botão para a carregar');await foto('40-avac');
+ await sobe();await p.selectOption('#cj-obra','ob1');ok(await p.inputValue('#cj-esp')==='AVAC','ao carregar já vem a especialidade escolhida');await p.selectOption('#cj-esp','');
  ok(await p.locator('#col2 .col2-s:has-text("Licenciamento")').count()===1&&await p.locator('#col2 .col2-s:has-text("Arquitetura")').count()===1,'o engenheiro também tem as fases do projeto no menu');
  const op=await p.locator('#cj-esp option').allTextContents();ok(op.includes('Estruturas')&&op.includes('Acústica')&&!op.includes('Arquitetura'),'o engenheiro escolhe entre as suas especialidades');
  await p.locator('.cj button[type=submit]').click();await W();ok(await p.locator('.cj-aberto').count()===0,'e não guarda sem a escolher');

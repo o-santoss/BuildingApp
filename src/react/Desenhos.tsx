@@ -264,12 +264,13 @@ export default function Desenhos() {
   const Estado = ({ d }: { d: any }) => { const s = ESTADOS[d.estado] || ESTADOS.estudo; return <Pill t={s[0]} cls={s[1]} />; };
   const fase = (k: string) => (X.DES_FASES.find((x: any) => x[0] === (k || "exe")) || ["", ""])[1];
 
+  const carregar = (txt: string, cls: string) => <label className={cls}>{txt}<input type="file" multiple accept="application/pdf,image/*" hidden onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) setLote(fs); }} /></label>;
   const todosCj = conjuntosDe(X);
   const aberta = todosCj.find((c) => c.id === vista.conjunto);
   const cjObra = todosCj.filter((c) => (!vista.obra || c.obraId === vista.obra) && daVista({ ultima: c.folhas[0] }));
   const daVistaCj = cjObra.filter((c) => (!vista.esp || c.folhas[0].especialidade === vista.esp) && (consultar || !vista.fase || c.fase === vista.fase));
   const verCj = (vista.ver || (todosCj.length ? "conjuntos" : "lista")) === "conjuntos";
-  if (lote) return <CarregarConjunto X={X} ficheiros={lote} obraIni={vista.obra} faseIni={(!consultar && vista.fase) || ""} espIni={consultar || eng ? vista.esp : propria} consultar={consultar} fechar={(id) => { setLote(null); if (id) setVista({ ...vista, ver: "conjuntos", conjunto: id, folha: "" }); }} />;
+  if (lote) return <CarregarConjunto X={X} ficheiros={lote} obraIni={vista.obra} faseIni={(!consultar && vista.fase) || ""} espIni={consultar || eng ? vista.esp : propria} consultar={consultar} fechar={(id) => { setLote(null); if (id) { const c = conjuntosDe(X).find((x) => x.id === id); setVista({ ...vista, ver: "conjuntos", conjunto: id, folha: "", esp: vista.esp && c ? c.folhas[0].especialidade || "" : "", fase: vista.fase && c ? c.fase : "" }); } }} />;
   if (aberta) return <ConjuntoAberto key={aberta.id} X={X} c={aberta} folhaIni={vista.folha} fechar={() => setVista({ ...vista, conjunto: "", folha: "" })} />;
   return (
     <div className={cx("wrap desenhos", arrastar && "ds-arrastar")}
@@ -278,7 +279,7 @@ export default function Desenhos() {
       onDrop={(e) => { if (!ed) return; e.preventDefault(); setArrastar(false); const fs = Array.from(e.dataTransfer.files || []).filter((f) => /pdf|image/.test(f.type) || /\.(pdf|png|jpe?g)$/i.test(f.name)); if (fs.length) setLote(fs); else X.toast("Só se carregam PDF ou imagens."); }}>
       {arrastar ? <div className="ds-largar" aria-hidden="true">Largue aqui os desenhos</div> : null}
       <Head eyebrow="Projeto" title="Desenhos">{ed ? <>
-        <label className="btn">Carregar desenhos<input type="file" multiple accept="application/pdf,image/*" hidden onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) setLote(fs); }} /></label>
+        {carregar("Carregar desenhos", "btn")}
         <button type="button" className="btn primary" onClick={novo}>+ Novo desenho</button>
       </> : null}</Head>
       {ed ? <p className="muted ds-arrastar-dica">Pode arrastar para esta página um PDF com as folhas todas, ou vários ficheiros.</p> : null}
@@ -338,7 +339,7 @@ export default function Desenhos() {
           <option value="semaprov">Sem revisão aprovada</option>
         </select>}
       </div>
-      {verCj ? <ListaConjuntos X={X} lista={daVistaCj} ed={ed} abrir={(id) => setVista({ ...vista, conjunto: id, folha: "" })} /> : !vis.length ? (
+      {verCj ? <ListaConjuntos X={X} lista={daVistaCj} ed={ed} esp={vista.esp} carregar={carregar(vista.esp && !consultar ? "Carregar " + vista.esp : "Carregar desenhos", "btn primary")} abrir={(id) => setVista({ ...vista, conjunto: id, folha: "" })} /> : !vis.length ? (
         <div className="card">
           <Empty t={todos.length ? "Nenhum desenho com estes filtros" : "Ainda não há desenhos"} p={todos.length ? "Mude os filtros." : (ed ? "Carregue o primeiro desenho de uma obra, no botão «+ Novo desenho». Cada nova revisão fica guardada com o que mudou, e só a aprovada vai para obra e para o cliente." : "Quando a equipa de projeto carregar desenhos, aparecem aqui. Só quem tem edição nesta parte os pode carregar.")}>
             {ed && !todos.length ? <button type="button" className="btn primary" onClick={novo}>Novo desenho</button> : null}
