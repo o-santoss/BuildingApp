@@ -1,3 +1,4 @@
+import { minhasDe } from "./Desenhos";
 import { porLerMsgs } from "./conversas";
 import { useState } from "react";
 import { convidado, L, participante, useLegacy, cx } from "./bridge";
@@ -83,7 +84,8 @@ export function menuDe(X: any) {
   };
   let grupos: Grupo[];
   const menu: Grupo[] | undefined = X.perfil ? MENUS[X.perfil] : undefined;
-  const CONV = ["resumo", "obras", "projetos", "licenciamento", "tarefas", "agenda", "desenhos", "aprovacoes", "mensagens", ...(X.perfil === "encarregado" ? ["hoje", "fotos", "diario"] : [])];
+  // o arquiteto e o engenheiro têm os documentos da câmara dentro de cada projeto, no separador Licenciamento
+  const CONV = ["resumo", "obras", "projetos", ...(minhasDe(X).length ? [] : ["licenciamento"]), "tarefas", "agenda", "desenhos", "aprovacoes", "mensagens", ...(X.perfil === "encarregado" ? ["hoje", "fotos", "diario"] : [])];
   // Áreas da empresa que o administrador deu a esta pessoa (17/12/2026): aparecem no grupo «Empresa».
   const EMP = ["faturacao", "faturas", "tesouraria", "resultados", "despesas", "estado", "precos", "clientes", "fornecedores", "subempreiteiros", "trabalhadores", "equipas"];
   // Equipa (18/12/2026): o planeamento semanal volta ao encarregado e ao gestor de projeto, as máquinas ao

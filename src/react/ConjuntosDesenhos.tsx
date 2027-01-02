@@ -8,7 +8,7 @@ import { usePessoas } from "./Mensagens";
 import { quando, vistosDe } from "./vistos";
 import { COL, LIN, TIPOS, abrirFicheiro, diferencas, juntar, lerLegendas, miniatura, mudaram, separar } from "./folhasPdf";
 import type { Documento, Folha, Tipo } from "./folhasPdf";
-import { ESTADOS, chave, escreveDesenhos, especsPara, proxRev } from "./Desenhos";
+import { ESTADOS, chave, escreveDesenhos, especsPara, deEngenharia, fasesPara, proxRev } from "./Desenhos";
 
 // Conjuntos de desenhos (01/01/2027): carregar um PDF inteiro, separá-lo em folhas e guardar tudo como uma versão de uma
 // fase (PIP · Versão 2). Cada folha continua a ser uma revisão normal de "desenhos", com o campo "conjunto" a juntá-las:
@@ -46,9 +46,10 @@ type Linha = { f: File; i: number; paginas: number; numero: string; titulo: stri
 export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, consultar, fechar }: { X: any; consultar?: boolean; ficheiros: File[]; obraIni: string; faseIni: string; espIni: string; fechar: (id?: string) => void }) {
   const obras = X.list("obras").filter((o: any) => !o.arquivada && escreveDesenhos(X, o.id)).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const [obraId, setObra] = useState(obras.some((o: any) => o.id === obraIni) ? obraIni : obras.length === 1 ? obras[0].id : "");
-  const [fase, setFase] = useState(faseIni || "exe");
+  const [faseE, setFase] = useState(faseIni || "exe");
   const [espE, setEsp] = useState(espIni || "");
   const especs = especsPara(X, obraId, consultar), esp = especs.length === 1 ? especs[0] : especs.includes(espE) ? espE : "";
+  const fases = fasesPara(X, deEngenharia(X, obraId, esp, consultar)), fase = fases.some(([k]) => k === faseE) ? faseE : "exe";
   const [data, setData] = useState(X.today());
   const [versao, setVersao] = useState(""); // vazio: a sugerida
   const [mudou, setMudou] = useState("");
@@ -163,7 +164,7 @@ export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, consu
         <div className="fld cj-larga"><label htmlFor="cj-obra">Obra *</label>
           <select id="cj-obra" value={obraId} onChange={(e) => setObra(e.target.value)}><option value="">Escolher…</option>{obras.map((o: any) => <option key={o.id} value={o.id}>{o.codigo} · {semExemplo(o.designacao)}</option>)}</select></div>
         <div className="fld cj-larga"><label htmlFor="cj-fase">Fase</label>
-          <select id="cj-fase" value={fase} onChange={(e) => setFase(e.target.value)}>{X.DES_FASES.map(([k, l]: [string, string]) => <option key={k} value={k}>{l}</option>)}</select></div>
+          <select id="cj-fase" value={fase} onChange={(e) => setFase(e.target.value)}>{fases.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         {especs.length > 1 ? <div className="fld"><label htmlFor="cj-esp">Especialidade *</label>
           <select id="cj-esp" value={esp} onChange={(e) => setEsp(e.target.value)}><option value="">Escolher…</option>{especs.map((x) => <option key={x} value={x}>{x}</option>)}</select></div> : null}
         <div className="fld"><label htmlFor="cj-ver">Versão</label><input id="cj-ver" inputMode="numeric" value={ver} onChange={(e) => setVersao(e.target.value.trim())} /></div>
@@ -325,8 +326,24 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
       ancora.current = { p, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height, x: e.clientX, y: e.clientY };
       setZoom((z) => Math.min(8, Math.max(1, z * Math.exp(-Math.max(-150, Math.min(150, dy)) * 0.002))));
     };
+    // ecrã tátil: dois dedos a afastar ou a juntar fazem o mesmo, à volta do sítio entre os dedos (e arrastam a folha com eles)
+    let pin: { d: number; x: number; y: number } | null = null;
+    const dedos = (e: TouchEvent) => { const [p, q] = [e.touches[0], e.touches[1]]; return { d: Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY) || 1, x: (p.clientX + q.clientX) / 2, y: (p.clientY + q.clientY) / 2 }; };
+    const toca = (e: TouchEvent) => { pin = e.touches.length === 2 ? dedos(e) : null; if (pin) ini.current = null; };
+    const estica = (e: TouchEvent) => {
+      const p = (e.target as HTMLElement).closest<HTMLElement>(".cj-papel") || a.querySelector<HTMLElement>(".cj-papel");
+      if (!pin || e.touches.length !== 2 || !p) return;
+      e.preventDefault();
+      const r = p.getBoundingClientRect(), n = dedos(e), k = n.d / pin.d;
+      ancora.current = { p, fx: (pin.x - r.left) / r.width, fy: (pin.y - r.top) / r.height, x: n.x, y: n.y };
+      setZoom((z) => Math.min(8, Math.max(1, z * k)));
+      pin = n;
+    };
     a.addEventListener("wheel", roda, { passive: false });
-    return () => a.removeEventListener("wheel", roda);
+    a.addEventListener("touchstart", toca, { passive: true });
+    a.addEventListener("touchmove", estica, { passive: false });
+    a.addEventListener("touchend", toca, { passive: true });
+    return () => { a.removeEventListener("wheel", roda); a.removeEventListener("touchstart", toca); a.removeEventListener("touchmove", estica); a.removeEventListener("touchend", toca); };
   }, []);
   useLayoutEffect(() => {
     const k = ancora.current, a = area.current;
@@ -424,8 +441,8 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
           {podeNotas ? <button type="button" className="btn primary" disabled={!porEnviar.length} onClick={enviar}>Enviar notas ({porEnviar.length})</button> : null}
         </div>
       </div>
-      <div className="chips" role="group" aria-label="Tipos de folha">
-        {[["", "Todas", c.folhas.length] as const, ...tipos.map(([t, , n]) => [t, n, c.folhas.filter((x) => x.conjunto.tipo === t).length] as const)].map(([t, n, q]) => <button key={t} type="button" className={cx("chip", tipo === t && "on")} aria-pressed={tipo === t} onClick={() => setTipo(t)}>{n} · {q}</button>)}
+      <div className="seg obras-grupos ds-modo" role="group" aria-label="Tipos de folha">
+        {[["", "Todas", c.folhas.length] as const, ...tipos.map(([t, , n]) => [t, n, c.folhas.filter((x) => x.conjunto.tipo === t).length] as const)].map(([t, n, q]) => <button key={t} type="button" className={cx(tipo === t && "on")} aria-pressed={tipo === t} onClick={() => setTipo(t)}>{n}<span className="obras-n">{q}</span></button>)}
       </div>
       <div className="cj-salta">
         {[[-1, "‹", "Folha anterior"], [1, "›", "Folha seguinte"]].map(([p, s, l]) => <button key={s} type="button" className="btn" aria-label={String(l)} style={{ order: p === -1 ? 0 : 2 }} disabled={!visF[visF.indexOf(d) + Number(p)]} onClick={() => setSel(visF[visF.indexOf(d) + Number(p)].id)}>{s}</button>)}

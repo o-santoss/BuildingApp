@@ -3,6 +3,7 @@ import { L, useLegacy, cx } from "./bridge";
 import { menuDe, iconDe, rotuloCurto, dicaBadge } from "./NavMenu";
 import { useEmpresa } from "./Admin";
 import { todosOsAvisos } from "./CentralAvisos";
+import { irDesenhos, minhasDe, projetoDe, vistaDesenhos, vistaProjeto, type Projeto } from "./Desenhos";
 import { novoMenu, secaoDe, entradaSecao, quadrosDe, MaisColuna, ICONES, barraSec } from "./Construtor";
 
 // Telemóvel: barra fixa em baixo com 5 botões, diferente por perfil. O resto fica nas barras seguintes,
@@ -13,10 +14,16 @@ const BARRA: Record<string, string[]> = {
   construtor: ["resumo", "obras", "tarefas", "aprovacoes"],
   pm: ["resumo", "obras", "tarefas", "aprovacoes"],
   admin: ["resumo", "obras", "tarefas", "aprovacoes"],
-  arquiteto: ["resumo", "projetos", "desenhos", "tarefas"],
-  engenheiro: ["resumo", "projetos", "desenhos", "tarefas"],
+  arquiteto: ["resumo", "obras", "desenhos", "tarefas"],
+  engenheiro: ["resumo", "obras", "desenhos", "tarefas"],
 };
-const NOMES: Record<string, string> = { resumo: "Hoje", hoje: "Hoje", fotos: "Fotos", diario: "Diário", desenhos: "Desenhos", obras: "Obras", tarefas: "Tarefas", aprovacoes: "Aprovações", projetos: "Projetos" };
+const NOMES: Record<string, string> = { resumo: "Hoje", hoje: "Hoje", fotos: "Fotos", diario: "Diário", desenhos: "Desenhos", obras: "Obras", tarefas: "Tarefas", aprovacoes: "Aprovações" };
+
+const DS_BARRA: [Projeto, string, string][] = [
+  ["arq", "Arquitetura", '<path d="M4 20h16M6 20V8l6-4 6 4v12"/><path d="M10 20v-5h4v5"/>'],
+  ["eng", "Engenharia", ""],
+  ["pai", "Paisagismo", '<path d="M12 21v-8"/><path d="M12 13c-4 0-6-3-6-6s3-4 6-4 6 1 6 4-2 6-6 6z"/><path d="M7 21h10"/>'],
+];
 
 export default function BarraBaixo() {
   useLegacy();
@@ -27,6 +34,8 @@ export default function BarraBaixo() {
   useEffect(() => {
     document.body.classList.toggle("com-barra", ativo);
   });
+  const [vista, setV] = useState(vistaDesenhos);
+  useEffect(() => { const f = () => setV(vistaDesenhos()); window.addEventListener("ds-mudou", f); return () => window.removeEventListener("ds-mudou", f); }, []);
   const rota = X && X.route;
   useEffect(() => { setMais(false); setPag(-1); }, [rota]);
   if (!ativo) return null;
@@ -39,17 +48,25 @@ export default function BarraBaixo() {
   const resto = grupos.flatMap(([, hs]) => hs).filter((h) => !barra.includes(h) && itens[h]);
   const pags: string[][] = [barra];
   for (let i = 0; i < resto.length; i += 4) pags.push(resto.slice(i, i + 4));
-  const doCur = Math.max(0, pags.findIndex((p) => p.includes(cur)));
+  // Nos desenhos, a primeira barra do arquiteto e do engenheiro são os três projetos, como no menu do computador (02/01/2027)
+  const arqEng = minhasDe(X).length > 0;
+  if (arqEng && cur === "desenhos") pags.unshift(["resumo", ...DS_BARRA.map(([k]) => "ds:" + k)]);
+  const proj = projetoDe(X, vista);
+  const doCur = arqEng && cur === "desenhos" ? 0 : Math.max(0, pags.findIndex((p) => p.includes(cur)));
   const p = Math.min(pag < 0 ? doCur : pag, pags.length - 1);
   const ultima = p === pags.length - 1;
   const bdOutras = pags.reduce((n, pg, i) => (i === p ? n : n + pg.reduce((m, h) => m + (bd[h] || 0), 0)), 0);
   return (
     <div id="barra-baixo">
       <nav className="pbar" aria-label={"Menu principal" + (pags.length > 1 ? ", barra " + (p + 1) + " de " + pags.length : "")}>
-        {pags[p].map((h) => (
+        {pags[p].map((h) => h.startsWith("ds:") ? DS_BARRA.filter(([k]) => "ds:" + k === h).map(([k, nome, icone]) => (
+          <button key={h} type="button" className={cx("pnav", proj === k && "on")} aria-current={proj === k ? "page" : undefined} onClick={() => irDesenhos(vistaProjeto(X, k))}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icone || iconDe(X, "desenhos") }} /><span>{nome}</span>
+          </button>
+        )) : (
           <a key={h} href={"#" + h} className={cx("pnav", cur === h && "on")} aria-current={cur === h ? "page" : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconDe(X, h) }} />
-            <span>{NOMES[h] || itens[h][0]}</span>
+            <span>{arqEng && h === "obras" ? "Projetos" : NOMES[h] || itens[h][0]}</span>
             {bd[h] ? <b className="badge">{bd[h]}</b> : null}
           </a>
         ))}

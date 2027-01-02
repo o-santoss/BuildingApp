@@ -85,10 +85,17 @@ async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=aw
  await c.getByRole('button',{name:'Já revi'}).click();await W();ok(await c.count()===0,'«Já revi» tira o cartão')}
  ok(await p.evaluate(()=>LPJ.list('vistos').some(v=>/^notas-/.test(v.desenhoId))),'e fica registado quem reviu');
  await p.evaluate(()=>{location.hash='#desenhos'});await W(600);
- ok(await p.locator('#col2 [aria-label="As minhas especialidades"] .col2-s').count()===10,'o engenheiro tem todas as suas especialidades no menu');
+ ok(await p.locator('#col2 [aria-label="Projetos de engenharia"] .col2-s').count()===10,'o engenheiro tem todas as suas especialidades no menu');
  await p.locator('#col2 .col2-s:has-text("AVAC")').click();await W();ok(await p.locator('#view label.btn:has-text("Carregar AVAC")').count()===1,'e em cada uma vazia o botão para a carregar');await foto('40-avac');
+ {const m=await p.locator('#col2').textContent();ok(['Projeto de arquitetura','Projetos de engenharia','Projeto de paisagismo','Honorários'].every(x=>m.includes(x)),'o menu está dividido por projeto');
+ ok(await p.locator('#col2 a.col2-i',{hasText:/^Licenciamento$/}).count()===0,'sem o ponto «Licenciamento» solto');
+ await p.locator('#col2 a:has-text("Projeto de paisagismo")').click();await W();ok(await p.locator('#col2 [aria-label="Projeto de paisagismo"] .col2-s').count()===8,'o paisagismo tem as mesmas fases da arquitetura');await W();ok(/Ainda não há desenhos de Paisagismo/.test(await p.locator('#view').textContent()),'o paisagismo abre à parte');
+ const fz=await p.evaluate(()=>LPJ.DES_FASES.find(x=>x[0]===(LPJ.list('desenhos').find(d=>d.conjunto&&d.especialidade==='Arquitetura').fase||'exe'))[1].split(' · ')[1]);await p.locator('#col2 [aria-label="Projeto de arquitetura"] .col2-s:has-text("'+fz+'")').click();await W();const n=await p.locator('.cj-c').count();
+ await p.locator('#col2 [aria-label="Projeto de arquitetura"] .col2-s:has-text("Programa base")').click();await W();ok(n>0&&await p.locator('.cj-c').count()===0,'o engenheiro consulta a arquitetura por fase');
+ await p.locator('#col2 .col2-s:has-text("AVAC")').click();await W()}
  await sobe();await p.selectOption('#cj-obra','ob1');ok(await p.inputValue('#cj-esp')==='AVAC','ao carregar já vem a especialidade escolhida');await p.selectOption('#cj-esp','');
- ok(await p.locator('#col2 .col2-s:has-text("Licenciamento")').count()===1&&await p.locator('#col2 .col2-s:has-text("Arquitetura")').count()===1,'o engenheiro também tem as fases do projeto no menu');
+ ok(JSON.stringify(await p.locator('#col2 .col2-sf').allTextContents())==='["Licenciamento","Execução"]','dentro da especialidade, o engenheiro só tem Licenciamento e Execução');
+ ok((await p.locator('#cj-fase option').allTextContents()).length===2,'e ao carregar escolhe só entre essas duas fases');
  const op=await p.locator('#cj-esp option').allTextContents();ok(op.includes('Estruturas')&&op.includes('Acústica')&&!op.includes('Arquitetura'),'o engenheiro escolhe entre as suas especialidades');
  await p.locator('.cj button[type=submit]').click();await W();ok(await p.locator('.cj-aberto').count()===0,'e não guarda sem a escolher');
  await p.selectOption('#cj-esp','Estruturas');await p.locator('.cj button[type=submit]').click();await p.waitForSelector('.cj-aberto',{timeout:30000});
@@ -97,7 +104,40 @@ async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=aw
  ok(d.width>a.width*2&&Math.abs(d.x+d.width*.3-x)<3&&Math.abs(d.y+d.height*.3-y)<3,'a roda do rato aproxima no sítio onde está o rato');for(let i=0;i<8;i++)await p.mouse.wheel(0,150);await W(400);ok(Math.abs((await p.locator('.cj-papel').boundingBox()).width-a.width)<2,'e afasta até se ver a folha toda')}
  if(FOTO){await p.waitForSelector('.cj-papel');await W(600);await foto('20-maior');await p.getByRole('button',{name:'Ecrã inteiro'}).click();await W(700);await foto('21-inteiro');await p.keyboard.press('Escape');await W(300)}
  await p.getByRole('button',{name:'← Conjuntos'}).click();await W();await foto('22-eng');
- ok(await p.locator('#col2 .col2-s.tem').allTextContents().then(l=>l.some(x=>/Execução/.test(x))&&!l.some(x=>/Licenciamento/.test(x))),'a fase com desenhos fica escura e as vazias apagadas');
+ await p.locator('#col2 .col2-sf:has-text("Licenciamento")').click();await W();ok(await p.locator('.cj-c').count()===0,'em Licenciamento não aparece o que é de Execução');
+ await p.locator('#col2 .col2-sf:has-text("Execução")').click();await W();ok(await p.locator('.cj-c').count()===1,'em Execução aparece');await foto('41-estruturas');
+ await p.evaluate(()=>{const d=LPJ.list('desenhos').find(x=>x.numero==='9.1');LPJ.put('desenhos',d.id,{...d,fase:'ap'});LPJ.render()});await W();ok(await p.locator('#col2 .col2-sf:has-text("Anteprojeto")').count()===1,'um desenho já guardado noutra fase não fica escondido');
+ await p.evaluate(()=>{const d=LPJ.list('desenhos').find(x=>x.numero==='9.1');LPJ.put('desenhos',d.id,{...d,fase:'exe'});LPJ.render()});await W();
+ if(FOTO){await p.setViewportSize({width:390,height:844});await W(700);await foto('42-estruturas-tel');await p.setViewportSize({width:1440,height:900});await W(500)}
+ ok(await p.locator('#col2 .col2-s.tem').allTextContents().then(l=>l.some(x=>/Execução/.test(x))&&!l.some(x=>/Programa base/.test(x))),'a fase com desenhos fica escura e as vazias apagadas');
+ // zoom com dois dedos (ecrã tátil)
+ await p.locator('.cj-c').first().getByRole('button',{name:'Abrir'}).click();await p.waitForSelector('.cj-papel');await W(700);
+ {const a=await p.locator('.cj-papel').boundingBox();await p.evaluate(async()=>{const e=document.querySelector('.cj-papel'),b=e.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,t=(i,cx)=>new Touch({identifier:i,target:e,clientX:cx,clientY:y});const ev=(n,d)=>{const l=d?[t(1,x-d),t(2,x+d)]:[];e.dispatchEvent(new TouchEvent(n,{bubbles:true,cancelable:true,touches:l,targetTouches:l,changedTouches:l}))};ev('touchstart',40);for(const d of [60,80,100,120]){ev('touchmove',d);await new Promise(r=>setTimeout(r,60))}ev('touchend',0)});await W(300);
+ const d=await p.locator('.cj-papel').boundingBox();ok(Math.abs(d.width/a.width-3)<.1&&Math.abs(d.x+d.width/2-a.x-a.width/2)<4,'dois dedos no ecrã tátil aproximam o desenho, no sítio dos dedos')}
+ await p.getByRole('button',{name:'← Conjuntos'}).click();await W();
+ // documentos e ficheiros: DWG e dossiê, só com nome e data
+ await p.locator('#col2 .col2-s:has-text("AVAC")').click();await W();
+ await p.locator('label.btn:has-text("Carregar desenhos") input').first().setInputFiles([{name:'Planta AVAC.dwg',mimeType:'',buffer:Buffer.from('AC1032')},{name:'Modelo.pln',mimeType:'',buffer:Buffer.from('x')}]);await W();
+ ok(await p.locator('.modal h2').textContent()==='Guardar documentos'&&await p.inputValue('#fd-esp')==='AVAC','um DWG e um PLN vão para os documentos, já na especialidade');
+ ok(await p.locator('.modal').getByText('Número').count()===0,'sem pedir número de folha');await p.selectOption('#fd-obra','ob1');await foto('50-guardar');ok(await p.evaluate(()=>{const h=document.querySelector('#fd-tit').getBoundingClientRect();return document.elementFromPoint(h.left+5,h.top+5).closest('.modal')!==null}),'a janela fica por cima da barra do topo');await p.locator('.modal button[type=submit]').click();await W(900);
+ ok(await p.locator('.fd-l').count()===2,'ficam na lista');
+ await p.locator('label.btn:has-text("Carregar documentos") input').first().setInputFiles({name:'Dossiê técnico.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});await W();await p.selectOption('#fd-obra','ob1');await p.selectOption('#fd-fase','lic');await p.locator('.modal button[type=submit]').click();await W(900);
+ ok(await p.locator('.fd-l').count()===3&&/Dossiê técnico/.test(await p.locator('.fd-lista').textContent()),'um dossiê em PDF também, sem passar pelas folhas');await foto('51-docs');
+ ok(await p.evaluate(()=>LPJ.list('documentos').filter(d=>d.projeto).every(d=>d.visivel===false&&d.obraId==='ob1'&&d.especialidade==='AVAC')),'nenhum fica à vista do cliente');
+ await p.locator('#col2 .col2-sf:has-text("Licenciamento")').click();await W();ok(await p.locator('.fd-l').count()===1,'e filtram-se por fase');
+ {const l=await p.locator('.ds-seta:not(:first-child)').evaluateAll(x=>x.map(e=>Math.round(e.getBoundingClientRect().width)));ok(l.length===10&&Math.max(...l)-Math.min(...l)<=1,'as setas têm todas a mesma largura')}
+ await p.locator('#col2 [aria-label="Projeto de arquitetura"] .col2-s').first().click();await W();await foto('52-arq');
+ // honorários: faturado, pago e horas
+ await p.evaluate(()=>{LPJ.put('projetos','ph',{id:'ph',nome:'Casa de teste',estado:'em-curso',valor:10000,obraId:'ob1'});LPJ.put('fases','f1',{id:'f1',projetoId:'ph',grupo:'lic',nome:'Estudo prévio',pct:30,estado:'recebida',dataRecebido:'2026-12-01'});LPJ.put('fases','f2',{id:'f2',projetoId:'ph',grupo:'lic',nome:'Licenciamento',pct:20,estado:'faturada'});LPJ.put('fases','f3',{id:'f3',projetoId:'ph',grupo:'exe',nome:'Execução',pct:50,estado:'prevista'});
+  LPJ.list('tarefas').filter(t=>t.obraId==='ob1').forEach(t=>LPJ.put('tarefas',t.id,{...t,gastasH:0}));LPJ.put('tarefas','th',{id:'th',titulo:'Plantas',obraId:'ob1',area:'arquiteto',gastasH:200,estado:'feita'});LPJ.put('tarefas','tc',{id:'tc',titulo:'Obra',obraId:'ob1',area:'construtor',gastasH:50,estado:'feita'});location.hash='#projetos'});await W(600);await foto('53-hon');
+ {const t=(await p.locator('tr:has-text("Casa de teste")').first().textContent()).replace(/\s/g,'');ok(/10000,00€5000,00€3000,00€7000,00€200,0h50,00€/.test(t.replace(/\./g,'')),'honorários: valor, faturado, pago, falta, horas e valor por hora ('+t+')')}
+ await p.evaluate(()=>{location.hash='#projeto-ph'});await W(600);await foto('54-hon');
+ await p.setViewportSize({width:390,height:844});await p.evaluate(()=>{location.hash='#desenhos'});await W(700);
+ ok((await p.locator('#barra-baixo .pnav span').allTextContents()).join()==='Hoje,Arquitetura,Engenharia,Paisagismo,Mais','telemóvel: nos desenhos, a barra de baixo tem os três projetos');
+ await p.locator('#barra-baixo button:has-text("Paisagismo")').click();await W();ok(await p.locator('#barra-baixo .pnav.on').textContent()==='Paisagismo','e mudam a página');
+ await p.locator('#barra-baixo button:has-text("Engenharia")').click();await W();await foto('55-tel');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sem deslizar para o lado');
+ await p.locator('#barra-baixo button:has-text("Mais")').click();await W();ok((await p.locator('#barra-baixo .pnav span').allTextContents()).join()==='Hoje,Projetos,Desenhos,Tarefas,Mais','e o «Mais» leva ao resto do menu');
+ await p.setViewportSize({width:1440,height:900});await W(500);await p.getByRole('button',{name:'Conjuntos por fase'}).click();await p.locator('#col2 .col2-s:has-text("Estruturas")').click();await W();
  const nA=await p.locator('.cj-c').count();await p.locator('.cj-c').first().getByRole('button',{name:'Apagar'}).click();await W(300);await p.getByRole('button',{name:'Apagar',exact:true}).last().click();await W(500);
  ok(!(await p.evaluate(()=>LPJ.list('desenhos').some(d=>/^9\./.test(d.numero)))),'um conjunto em estudo pode apagar-se');
  ok(!errs.length,'sem erros na página '+errs.join(' | '));
