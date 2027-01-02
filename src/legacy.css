@@ -1635,7 +1635,7 @@ body.com-col2 #col2:has(.col2-arq){width:212px}
 .doca-lista{width:360px;max-height:min(560px,calc(100vh - 140px));display:flex;flex-direction:column;background:var(--superficie);border:1px solid var(--borda);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.18);overflow:hidden}
 .doca-cab{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--divisoria)}
 .doca-cab h3{margin:0;font-size:16px}
-.doca-fios{overflow-y:auto;flex:1;padding-bottom:76px}
+.doca-fios{overflow-y:auto;flex:1}
 .doca-fios .mp-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 16px;border:0;border-bottom:1px solid var(--divisoria);background:none;font:inherit;text-align:left;color:var(--texto);cursor:pointer}
 .doca-fios .mp-item:hover{background:var(--divisoria)}
 .doca-fios .mp-txt{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1728,9 +1728,6 @@ html.texto-maior #view{zoom:1.1}
 .doca-fios .mp-txt strong{font-size:14.5px;font-weight:600}
 .doca-fios .mp-txt .muted{display:flex;gap:4px;white-space:nowrap;font-size:13px}
 .doca-ult{overflow:hidden;text-overflow:ellipsis;min-width:0}
-.doca-escrever{position:absolute;right:16px;bottom:16px;width:52px;height:52px;border-radius:50%;border:1px solid var(--borda);background:var(--superficie);color:var(--texto);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center}
-.doca-escrever svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
-.doca-escrever:hover{background:var(--divisoria)}
 
 /* modo noturno: nos fundos bege (destaque) a letra passa a verde-escuro, para se ler */
 :root[data-theme="dark"] #nav .rail-i.on,
@@ -1872,12 +1869,13 @@ html.texto-maior #view{zoom:1.1}
 .nc-p{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-bottom:1px solid var(--divisoria);cursor:pointer}.nc-p:last-child{border-bottom:0}.nc-p.sem{opacity:.6;cursor:default}
 .nc-p input{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--petroleo)}.nc-p span{display:flex;flex-direction:column;min-width:0}.nc-p small{font-size:12px}
 .mp-item .doca-cara{width:44px;height:44px;font-size:13px}.mp-txt>small{font-size:12px}.mp-txt>.muted{display:flex;gap:4px}.mp-txt strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.doca-escrever{z-index:1}
 .msgs-2{display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px;height:max(440px,calc(100vh - 210px))}
 .msgs-l,.msgs-c{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}.msgs-l>select{margin:12px;width:auto}
-.msgs-l .doca-fios{padding-bottom:0}.mp-item.on{background:var(--divisoria)}
+.mp-item.on{background:var(--divisoria)}
 .msgs-cab{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--divisoria)}.msgs-cab strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msgs-cab a{font-size:13px;max-width:40%;text-align:right}
 .msgs-c .conversa{flex:1;min-height:0;display:flex;flex-direction:column;border:0;box-shadow:none;margin:0}.msgs-c .mlist{flex:1;min-height:0;max-height:none;overflow-y:auto}.msgs-c .nova-conv{overflow-y:auto}
 .msgs-volta{display:none}.msgs-vazio{margin:auto}
 @media (max-width:820px){.msgs-2{display:block;height:auto}.msgs-c{display:none}.msgs-pag.aberta .msgs-l,.msgs-pag.aberta .phead{display:none}.msgs-pag.aberta .msgs-c{display:flex;height:calc(100dvh - 190px)}.msgs-volta{display:block}}
 @media (max-width:820px){.hc-bts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.hc-bts .btn{min-width:0;white-space:normal}.trocar-obra.of-trocar{margin:8px 0 0;width:100%;text-align:left;align-items:stretch}}
+.mp-nova .btn.primary{flex:1;justify-content:center}
+.nova-conv>.btn.primary{position:sticky;bottom:8px;flex:none;box-shadow:0 0 0 8px var(--superficie)}.nova-conv>.btn.primary:disabled{opacity:1;background:var(--divisoria);border-color:var(--divisoria);color:var(--texto2)}

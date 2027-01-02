@@ -30,7 +30,7 @@ export const LinhaFio = ({ X, f, on, abrir }: { X: any; f: Fio; on?: boolean; ab
   </button>
 );
 
-const PAPEL: Record<string, string> = { responsavel: "Construtor", construtor: "Construtor", arquiteto: "Arquitetura", engenheiro: "Engenharia", encarregado: "Encarregado", admin: "Administração", fiscal: "Fiscalização" };
+const PAPEL: Record<string, string> = { responsavel: "Construtor", construtor: "Construtor", arquiteto: "Arquitetura", engenheiro: "Engenharia", encarregado: "Encarregado", admin: "Administração", fiscalizacao: "Fiscalização", pm: "Gestão de projeto" };
 type Linha = Pessoa & { papel: string; conta: boolean };
 // Quem pode estar numa conversa desta obra: quem foi convidado para ela e a equipa da empresa.
 function usePessoas(X: any, obId: string): { lista: Linha[] | null; erro: boolean } {
@@ -77,7 +77,7 @@ export function NovaConversa({ X, obraId, comecar, fechar }: { X: any; obraId?: 
       {obraId ? null : <label>Obra<select value={ob} onChange={(e) => { setOb(e.target.value); setSel([]); }}><option value="">Escolher a obra…</option>{obras.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}</select></label>}
       {ob ? (
         <>
-          <span className="nc-tit">Com quem</span>
+          <span className="nc-tit">Com quem? Escolha uma ou mais pessoas</span>
           <div className="nc-todos">
             <button type="button" className="btn sm" onClick={() => comecar({ ob, canal: "interno", com: [] })}>Equipa toda</button>
             {X.can("obras", 2) ? <button type="button" className="btn sm" onClick={() => comecar({ ob, canal: "cliente", com: [] })}>Cliente</button> : null}

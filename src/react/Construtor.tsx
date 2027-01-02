@@ -402,7 +402,8 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
     setResp(""); X.render(); X.toast("Mensagem enviada.");
   };
   const ob = aberta ? X.S.obras[aberta.ob] : null;
-  return (
+  // fora do cabeçalho: no telemóvel o cabeçalho esconde os campos que lá estejam dentro
+  return createPortal(
     <div className="msg-pop-fundo topo" onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
       <div className="msg-pop" role="dialog" aria-modal="true" aria-label="Mensagens">
         <div className="msg-pop-cab">
@@ -433,7 +434,8 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
         ) : <div className="msg-pop-corpo muted">Ainda não há mensagens.</div>}
         {!ob && !nova && podeComecar.length ? <div className="mp-nova"><button type="button" className="btn primary" onClick={() => setNova(true)}>+ Nova conversa</button></div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -462,6 +464,7 @@ function MensagensDoca({ X, lista, setLista }: { X: any; lista: boolean; setList
   const abrir = ({ ob, canal, com }: Alvo) => { setNova(false); setJans([{ ob, canal, com }, ...visiveis.filter((j) => !(j.ob === ob && j.canal === canal))].slice(0, 3)); setLista(false); };
   const mudar = (j: JanMsg, d: Partial<JanMsg> | null) => setJans(d ? visiveis.map((x) => (x === j ? { ...x, ...d } : x)) : visiveis.filter((x) => x !== j));
   const caras = Array.from(new Map(fios.map((f) => [f.ob.id, f.ob])).values()).slice(0, 3);
+  if (X.route === "mensagens") return null; // na página das mensagens o botão seria repetido e tapava a conversa
   // fora do cabeçalho: o cabeçalho fixo prenderia o botão e as janelas dentro dele
   return createPortal(
     <div className="doca" aria-label="Mensagens">
@@ -479,9 +482,7 @@ function MensagensDoca({ X, lista, setLista }: { X: any; lista: boolean; setList
               {nova ? <NovaConversa X={X} comecar={abrir} fechar={() => setNova(false)} /> : fios.length ? fios.map((x) => <LinhaFio key={x.ob.id + x.canal} X={X} f={x} abrir={() => abrir({ ob: x.ob.id, canal: x.canal, com: x.com })} />) : <p className="muted doca-vazio">Ainda não há mensagens.</p>}
             </div>
             {podeComecar.length && !nova ? (
-              <button type="button" className="doca-escrever" aria-label="Nova conversa" title="Nova conversa" onClick={() => setNova(true)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13 7l4 4" /></svg>
-              </button>
+              <div className="mp-nova"><button type="button" className="btn primary" onClick={() => setNova(true)}>+ Nova conversa</button></div>
             ) : null}
           </div>
         ) : null}

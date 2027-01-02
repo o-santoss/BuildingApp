@@ -11,6 +11,7 @@ const {chromium}=require('playwright');
  const ir=async h=>{await p.evaluate(h=>{location.hash=h},h);await W(500)};
  await entrar('arquiteto');await ir('#mensagens');
  const antes=await p.evaluate(()=>LPJ.msgsOb(LPJ.S.obras.ob1,'interno').length);
+ ok(await p.locator('.doca-pilula').count()===0,'na página das mensagens o botão do canto não tapa nada');
  await p.getByRole('button',{name:'+ Nova conversa'}).click();
  ok(await p.locator('.nc-p').count()===0,'primeiro escolhe-se a obra');
  await p.selectOption('.nova-conv select','ob1');await W();
@@ -35,5 +36,11 @@ const {chromium}=require('playwright');
    const q=p.locator('.tf-modo button:has-text("Cronograma")');if(h==='#tarefas'&&await q.count()){await q.click();await W(300)}
    const r=await p.evaluate(()=>[...document.querySelectorAll('#view,#view *')].filter(e=>{const s=getComputedStyle(e);return/(auto|scroll)/.test(s.overflowX)&&e.scrollWidth>e.clientWidth+1&&e.clientWidth>0}).map(e=>e.className||e.id));if(r.length)maus.push(h+' '+r.join())}
   ok(!maus.length,k+': no telemóvel nada desliza para o lado '+maus.join(' | '))}
+ // no telemóvel, pelo ícone do topo (02/01/2027: os campos ficavam escondidos pelo cabeçalho)
+ await p.setViewportSize({width:390,height:664});await entrar('arquiteto');await ir('#resumo');
+ await p.locator('#top button[aria-label^="Mensagens"]').click();await W();await p.locator('.msg-pop').getByRole('button',{name:'+ Nova conversa'}).click();
+ await p.selectOption('.msg-pop .nova-conv select','ob1');await W();await p.locator('.msg-pop .nc-p:has-text("Construtor") input').check();
+ await p.locator('.msg-pop').getByRole('button',{name:/^Começar com/}).click();await W();
+ ok(await p.locator('.msg-pop #msg-txt').isVisible(),'no telemóvel escolhe-se a pessoa pelo ícone do topo');
  ok(!errs.length,'sem erros na página '+errs.join(' | '));
  await b.close();console.log(fails?fails+' FALHAS':'TUDO OK')})().catch(e=>{console.log('FALHA:',e.message);process.exit(1)});
