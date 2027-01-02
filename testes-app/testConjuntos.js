@@ -71,13 +71,20 @@ async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=aw
  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no telemóvel não há deslize para o lado');await foto('8-telemovel');if(FOTO){await p.locator('.cj-centro').scrollIntoViewIfNeeded();await p.evaluate(()=>document.querySelector('.cj-centro').scrollIntoView());await W(300);await foto('9-telemovel');await p.evaluate(()=>document.querySelector('.cj-notas').scrollIntoView());await W(300);await foto('10-telemovel');await p.getByRole('button',{name:'← Conjuntos'}).click();await W(600);await foto('11-telemovel')}
  // a legenda manda, não o nome do ficheiro; e cada um só vê as suas especialidades
  await p.setViewportSize({width:1440,height:900});await W(500);const volta=p.getByRole('button',{name:'← Conjuntos'});if(await volta.count())await volta.click();await W();
+ await p.evaluate(()=>{location.hash='#resumo'});await W(600);
+ ok(await p.locator('[aria-label="Notas nos desenhos para rever"]').count()===0&&await p.locator('[aria-label="Desenhos para aprovar"]').count()===0,'quem carregou e enviou não tem nada para rever nem aprovar no Hoje');
+ ok(/por si, hoje/.test(await p.locator('[aria-label="Desenhos carregados"]').textContent()),'mas vê que os desenhos foram carregados');await foto('30-hoje-autor');await p.evaluate(()=>{location.hash='#desenhos'});await W(600);
  const entraEng=async()=>{await p.evaluate(()=>{const x=document.createElement('button');x.dataset.act='entrar';x.dataset.k='engenheiro';document.body.appendChild(x);x.click();x.remove()});await W(900);if(await p.getByRole('button',{name:'Saltar por agora'}).count())await p.getByRole('button',{name:'Saltar por agora'}).click();await p.evaluate(()=>{location.hash='#desenhos'});await W(600)};
  await foto('19');const tres=[await legenda('E-01 PLANTA PISO 1','9.1','PLANTAS - PISO 1 E COBERTURA'),await legenda('E-02 PLANTA PISO 0','9.2','PLANTAS - PISO -1 E PISO 0'),await legenda('E-03 CORTE AA','9.3','CORTES AA E BB')];
  const sobe=async()=>{await p.locator('label.btn:has-text("Carregar desenhos") input').setInputFiles(tres);await p.waitForFunction(()=>document.querySelectorAll('.cj-f').length===3&&/legenda/.test(document.querySelector('.cj-dica').textContent),null,{timeout:30000})};
  await sobe();const lg=await ler();
  ok(lg[0]==='true|9.1|planta|PLANTAS - PISO 1 E COBERTURA'&&lg[1].startsWith('true|9.2|planta|PLANTAS - PISO -1')&&lg[2]==='true|9.3|corte|CORTES AA E BB','lê «Desenho Nº» e «Título Desenho» da legenda ('+lg.join(' / ')+')');
  await p.selectOption('#cj-obra','ob1');ok(await p.locator('#cj-esp').count()===0,'o arquiteto não escolhe a especialidade');await p.getByRole('button',{name:'Cancelar'}).click();await W();
- await entraEng();await p.evaluate(()=>{empId='e1';meusPapeis.set('e1/ob1',{papel:'engenheiro'});LPJ.render()});await W();await sobe();await p.selectOption('#cj-obra','ob1');
+ await entraEng();await p.evaluate(()=>{empId='e1';meusPapeis.set('e1/ob1',{papel:'engenheiro'});LPJ.render();location.hash='#resumo'});await W(700);
+ {const c=p.locator('[aria-label="Notas nos desenhos para rever"]');ok(await c.count()===1&&/2 notas de/.test(await c.textContent())&&/Rever a bancada/.test(await c.textContent()),'quem recebe as notas vê-as no Hoje para rever');ok(await p.locator('[aria-label="Desenhos para aprovar"]').count()===1,'e os desenhos de outros para aprovar');await foto('31-hoje-recebe');
+ await c.getByRole('button',{name:'Já revi'}).click();await W();ok(await c.count()===0,'«Já revi» tira o cartão')}
+ ok(await p.evaluate(()=>LPJ.list('vistos').some(v=>/^notas-/.test(v.desenhoId))),'e fica registado quem reviu');
+ await p.evaluate(()=>{location.hash='#desenhos'});await W(600);await sobe();await p.selectOption('#cj-obra','ob1');
  ok(await p.locator('#col2 .col2-s:has-text("Licenciamento")').count()===1&&await p.locator('#col2 .col2-s:has-text("Arquitetura")').count()===1,'o engenheiro também tem as fases do projeto no menu');
  const op=await p.locator('#cj-esp option').allTextContents();ok(op.includes('Estruturas')&&op.includes('Acústica')&&!op.includes('Arquitetura'),'o engenheiro escolhe entre as suas especialidades');
  await p.locator('.cj button[type=submit]').click();await W();ok(await p.locator('.cj-aberto').count()===0,'e não guarda sem a escolher');

@@ -33,7 +33,7 @@ export const LinhaFio = ({ X, f, on, abrir }: { X: any; f: Fio; on?: boolean; ab
 const PAPEL: Record<string, string> = { responsavel: "Construtor", construtor: "Construtor", arquiteto: "Arquitetura", engenheiro: "Engenharia", encarregado: "Encarregado", admin: "Administração", fiscalizacao: "Fiscalização", pm: "Gestão de projeto" };
 type Linha = Pessoa & { papel: string; conta: boolean };
 // Quem pode estar numa conversa desta obra: quem foi convidado para ela e a equipa da empresa.
-function usePessoas(X: any, obId: string): { lista: Linha[] | null; erro: boolean } {
+export function usePessoas(X: any, obId: string): { lista: Linha[] | null; erro: boolean } {
   const [r, setR] = useState<{ ob: string; lista: Linha[] | null; erro: boolean }>({ ob: "", lista: null, erro: false });
   useEffect(() => {
     if (!obId) return;

@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "./bridge";
 import { Empty, Pill } from "./Ui";
 import { marcarSubstituido } from "./marcaSubstituido";
 import { escreveEm, escreveMensagens } from "./escreveMensagens";
-import { eu, nomesPessoas } from "./Tarefas";
+import { eu } from "./Tarefas";
+import { usePessoas } from "./Mensagens";
+import { quando, vistosDe } from "./vistos";
 import { COL, LIN, TIPOS, abrirFicheiro, diferencas, juntar, lerLegendas, miniatura, mudaram, separar } from "./folhasPdf";
 import type { Documento, Folha, Tipo } from "./folhasPdf";
 import { ESTADOS, chave, escreveDesenhos, especsPara, proxRev } from "./Desenhos";
@@ -139,7 +141,7 @@ export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, consu
       const u = antes[i], did = X.uid();
       X.put("desenhos", did, {
         id: did, obraId, numero: u ? u.numero : l.numero.trim(), titulo: l.titulo.trim() || (u && u.titulo) || "", fase, especialidade: esp,
-        revisao: u ? proxRev(u.revisao) : "0", alteracoes: u ? mudou.trim() : "", data, estado: "estudo", autor: (X.membro && X.membro.nome) || me.nome,
+        revisao: u ? proxRev(u.revisao) : "0", alteracoes: u ? mudou.trim() : "", data, estado: "estudo", autorId: me.id, autor: (X.membro && X.membro.nome) || me.nome,
         anexo: guardados.current.get(l.folha), mini: l.mini, atualizado: X.nowIso(),
         conjunto: { id, versao: Number(ver), tipo: l.tipo, pagina: linhas.indexOf(l) + 1, mudou: u ? mud[i] : !primeira },
       });
@@ -232,7 +234,7 @@ export function ListaConjuntos({ X, lista, abrir, ed }: { X: any; lista: Conjunt
 // ---------- notas ----------
 // As notas por enviar ficam neste browser; ao enviar, seguem numa só mensagem para a conversa interna da obra,
 // com o campo "notas" a guardar a folha e o sítio (sem mexer na base de dados).
-type Nota = { id: string; d: string; texto: string; para: string; x?: number; y?: number; w?: number; h?: number; tarefaId?: string; autor?: string; em?: string };
+type Nota = { id: string; d: string; texto: string; para: string; paraId?: string; m?: string; x?: number; y?: number; w?: number; h?: number; tarefaId?: string; autor?: string; em?: string };
 const kNotas = (X: any, c: Conjunto) => "lpjcdb-notas-" + (X.empId || "") + "-" + eu(X).id + "-" + c.id;
 const lerNotas = (k: string): Nota[] => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } };
 const nuvem = (x: number, y: number, w: number, h: number) => {
@@ -368,7 +370,7 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
     }, () => { /* sem texto */ });
     return () => { vivo = false; };
   }, [folha]);
-  const enviadas: Nota[] = X.msgsOb(ob, "interno").flatMap((m: any) => (m.notas || []).map((n: any) => ({ ...n, autor: m.autor, em: m.em })));
+  const enviadas: Nota[] = X.msgsOb(ob, "interno").flatMap((m: any) => (m.notas || []).map((n: any) => ({ ...n, autor: m.autor, em: m.em, m: m.id })));
   const notas = [...enviadas.filter((n) => n.d === d.id), ...porEnviar.filter((n) => n.d === d.id)];
   const pos = (e: React.PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(), f = (v: number) => Math.min(1, Math.max(0, v)); return { x: f((e.clientX - r.left) / r.width), y: f((e.clientY - r.top) / r.height) }; };
   const baixo = (e: React.PointerEvent) => {
@@ -388,15 +390,15 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
   const cima = () => { if (ini.current && ferr === "nuvem" && txtRef.current) txtRef.current.focus(); ini.current = null; };
   const metros = medida && folha ? (Math.hypot(medida.w * folha.larg, medida.h * folha.alt) * folha.mm * (X.num(escala) || 0)) / 1000 : 0;
 
-  const pessoas = useMemo(() => nomesPessoas(X, me), [X.S.tarefas, X.S.colaboradores, X.S.trabalhadores]);
+  const pessoas = (usePessoas(X, c.obraId).lista || []).filter((p) => p.conta && p.id !== me.id);
   const guardarNota = (tarefa: boolean) => {
-    const t = texto.trim();
+    const t = texto.trim(), pes = pessoas.find((p) => p.id === para);
     if (!t) { X.toast("Escreva a nota."); if (txtRef.current) txtRef.current.focus(); return; }
-    const n: Nota = { id: X.uid(), d: d.id, texto: t, para, ...(sitio || {}) };
+    const n: Nota = { id: X.uid(), d: d.id, texto: t, para: pes ? pes.nome : "", paraId: pes ? pes.id : undefined, ...(sitio || {}) };
     if (tarefa) {
       n.tarefaId = X.uid();
       const area0 = ["arquiteto", "engenheiro"].includes(String(X.papelProjeto || X.perfil)) ? String(X.papelProjeto || X.perfil) : "construtor";
-      X.put("tarefas", n.tarefaId, { id: n.tarefaId, titulo: t.split("\n")[0].slice(0, 120), descricao: t + "\n\nDesenho " + d.numero + " rev. " + (d.revisao || "0") + " (" + c.nome + ")", estado: "por-fazer", area: area0, responsavel: para || me.nome, obraId: c.obraId, fase: "", criadoPor: me, criado: X.nowIso() });
+      X.put("tarefas", n.tarefaId, { id: n.tarefaId, titulo: t.split("\n")[0].slice(0, 120), descricao: t + "\n\nDesenho " + d.numero + " rev. " + (d.revisao || "0") + " (" + c.nome + ")", estado: "por-fazer", area: area0, responsavel: pes ? pes.nome : me.nome, obraId: c.obraId, fase: "", criadoPor: me, criado: X.nowIso() });
     }
     gravaNotas([...porEnviar, n]); setTexto(""); setSitio(null); setFerr("ver");
     X.toast(tarefa ? "Tarefa criada e nota guardada." : "Nota guardada. Falta enviar."); X.render();
@@ -404,8 +406,8 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
   const enviar = () => {
     const linhas = c.folhas.flatMap((f) => porEnviar.filter((n) => n.d === f.id).map((n) => f.numero + (n.para ? " (para " + n.para + ")" : "") + ": " + n.texto));
     if (!linhas.length) return;
-    X.msgAdd(ob, { canal: "interno", lado: "equipa", autor: me.nome, texto: "Notas nos desenhos " + c.nome + "\n" + linhas.join("\n"), lig: { c: "desenhos", id: porEnviar[0].d, label: c.nome }, notas: porEnviar });
-    gravaNotas([]); X.toast("Notas enviadas para a conversa da equipa."); X.render();
+    X.msgAdd(ob, { canal: "interno", lado: "equipa", autor: me.nome, autorId: me.id, texto: "Notas nos desenhos " + c.nome + "\n" + linhas.join("\n"), lig: { c: "desenhos", id: porEnviar[0].d, label: c.nome }, notas: porEnviar });
+    gravaNotas([]); X.toast("Notas enviadas. Quem as deve rever vê-as no Hoje."); X.render();
   };
   const nPorFolha = (id: string) => enviadas.filter((n) => n.d === id).length + porEnviar.filter((n) => n.d === id).length;
   const tipos = TIPOS.filter(([t]) => c.folhas.some((x) => x.conjunto.tipo === t));
@@ -478,7 +480,7 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
           <ol>
             {notas.map((n, i) => { const tf = n.tarefaId && X.S.tarefas[n.tarefaId]; return (
               <li key={n.id}><span className={cx("cj-pino", n.em && "env")}>{i + 1}</span>
-                <div><span className="cj-nota-t">{n.texto}</span><small className="muted">Para: {n.para || "equipa"}{tf ? " · tarefa" + (tf.estado === "feita" ? " feita" : tf.prazo ? " até " + X.fdate(tf.prazo) : " por fazer") : ""}{n.em ? " · " + (n.autor || "") + ", " + X.fdt(n.em) : ""}</small></div>
+                <div><span className="cj-nota-t">{n.texto}</span><small className="muted">Para: {n.para || "equipa"}{tf ? " · tarefa" + (tf.estado === "feita" ? " feita" : tf.prazo ? " até " + X.fdate(tf.prazo) : " por fazer") : ""}{n.em ? " · " + (n.autor || "") + ", " + X.fdt(n.em) : ""}{n.m ? vistosDe(X, "notas-" + n.m).map((v: any) => <span key={v.id} title={quando(X, v.em)}> · revista por {v.nome}</span>) : null}</small></div>
                 {n.em ? null : <button type="button" className="x" aria-label={"Apagar a nota " + (i + 1)} onClick={() => gravaNotas(porEnviar.filter((x) => x.id !== n.id))}>×</button>}</li>
             ); })}
             {!notas.length ? <li className="muted">Ainda não há notas nesta folha.</li> : null}
@@ -488,7 +490,7 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
               <label htmlFor="cj-nota">{sitio ? "Nova nota, no sítio marcado" : "Nova nota (em «Nota» marca o sítio no desenho)"}</label>
               <textarea id="cj-nota" ref={txtRef} rows={2} placeholder="Escreva a nota…" value={texto} onChange={(e) => setTexto(e.target.value)} />
               <label htmlFor="cj-para">Para</label>
-              <select id="cj-para" value={para} onChange={(e) => setPara(e.target.value)}><option value="">Equipa</option>{pessoas.map((p) => <option key={p}>{p}</option>)}</select>
+              <select id="cj-para" value={para} onChange={(e) => setPara(e.target.value)}><option value="">Equipa</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
               <div className="cj-nota-b">{podeTarefa ? <button type="button" className="btn sm" onClick={() => guardarNota(true)}>Criar tarefa</button> : null}<button type="button" className="btn sm primary" onClick={() => guardarNota(false)}>Guardar nota</button></div>
               <small className="muted">As notas por enviar ficam só neste aparelho.</small>
             </div>

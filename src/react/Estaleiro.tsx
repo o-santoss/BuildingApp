@@ -1,3 +1,4 @@
+import HojeDesenhos from "./HojeDesenhos";
 import { carregarLivro, livroAgora, porResponder } from "./livro";
 import { useRef, useState } from "react";
 import { cx } from "./bridge";
@@ -96,6 +97,7 @@ export function HojeEncarregado({ X }: { X: any }) {
   return (
     <div className="wrap resumo hoje-c">
       <h1>{saudacao(X)}</h1>
+      <HojeDesenhos X={X} />
       <h2 className="mv-h2">As suas obras</h2>
       <div className="hc-obras" aria-label="As suas obras">
         {obras.slice(0, 3).map((o: any) => (

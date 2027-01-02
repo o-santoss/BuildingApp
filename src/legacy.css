@@ -1894,3 +1894,5 @@ body:has(.cj-aberto) .doca-pilula{display:none}
 /* fases e especialidades: escuras onde já há desenhos, apagadas onde ainda não há (02/01/2027) */
 #col2 .col2-s.tem,#col2 .col2-s.tem b{color:var(--texto);font-weight:600}#col2 .col2-s.tem b{font-weight:700}
 #col2 .col2-s.vazia,#col2 .col2-s.vazia b{color:var(--texto2);font-weight:400}#col2 .col2-s.vazia:not(.on):not(:hover){opacity:.8}#col2 .col2-s.vazia .col2-seta{opacity:.45}
+.hd-bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.hd-bt{align-self:flex-start}
+.hd-l{width:100%;border-width:1px 0 0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;justify-content:space-between}.hd-l:hover{background:var(--divisoria)}.hd-l>.muted{font-size:12.5px;text-align:right}

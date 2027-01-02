@@ -1,5 +1,6 @@
 import { DesenhosAbas } from "./DesenhosObra";
 import { podeDecidir } from "./Pessoas";
+import { eu } from "./Tarefas";
 import { useSeguirFiltro } from "./filtro";
 import { useEffect, useMemo, useState } from "react";
 import { L, useLegacy, cx } from "./bridge";
@@ -235,8 +236,8 @@ export default function Desenhos() {
   const revRecentes = todos.filter((d: any) => d.data && d.data >= h30).length;
   const [lote, setLote] = useState<File[] | null>(null);
   const [arrastar, setArrastar] = useState(false);
-  const novo = () => setForm({ novo: true, d: { id: X.uid(), obraId: vista.obra && edOb(vista.obra) ? vista.obra : "", numero: "", titulo: "", fase: (!consultar && vista.fase) || "exe", especialidade: consultar || eng ? vista.esp : propria, revisao: "0", data: hoje, estado: "estudo", autor: (X.membro && X.membro.nome) || "" } });
-  const novaRev = (g: any) => setForm({ novo: false, d: { ...g.ultima, id: X.uid(), revisao: proxRev(g.ultima.revisao), data: hoje, estado: "estudo", alteracoes: "", anexo: null, conjunto: undefined, mini: undefined, aprovadoEm: undefined, substituidoPor: undefined, autor: (X.membro && X.membro.nome) || g.ultima.autor || "" } });
+  const novo = () => setForm({ novo: true, d: { id: X.uid(), obraId: vista.obra && edOb(vista.obra) ? vista.obra : "", numero: "", titulo: "", fase: (!consultar && vista.fase) || "exe", especialidade: consultar || eng ? vista.esp : propria, revisao: "0", data: hoje, estado: "estudo", autorId: eu(X).id, autor: (X.membro && X.membro.nome) || "" } });
+  const novaRev = (g: any) => setForm({ novo: false, d: { ...g.ultima, id: X.uid(), revisao: proxRev(g.ultima.revisao), data: hoje, estado: "estudo", alteracoes: "", anexo: null, conjunto: undefined, mini: undefined, aprovadoEm: undefined, substituidoPor: undefined, autorId: eu(X).id, autor: (X.membro && X.membro.nome) || g.ultima.autor || "" } });
   const aprovar = (d: any) => {
     X.list("desenhos").filter((x: any) => x.id !== d.id && chave(x) === chave(d) && x.estado === "aprovado")
       .forEach((x: any) => X.put("desenhos", x.id, { ...x, estado: "substituido", substituidoPor: d.id }));
