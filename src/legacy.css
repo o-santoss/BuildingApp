@@ -1775,10 +1775,11 @@ html.texto-maior #view{zoom:1.1}
 .cj-f input:not([type=checkbox]),.cj-f select{width:100%;min-width:0;font-size:13px;padding:4px 7px;min-height:36px}
 .cj-lista{display:flex;flex-direction:column;gap:14px}
 .cj-c{display:flex;flex-direction:column;gap:12px}
-.cj-c-cab{display:flex;align-items:center;gap:14px}
+/* em ecrãs estreitos os botões passam para a linha de baixo, em vez de espremerem o nome */
+.cj-c-cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .cj-v{flex:none;width:44px;height:44px;border-radius:10px;background:var(--petroleo);color:var(--fundo);display:flex;align-items:center;justify-content:center;font-weight:700}
-.cj-c-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cj-c-t strong{font-size:16px}.cj-c-t .muted{font-size:13px}
-.cj-c-b{display:flex;gap:8px}
+.cj-c-t{flex:1 1 140px;min-width:0;display:flex;flex-direction:column;gap:2px}.cj-c-t strong{font-size:16px}.cj-c-t .muted{font-size:13px}
+.cj-c-b{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .cj-mud{color:var(--laranja);font-weight:600;font-size:13px}
 :root[data-theme="dark"] .cj-mud{color:var(--texto)}
 .cj-tira{display:flex;gap:8px;overflow:hidden}
@@ -1824,7 +1825,7 @@ html.texto-maior #view{zoom:1.1}
 @media (max-width:1180px){.cj-3{grid-template-columns:190px minmax(0,1fr);height:auto}.cj-folhas,.cj-centro{height:max(420px,calc(100vh - 335px))}.cj-notas{grid-column:1/-1}}
 @media (max-width:820px){
   .cj-dados{grid-template-columns:1fr 1fr}.cj-grelha{grid-template-columns:1fr 1fr;gap:8px}.cj-nt{grid-template-columns:1fr}
-  .cj-c-cab{flex-wrap:wrap}.cj-c-t{flex-basis:calc(100% - 60px)}.cj-c-b{margin-left:auto}.cj-tira{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cj-tira span:nth-child(n+5),.cj-tira em{display:none}.cj-tira img{max-width:100%}
+  .cj-tira{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cj-tira span:nth-child(n+5),.cj-tira em{display:none}.cj-tira img{max-width:100%}
   .ds-modo{max-width:100%}.ds-modo button{padding:0 10px;font-size:13px;white-space:normal}
   .cj-3{grid-template-columns:minmax(0,1fr)}
   .cj-folhas{height:auto;flex-direction:row;overflow-x:auto}.cj-sep{display:none}.cj-fl{flex-direction:column;align-items:flex-start;width:96px}.cj-fl-i{width:84px;height:58px}.cj-fl-t{width:84px}.cj-fl-t strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

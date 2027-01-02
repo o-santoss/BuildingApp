@@ -138,6 +138,9 @@ async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=aw
  await p.locator('#barra-baixo button:has-text("Engenharia")').click();await W();await foto('55-tel');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sem deslizar para o lado');
  await p.locator('#barra-baixo button:has-text("Mais")').click();await W();ok((await p.locator('#barra-baixo .pnav span').allTextContents()).join()==='Hoje,Projetos,Desenhos,Tarefas,Mais','e o «Mais» leva ao resto do menu');
  await p.setViewportSize({width:1440,height:900});await W(500);await p.getByRole('button',{name:'Conjuntos por fase'}).click();await p.locator('#col2 .col2-s:has-text("Estruturas")').click();await W();
+ // o cartão do conjunto não se espreme em nenhuma largura
+ for(const w of [360,600,640,760,900,1024,1440]){await p.setViewportSize({width:w,height:900});await W(300);const r=await p.evaluate(()=>{const c=document.querySelector('.cj-c-cab'),R=e=>e.getBoundingClientRect(),n=R(c.querySelector('.cj-c-t')),t=c.querySelector('strong'),o=[...c.children].map(R);return{nome:R(t).height<30,cruza:o.some((a,i)=>o.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)),fora:o.some(x=>x.right>R(c).right+1)}});ok(r.nome&&!r.cruza&&!r.fora,'cartão do conjunto direito a '+w+' px '+JSON.stringify(r));if([360,640].includes(w))await foto('60-cartao-'+w)}
+ await p.setViewportSize({width:1440,height:900});await W(400);
  const nA=await p.locator('.cj-c').count();await p.locator('.cj-c').first().getByRole('button',{name:'Apagar'}).click();await W(300);await p.getByRole('button',{name:'Apagar',exact:true}).last().click();await W(500);
  ok(!(await p.evaluate(()=>LPJ.list('desenhos').some(d=>/^9\./.test(d.numero)))),'um conjunto em estudo pode apagar-se');
  ok(!errs.length,'sem erros na página '+errs.join(' | '));
