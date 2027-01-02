@@ -21,6 +21,7 @@ const {chromium}=require('playwright');
  ok(m&&m.obraId==='ob1'&&m.canal==='interno'&&m.conversa.com.length===2,'a mensagem fica na obra, com quem participa');
  ok(await p.evaluate(()=>LPJ.msgsOb(LPJ.S.obras.ob1,'interno').length)===antes&&!(await p.evaluate(()=>LPJ.msgsOb(LPJ.S.obras.ob1,'cliente').some(x=>x.conversa))),'não entra na conversa da equipa nem na do cliente');
  await p.evaluate(()=>{LPJ.ui.tab=LPJ.ui.tab||{};LPJ.ui.tab.ob1='mensagens'});await ir('#obra-ob1/mensagens');
+ ok((await p.locator('.obra-ficha .of-sec').textContent())==='Arquivo de mensagens','na obra chama-se «Arquivo de mensagens»');
  await p.locator('.of-msgs .chip:has-text("Engenheiro")').click();await W();ok(/pilar P3/.test(await p.locator('.of-msgs').textContent()),'está no arquivo de conversas da obra');
  // quem participa vê-a por ler; quem não participa não a tem na lista
  await entrar('engenheiro');await ir('#mensagens');const l=p.locator('.msgs-l .mp-item:has-text("pilar P3")');

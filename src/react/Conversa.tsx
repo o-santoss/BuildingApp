@@ -51,7 +51,7 @@ export default function Conversa({ X, ob, lado, canal, com, T, ed, autor }: { X:
   return (
     <div className="card conversa">
       {canal === "interno" ? <div className="cb note" style={{ margin: 0 }}>O cliente não vê esta conversa.</div> : null}
-      {pessoas ? <div className="cb note" style={{ margin: 0 }}>Conversa entre {(com || []).map((p) => p.nome).join(", ")}. Fica no arquivo da obra, onde a equipa da obra a pode consultar.</div> : null}
+      {pessoas ? <div className="cb note" style={{ margin: 0 }}>Conversa entre {(com || []).map((p) => p.nome).join(", ")}. Fica no arquivo de mensagens da obra, onde a equipa da obra a pode consultar.</div> : null}
       <div className="cb mlist" ref={fim}>
         {ms.length ? ms.map((m: any) => (
           <div key={m.id} className={cx("msg", (pessoas ? m.autorId === eu(X).id : m.lado === lado) && "me")} data-msg={m.id}>

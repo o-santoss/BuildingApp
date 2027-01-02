@@ -569,7 +569,7 @@ export const MENU_OBRA: [string, ItemObra[]][] = [
   ["Orçamento e contrato", [tb("contacto", "Primeiro contacto", "obras"), tb("orcamento", "Orçamento", "orc"), tb("tma", "Trabalhos a mais", "autos")]],
   ["Execução", [tb("cronograma", "Cronograma", "obras"), rt("tarefas", "Tarefas", "*"), rt("presencas", "Presenças", "pres"), rt("diario", "Diário", "pres"), rt("fotos", "Fotos", "pres"), rt("ocorrencias", "Ocorrências", "pres|obras"), rt("materiais", "Materiais", "pres|obras"), tb("compras", "Compras e cotações", "custos"), tb("equipamento", "Equipamento", "obras")]],
   ["Dinheiro", [tb("autos", "Autos", "autos"), tb("pagamentos", "Pagamentos", "fat"), tb("custos", "Custos", "custos"), tb("subempreitadas", "Subempreitadas", "custos"), tb("tesouraria", "Tesouraria", "custos")]],
-  ["Cliente e equipa", [tb("cliente", "Área do cliente", "obras"), tb("mensagens", "Mensagens", "obras"), tb("pessoas", "Pessoas e convites", "obras"), rt("contactos", "Contactos", "pres|obras")]],
+  ["Cliente e equipa", [tb("cliente", "Área do cliente", "obras"), tb("mensagens", "Arquivo de mensagens", "obras"), tb("pessoas", "Pessoas e convites", "obras"), rt("contactos", "Contactos", "pres|obras")]],
   ["Garantia", [tb("garantia", "Garantia e retenções", "obras")]],
 ];
 // O convidado só vê as partes da ficha com dados que a base de dados lhe deixou ver.
