@@ -21,7 +21,7 @@ export function conjuntosDe(X: any): Conjunto[] {
   X.list("desenhos").forEach((d: any) => { if (d.conjunto && d.conjunto.id) (m[d.conjunto.id] = m[d.conjunto.id] || []).push(d); });
   const ordem = (d: any) => TIPOS.findIndex((t) => t[0] === d.conjunto.tipo);
   return Object.entries(m).map(([id, folhas]) => {
-    folhas.sort((a, b) => ordem(a) - ordem(b) || a.conjunto.pagina - b.conjunto.pagina);
+    folhas.sort((a, b) => ordem(a) - ordem(b) || String(a.numero).localeCompare(String(b.numero), "pt", { numeric: true }));
     const d = folhas[0], n = (e: string) => folhas.filter((x) => x.estado === e).length;
     const estado: [string, string] = n("aprovado") === folhas.length ? ESTADOS.aprovado : n("substituido") === folhas.length ? ESTADOS.substituido : n("aprovado") ? [n("aprovado") + " de " + folhas.length + " aprovadas", "acc"] : ESTADOS.estudo;
     return { id, obraId: d.obraId, fase: d.fase || "exe", versao: Number(d.conjunto.versao) || 1, data: d.data || "", folhas, mudaram: folhas.filter((x) => x.conjunto.mudou).length, estado, nome: faseCod(X, d.fase) + " · Versão " + d.conjunto.versao };
@@ -256,7 +256,7 @@ function useFolha(X: any, d: any): { folha: Folha | null; erro: boolean } {
   }, [id]);
   return r.id === id ? r : { folha: null, erro: false };
 }
-function Tela({ folha, larg, children, ...resto }: { folha: Folha; larg: number; children?: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+function Tela({ folha, larg, mini, children, ...resto }: { folha: Folha; larg: number; mini?: string; children?: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   const ref = useRef<HTMLCanvasElement>(null);
   const feito = useRef<Folha | null>(null);
   useEffect(() => {
@@ -271,7 +271,7 @@ function Tela({ folha, larg, children, ...resto }: { folha: Folha; larg: number;
     feito.current = folha;
     return () => { clearTimeout(t); if (r) r.parar(); };
   }, [folha, larg]);
-  return <div className="cj-papel" style={{ width: larg, height: (larg * folha.alt) / folha.larg }} {...resto}><canvas ref={ref} />{children}</div>;
+  return <div className="cj-papel" style={{ width: larg, height: (larg * folha.alt) / folha.larg, backgroundImage: mini ? `url(${mini})` : undefined /* enquanto a folha não está desenhada */ }} {...resto}><canvas ref={ref} />{children}</div>;
 }
 function Marcas({ dif }: { dif: Set<number> }) {
   return <svg className="cj-marcas dif" viewBox={`0 0 ${COL} ${LIN}`} preserveAspectRatio="none" aria-hidden="true">{[...dif].map((n) => <rect key={n} x={n % COL} y={Math.floor(n / COL)} width={1} height={1} />)}</svg>;
@@ -456,11 +456,11 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
           <div className={cx("cj-area", "f-" + ferr)} ref={area} tabIndex={0} aria-label="Desenho">
             {erro || (comp && fAnt.erro) ? <p className="muted cj-msg">Não foi possível abrir o ficheiro desta folha.</p> : !folha || (comp && !fAnt.folha) ? <p className="muted cj-msg">A abrir a folha…</p> : comp ? (
               <div className="cj-par">
-                <figure><figcaption>Versão {ant!.versao}</figcaption><Tela folha={fAnt.folha!} larg={largDe(fAnt.folha!)}>{dif ? <Marcas dif={dif} /> : null}</Tela></figure>
-                <figure><figcaption>Versão {c.versao}{dif ? (dif.size ? " · mudou o que está marcado" : " · igual") : ""}</figcaption><Tela folha={folha} larg={largDe(folha)}>{dif ? <Marcas dif={dif} /> : null}</Tela></figure>
+                <figure><figcaption>Versão {ant!.versao}</figcaption><Tela folha={fAnt.folha!} mini={dAnt.mini} larg={largDe(fAnt.folha!)}>{dif ? <Marcas dif={dif} /> : null}</Tela></figure>
+                <figure><figcaption>Versão {c.versao}{dif ? (dif.size ? " · mudou o que está marcado" : " · igual") : ""}</figcaption><Tela folha={folha} mini={d.mini} larg={largDe(folha)}>{dif ? <Marcas dif={dif} /> : null}</Tela></figure>
               </div>
             ) : (
-              <Tela folha={folha} larg={largDe(folha)} onPointerDown={baixo} onPointerMove={mover} onPointerUp={cima} onPointerCancel={cima}>
+              <Tela folha={folha} mini={d.mini} larg={largDe(folha)} onPointerDown={baixo} onPointerMove={mover} onPointerUp={cima} onPointerCancel={cima}>
                 <svg className="cj-marcas" viewBox={`0 0 1000 ${(1000 * folha.alt) / folha.larg}`} aria-hidden="true">
                   {[...notas, ...(sitio ? [atual] : [])].filter((n) => n.w && n.h).map((n) => { const H = (1000 * folha.alt) / folha.larg; return <path key={n.id} d={nuvem(n.x! * 1000, n.y! * H, n.w! * 1000, n.h! * H)} />; })}
                   {medida ? <line x1={medida.x * 1000} y1={(medida.y * 1000 * folha.alt) / folha.larg} x2={(medida.x + medida.w) * 1000} y2={((medida.y + medida.h) * 1000 * folha.alt) / folha.larg} /> : null}
