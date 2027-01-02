@@ -1,3 +1,4 @@
+import { abrirDesenho } from "./carimboDesenho";
 import { useState } from "react";
 import { L, useLegacy } from "./bridge";
 import { jaViu, marcarVisto } from "./vistos";
@@ -33,7 +34,7 @@ export default function AvisosDesenhos() {
               <span className="mono">{ob.codigo}</span> · <strong>{d.numero}</strong> {d.titulo || ""} · <strong>rev. {d.revisao || "0"}</strong>
               {d.alteracoes ? <span className="muted"> · {d.alteracoes}</span> : null}
               <span className="des-aviso-acoes">
-                {d.anexo && d.anexo.id ? <button type="button" className="btn sm" onClick={() => { X.openAnexo(d.anexo); visto([d], "aberto"); }}>Abrir</button> : null}
+                {d.anexo && d.anexo.id ? <button type="button" className="btn sm" onClick={() => { abrirDesenho(X, d); visto([d], "aberto"); }}>Abrir</button> : null}
                 <button type="button" className="btn sm primary" onClick={() => visto([d])}>Visto</button>
               </span>
             </li>

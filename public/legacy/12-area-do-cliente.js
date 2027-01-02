@@ -44,7 +44,7 @@ const thumb=(a,alt,h=120)=>{const u=isImg(a)?axUrl(a):'';return u?`<img src="${e
 /* dados por obra */
 const byOb=(c,ob)=>list(c).filter(x=>x.obraId===ob.id);
 const fotosOb=(ob,cli)=>byOb('fotos',ob).filter(f=>!cli||f.visivel===true).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
-const msgsOb=(ob,canal)=>byOb('mensagens',ob).filter(m=>(m.canal||'cliente')===canal).sort((a,b)=>String(a.em).localeCompare(String(b.em)));
+const msgsOb=(ob,canal)=>byOb('mensagens',ob).filter(m=>(m.conversa?'p:'+m.conversa.k:m.canal||'cliente')===canal).sort((a,b)=>String(a.em).localeCompare(String(b.em)));
 const naoLidasCli=ob=>msgsOb(ob,'cliente').filter(m=>m.lado==='equipa'&&!m.lidaCliente).length;
 const naoLidasEq=ob=>msgsOb(ob,'cliente').filter(m=>m.lado==='cliente'&&!m.lidaEquipa).length;
 const propsPed=p=>list('propostas').filter(x=>x.pedidoId===p.id).sort((a,b)=>num(a.ordem)-num(b.ordem)||String(a.fornecedor).localeCompare(String(b.fornecedor),'pt'));
@@ -137,7 +137,7 @@ const vis=(c,id,base,v)=>saveWithFiles(c,id,base,v);
 function fotoForm(id){const f=S.fotos[id];openForm({title:'Fotografia',values:f,fields:[{k:'data',l:'Data',t:'date',req:1},{k:'zona',l:'Zona ou divisão',ph:'ex.: Cozinha'},{k:'legenda',l:'Legenda curta',full:1},{k:'visivel',l:'Visível ao cliente',t:'check'}],onSave:v=>put('fotos',id,Object.assign({},f,v)),onDelete:()=>del('fotos',id),after:`<div style="margin-top:8px">${thumb(f.anexo,f.legenda,220)}</div>`})}
 function desForm(obId,id){const d=id?S.desenhos[id]:{id:uid(),obraId:obId,data:today(),fase:'exe',estado:'aprovado',revisao:'0'};
   openForm({title:id?'Desenho':'Novo desenho',values:d,fields:[{k:'numero',l:'Número',req:1,ph:'ex.: A-101'},{k:'titulo',l:'Título',ph:'ex.: Planta do piso 0'},{k:'fase',l:'Fase',t:'select',o:DES_FASES},{k:'revisao',l:'Revisão'},{k:'data',l:'Data',t:'date'},{k:'estado',l:'Estado',t:'select',o:[['aprovado','Aprovado (o cliente vê)'],['estudo','Em estudo'],['substituido','Substituído']]},{k:'anexo',l:'PDF do desenho',t:'file'}],
-    onSave:v=>{if(v.estado==='aprovado')list('desenhos').filter(x=>x.obraId===d.obraId&&x.id!==d.id&&x.numero===v.numero&&x.estado==='aprovado').forEach(x=>put('desenhos',x.id,Object.assign({},x,{estado:'substituido'})));vis('desenhos',d.id,d,v)},onDelete:id?()=>del('desenhos',id):null})}
+    onSave:v=>{if(v.estado==='aprovado')list('desenhos').filter(x=>x.obraId===d.obraId&&x.id!==d.id&&x.numero===v.numero&&(x.especialidade||'Arquitetura')===(d.especialidade||'Arquitetura')&&x.estado==='aprovado').forEach(x=>put('desenhos',x.id,Object.assign({},x,{estado:'substituido'})));vis('desenhos',d.id,d,v)},onDelete:id?()=>del('desenhos',id):null})}
 function ataForm(obId,id){const a=id?S.atas[id]:{id:uid(),obraId:obId,data:today(),partilhada:true};
   openForm({title:id?'Ata':'Nova ata',wide:1,values:a,fields:[{k:'data',l:'Data',t:'date',req:1},{k:'titulo',l:'Título',ph:'ex.: Reunião de obra n.º 4'},{k:'participantes',l:'Participantes',full:1},{k:'decisoes',l:'Decisões',t:'textarea'},{k:'tarefas',l:'Tarefas (quem, o quê, até quando)',t:'textarea'},{k:'notas',l:'Notas internas (o cliente não vê)',t:'textarea'},{k:'partilhada',l:'Partilhar com o cliente',t:'check'}],
     onSave:v=>put('atas',a.id,Object.assign({},a,v)),onDelete:id?()=>del('atas',id):null})}

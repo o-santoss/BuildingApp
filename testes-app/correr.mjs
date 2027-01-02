@@ -41,7 +41,7 @@ const ix = join(contas, "index.html");
 writeFileSync(ix, readFileSync(ix, "utf8").replace("<head>", '<head><script src="/supabase.js"></script>'));
 writeFileSync(join(contas, "supabase.js"), readFileSync(join(RAIZ, "supabase", "testes", "mock-supabase.js"), "utf8"));
 
-const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json" };
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json" };
 function servir(pasta, porta) {
   return new Promise((ok) => {
     const s = createServer((req, res) => {

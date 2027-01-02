@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { cx } from "./bridge";
+import { camposCanal, ehPessoas, marcarVista } from "./conversas";
+import type { Pessoa } from "./conversas";
+import { eu } from "./Tarefas";
 
 // Conversa de uma obra, usada dos dois lados: no portal do dono de obra (lado "cliente")
 // e na área do cliente da ficha da obra (lado "equipa", com a conversa interna à parte).
@@ -8,7 +11,7 @@ function Miniatura({ X, a, alt }: { X: any; a: any; alt?: string }) {
   const u = X.isImg(a) ? X.axUrl(a) : "";
   return u ? <img src={u} alt={alt || ""} loading="lazy" style={{ maxHeight: 140, maxWidth: 220, borderRadius: 6, display: "block" }} /> : <span className="muted">{(a && a.nome) || "fotografia"}</span>;
 }
-export default function Conversa({ X, ob, lado, canal, T, ed, autor }: { X: any; ob: any; lado: "cliente" | "equipa"; canal: "cliente" | "interno"; T: Tf; ed: boolean; autor?: string }) {
+export default function Conversa({ X, ob, lado, canal, com, T, ed, autor }: { X: any; ob: any; lado: "cliente" | "equipa"; canal: string; com?: Pessoa[]; T: Tf; ed: boolean; autor?: string }) {
   const ms = X.msgsOb(ob, canal);
   const [texto, setTexto] = useState("");
   const [ficheiro, setFicheiro] = useState<File | null>(null);
@@ -26,16 +29,18 @@ export default function Conversa({ X, ob, lado, canal, T, ed, autor }: { X: any;
         X.render();
       }
     }
+    if (marcarVista(X, ob.id, canal, ms)) X.render();
     if (fim.current) fim.current.scrollTop = fim.current.scrollHeight;
   });
   const equipa: string[] = lado === "equipa" && X.equipaOb ? X.equipaOb(ob) : [];
-  const nomeAutor = lado === "cliente" ? X.cliNome(ob) : autor || quem || equipa[0] || "Equipa";
+  const pessoas = ehPessoas(canal);
+  const nomeAutor = lado === "cliente" ? X.cliNome(ob) : pessoas ? eu(X).nome : autor || quem || equipa[0] || "Equipa";
   const lig = X.ui.msgLig && X.ui.msgLig.ob === ob.id ? X.ui.msgLig : null;
   const enviar = async () => {
     const t = texto.trim();
     if (!t && !ficheiro) { X.toast(T("escreva")); return; }
     if (lado === "equipa") X.ui.msgAutor = nomeAutor;
-    const id = X.msgAdd(ob, { canal, lado, autor: nomeAutor, texto: t, lig: lig ? { c: lig.c, id: lig.id, label: lig.label } : null });
+    const id = X.msgAdd(ob, { ...camposCanal(canal, com), ...(lado === "equipa" ? { autorId: eu(X).id } : {}), lado, autor: nomeAutor, texto: t, lig: lig ? { c: lig.c, id: lig.id, label: lig.label } : null });
     const f = ficheiro;
     setTexto(""); setFicheiro(null); X.ui.msgLig = null; X.render();
     if (f) {
@@ -46,9 +51,10 @@ export default function Conversa({ X, ob, lado, canal, T, ed, autor }: { X: any;
   return (
     <div className="card conversa">
       {canal === "interno" ? <div className="cb note" style={{ margin: 0 }}>O cliente não vê esta conversa.</div> : null}
+      {pessoas ? <div className="cb note" style={{ margin: 0 }}>Conversa entre {(com || []).map((p) => p.nome).join(", ")}. Fica no arquivo de mensagens da obra, onde a equipa da obra a pode consultar.</div> : null}
       <div className="cb mlist" ref={fim}>
         {ms.length ? ms.map((m: any) => (
-          <div key={m.id} className={cx("msg", m.lado === lado && "me")} data-msg={m.id}>
+          <div key={m.id} className={cx("msg", (pessoas ? m.autorId === eu(X).id : m.lado === lado) && "me")} data-msg={m.id}>
             <div className="mh2"><strong>{m.autor || (m.lado === "cliente" ? "Cliente" : "Equipa")}</strong> <span className="muted">{X.fdt(m.em)}</span></div>
             {m.lig && m.lig.label ? (
               <div style={{ fontSize: 11.5 }}>
@@ -69,7 +75,7 @@ export default function Conversa({ X, ob, lado, canal, T, ed, autor }: { X: any;
       {ed ? (
         <div className="cb mcomp" style={{ borderTop: "1px solid var(--line)" }}>
           {lig ? <div className="note" style={{ margin: "0 0 6px" }}>{T("sobre")}: {lig.label} <button type="button" className="btn sm" aria-label="Tirar a ligação" onClick={() => { X.ui.msgLig = null; X.render(); }}>×</button></div> : null}
-          {lado === "equipa" && !autor && equipa.length > 1 ? (
+          {lado === "equipa" && !autor && !pessoas && equipa.length > 1 ? (
             <div className="toolbar" style={{ marginBottom: 6 }}>
               <label className="muted" htmlFor={"msg-autor-" + ob.id} style={{ fontSize: 12 }}>Quem escreve</label>
               <select id={"msg-autor-" + ob.id} style={{ width: "auto" }} value={nomeAutor} onChange={(e) => setQuem(e.target.value)}>{equipa.map((n) => <option key={n}>{n}</option>)}</select>

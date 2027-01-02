@@ -5,6 +5,8 @@ import { HojeAdmin } from "./Admin";
 import { HojeEncarregado } from "./Estaleiro";
 import { ProximasReunioes } from "./Agenda";
 import { avisosHoje } from "./hoje";
+import HojeDesenhos, { desenhosPorAprovar, notasPara } from "./HojeDesenhos";
+import { eu, quemFaz } from "./Tarefas";
 import { usoObras, setFiltroObra } from "./filtro";
 
 // "Hoje": o resumo do dia. Primeiro o que pede atenção (cartões laranja), depois o estado das obras e projetos,
@@ -32,9 +34,10 @@ export default function Resumo() {
     ...autos.map((a: any) => "Auto n.º " + a.numero + " · " + nomeOb(a.obraId)),
     ...tmas.map((t: any) => "Trabalho a mais: " + (t.descricao || t.titulo || "") + " · " + nomeOb(t.obraId)),
   ];
-  const desEstudo = X.list("desenhos").filter((x: any) => x.estado === "estudo" || x.estado === "semaprov");
   const msgs = X.can("obras") ? X.list("obras").reduce((n: number, o: any) => n + X.naoLidasEq(o), 0) : 0;
-  const tarefas = X.list("tarefas").filter((t: any) => t.estado !== "feita");
+  // arquiteto e engenheiro veem aqui só as suas tarefas
+  const me = eu(X);
+  const tarefas = X.list("tarefas").filter((t: any) => t.estado !== "feita" && (!projetista || quemFaz(t).some((k) => k === me.nome || k.startsWith("equipa:")) || (!quemFaz(t).length && t.criadoPor && t.criadoPor.id === me.id)));
   const atrasadas = tarefas.filter((t: any) => t.prazo && t.prazo < hj);
   const paraHoje = tarefas
     .filter((t: any) => t.prazo && t.prazo <= hj)
@@ -49,7 +52,7 @@ export default function Resumo() {
   // O encarregado volta a ter o seu «Hoje»: as suas obras, as tarefas do dia e os avisos do estaleiro.
   if (X.perfil === "encarregado") return <HojeEncarregado X={X} />;
   if (novoMenu(X)) return <HojeConstrutor X={X} dataTxt={dataTxt} aprov={aprov} autos={autos} tmas={tmas} avEq={avEq} paraHoje={paraHoje} obras={obras} nomeOb={nomeOb} fin={fin} />;
-  const nada = !aprov.length && !desEstudo.length && !avEq.length;
+  const nada = !aprov.length && !notasPara(X, eu(X)).length && !desenhosPorAprovar(X).length && !avEq.length;
 
   const blocoObras = obras.length ? (
     <section className="card">
@@ -100,14 +103,7 @@ export default function Resumo() {
           <a className="btn" href="#aprovacoes">Ver aprovações</a>
         </section>
       ) : null}
-      {desEstudo.length && (projetista || X.can("proj")) ? (
-        <section className="atencao-card" aria-label="Desenhos à espera de aprovação">
-          <span className="eyebrow">Desenhos à espera de aprovação</span>
-          <strong>{desEstudo.length} {desEstudo.length === 1 ? "desenho" : "desenhos"}</strong>
-          <div className="rs-itens">{desEstudo.slice(0, 3).map((x: any) => <div key={x.id}>{x.numero} · {x.titulo || ""}</div>)}</div>
-          <a className="btn" href="#desenhos">Rever</a>
-        </section>
-      ) : null}
+      <HojeDesenhos X={X} />
       {avEq.length ? (
         <section className="atencao-card" aria-label="Avisos de equipamento">
           <span className="eyebrow">Equipamento: seguro, inspeção e manutenção</span>
@@ -221,6 +217,7 @@ function HojeConstrutor({ X, autos, tmas, paraHoje, obras, nomeOb }: any) {
           </a>
         )) : <div className="cb muted">Sem tarefas para hoje.</div>}
       </section>
+      <HojeDesenhos X={X} />
       <ProximasReunioes X={X} />
       </div></div>
       {nomeOb ? null : null}

@@ -213,7 +213,7 @@ async function cloudGuardar(c,id,o){const k=c+'/'+id;
   try{await comTempo(cloudWrite(c,id,o),20000);if(FILA_K.has(k)){await filaReq('reg',1,s=>s.delete(filaPref()+k));await filaConta()}}
   catch(e){if(!redeFalhou(e))throw e;await filaReq('reg',1,s=>s.put({c,id,o:o?clone(o):null},filaPref()+k));const n0=filaN;await filaConta();if(!n0)toast('Sem rede: fica guardado neste aparelho e é enviado quando a rede voltar.')}}
 async function cloudUploadOuFila(f,nome){
-  try{return await comTempo(cloudUpload(f,nome),60000)}
+  try{return await comTempo(cloudUpload(f,nome),60000+f.size/100/* ficheiros grandes (DWG, PLN): mais tempo, a contar com 100 KB por segundo */)}
   catch(e){if(!redeFalhou(e))throw e;const id='fx'+uid();await idbPut(id,f);await filaReq('ax',1,s=>s.put({id,nome,tipo:f.type},filaPref()+id));await filaConta();
     return{id,local:1,fila:1,nome,tipo:f.type,tam:f.size}}}
 async function filaAplicar(){try{for(const[,v]of await filaLer('reg')){if(!S[v.c])continue;if(v.o)S[v.c][v.id]=v.o;else delete S[v.c][v.id]}}catch(e){}await filaConta();setTimeout(filaEnviar,1500)}

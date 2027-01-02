@@ -1,4 +1,5 @@
 import PermissoesPapeis from "./react/PermissoesPapeis";
+import { MenuTopo } from "./react/MenuTopo";
 import { Fichas, Perguntas } from "./react/DesenhosObra";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -28,6 +29,7 @@ import TemaCard, { TemaSync } from "./react/Tema";
 import EquipasEcra from "./react/EquipasEcra";
 import Agenda from "./react/Agenda";
 import { Documentos, TesourariaGeral, FaturacaoMovel, limparCompleto, pedirCompleto } from "./react/Movel";
+import { MensagensPagina } from "./react/Mensagens";
 import { SubMenu, TopoIcones, TabelasCartoes, novoMenu } from "./react/Construtor";
 import { Ocorrencias, Materiais, Maquinas, Contactos } from "./react/Estaleiro";
 
@@ -58,6 +60,7 @@ function Shell() {
           <a id="toplogo" href="#" aria-label="Locqui, início">
             <img className="lpjlogo" src="/logo.png" alt="Locqui" />
           </a>
+          <MenuTopo />
           <span className="sp"></span>
           <button className="ti" id="undo" type="button" data-act="undo" disabled title="Não há nada para anular" aria-label="Anular a última alteração">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
@@ -132,7 +135,7 @@ function ReactScreen() {
   if (L() && L().route === "painel" && novoMenu(L()) && location.hash === "#painel") location.replace("#resumo");
   const host = typeof document !== "undefined" ? document.getElementById("rx-view") : null;
   if (!screen || !host) return null;
-  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, fichas: <Fichas />, perguntas: <Perguntas />, notificacoes: <CentralAvisos />, perfil: <Perfil /> };
+  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, mensagens: <MensagensPagina />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, fichas: <Fichas />, perguntas: <Perguntas />, notificacoes: <CentralAvisos />, perfil: <Perfil /> };
   return createPortal(ecras[screen], host);
 }
 

@@ -67,7 +67,7 @@ const ACT={
  newCusto(d){custoForm(d.ob)},editCusto(d){custoForm(d.ob,d.id)},newFatura(d){custoForm(d.ob||'',null,1)},
  fatF(d){ui.fatF=d.k;render()},fatPagar(d){const c=S.custos[d.id];openForm({title:'Pagamento de '+(c.tipoDoc||'documento')+' '+(c.numDoc||''),values:{pago:today()},fields:[{k:'pago',l:'Pago em',t:'date',req:1}],intro:'Total com IVA: '+eur(cTotal(c))+'.',onSave:v=>put('custos',c.id,Object.assign({},c,v))})},
  fatRecCsv(){const t=fatRecCsv();saveFile('faturas-recebidas-'+today()+'.csv','\uFEFF'+t,t)},fatEmit(d){fatEmitForm(d.id)},
- anexo(d){openAnexo((S[d.c][d.id]||{})[d.k])},anexoForm(d){openAnexo((mctx&&mctx.values||{})[d.k])},
+ anexo(d){if(d.c==='desenhos'&&window.LPJ_abrirDesenho&&S.desenhos[d.id]){window.LPJ_abrirDesenho(S.desenhos[d.id]);return}openAnexo((S[d.c][d.id]||{})[d.k])},anexoForm(d){openAnexo((mctx&&mctx.values||{})[d.k])},
  semana(d){ui.semana=d.n==0?seg(today()):addDays(ui.semana||seg(today()),+d.n);render()},
  newPlano(d){planoForm(null,{data:d.d||today(),obraId:d.ob||''})},editPlano(d){planoForm(d.id)},
  copiarSemana(){const w=ui.semana||seg(today()),src=list('planos').filter(p=>p.data>=addDays(w,-7)&&p.data<w);if(!src.length){toast('A semana anterior não tem planeamento.');return}
@@ -198,6 +198,7 @@ const ACT={
  msgLigX(){ui.msgLig=null;render()},
  msgResp(d){const m=S.mensagens[d.id];ui.msgLig=Object.assign({ob:m.obraId},m.lig);render();const t=$('#msg-txt');if(t)t.focus()},
  msgGo(d){const m=S.mensagens[d.id];if(!m||!m.lig)return;const c=m.lig.c,id=m.lig.id;
+  if(c==='desenhos'&&role!=='dono'&&window.LPJ_ABRIR_FOLHA&&window.LPJ_ABRIR_FOLHA(id))return;
   if(role==='dono'){if(c==='pedidos'){ui.pSec='orcs';ui.pPed=id}else if(c==='escolhas'){pEscolhaView(id);return}else ui.pSec={desenhos:'des',fotos:'fotos',autos:'contas',atas:'atas',tma:'aprov',prazos:'atas'}[c]||'inicio';render();return}
   ui.tab[m.obraId]={autos:'autos',tma:'tma'}[c]||'cliente';ui.ctab=ui.ctab||{};ui.ctab[m.obraId]={pedidos:'orcs',desenhos:'des',fotos:'fotos',atas:'atas',prazos:'atas',escolhas:'esc'}[c]||'msgs';location.hash='#obra-'+m.obraId;render()},
  mCanal(d){ui.mCanal=d.c;render()},cTab(d){ui.ctab=ui.ctab||{};ui.ctab[d.id]=d.t;render()},

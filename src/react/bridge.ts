@@ -22,7 +22,7 @@ export function useLegacy() {
 }
 
 // Ecrã React ativo dentro de #view: "portal" (dono de obra) ou "hoje" (obra do dia).
-export type Screen = "perfil" | "notificacoes" | "fichas" | "perguntas" | "ocorrencias" | "materiais" | "maquinas" | "contactos" | "agenda" | "equipas" | "documentos" | "tesouraria" | "fatmovel" | "portal" | "equip" | "equipficha" | "hoje" | "resumo" | "fotos" | "diario" | "obras" | "obra" | "plan" | "tarefas" | "desenhos" | null;
+export type Screen = "perfil" | "notificacoes" | "fichas" | "perguntas" | "ocorrencias" | "materiais" | "maquinas" | "contactos" | "agenda" | "equipas" | "documentos" | "tesouraria" | "fatmovel" | "portal" | "equip" | "equipficha" | "hoje" | "resumo" | "fotos" | "diario" | "obras" | "obra" | "plan" | "tarefas" | "desenhos" | "mensagens" | null;
 let screen: Screen = null;
 const screenSubs = new Set<() => void>();
 export function useScreen() {
@@ -57,6 +57,7 @@ function screenFor(route: string, role: string): Screen {
   if (route === "planeamento") return "plan";
   if (route === "tarefas") return "tarefas";
   if (route === "desenhos") return "desenhos";
+  if (route === "mensagens") return "mensagens";
   if (route === "documentos") return "documentos";
   if (route === "agenda") return "agenda";
   if (route === "tesouraria") return "tesouraria";
