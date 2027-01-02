@@ -595,14 +595,14 @@ a{color:var(--petroleo)}
   body.novo-menu{overflow-x:hidden}
   body.novo-menu #top{flex-wrap:nowrap}
   body.novo-menu #undo{padding:0 10px}
-  body.novo-menu .tw{overflow-x:visible}
-  body.novo-menu table.cards,body.novo-menu table.cards tbody,body.novo-menu table.cards tr,body.novo-menu table.cards td{display:block;width:100%}
-  body.novo-menu table.cards thead{display:none}
-  body.novo-menu table.cards tr{border:1px solid var(--borda);border-radius:10px;margin:0 0 8px;padding:6px 10px;background:var(--superficie)}
-  body.novo-menu table.cards td{border:0;padding:4px 0;text-align:left!important;display:flex;justify-content:space-between;gap:12px;white-space:normal}
-  body.novo-menu table.cards td[data-label]::before{content:attr(data-label);color:var(--texto2);font-size:12px;font-weight:600;flex:none;max-width:45%}
-  body.novo-menu table.cards td:empty{display:none}
-  body.novo-menu table.cards tfoot td{font-weight:700}
+  body:not(.dono) .tw{overflow-x:visible}
+  body table.cards,body table.cards tbody,body table.cards tr,body table.cards td{display:block;width:100%}
+  body table.cards thead{display:none}
+  body table.cards tr{border:1px solid var(--borda);border-radius:10px;margin:0 0 8px;padding:6px 10px;background:var(--superficie)}
+  body table.cards td{border:0;padding:4px 0;text-align:left!important;display:flex;justify-content:space-between;gap:12px;white-space:normal}
+  body table.cards td[data-label]::before{content:attr(data-label);color:var(--texto2);font-size:12px;font-weight:600;flex:none;max-width:45%}
+  body table.cards td:empty{display:none}
+  body table.cards tfoot td{font-weight:700}
 }
 [data-theme="dark"] .topo-ic .ini,[data-theme="dark"] .sm-q.on,[data-theme="dark"] .seg button.on{color:#14232A}
 [data-theme="dark"] .sm-q.on svg{stroke:#14232A}
@@ -1223,7 +1223,7 @@ th{font:600 12px var(--body);letter-spacing:0;text-transform:none}
   body.novo-menu table.cards tbody td:first-child .ob-label{text-align:left}
   body.novo-menu table.cards tr td,body.novo-menu table.cards tr:hover td{background:none}
   /* separadores da Administração numa só fila, que desliza para o lado */
-  .adm-seps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 10px}
+  .adm-seps{margin:0 -12px;padding:0 12px 10px}
   .adm-seps::-webkit-scrollbar{display:none}
   .adm-sep{flex:none;white-space:nowrap}
 }
@@ -1819,12 +1819,11 @@ html.texto-maior #view{zoom:1.1}
 @media (max-width:1180px){.cj-3{grid-template-columns:190px minmax(0,1fr);height:auto}.cj-folhas,.cj-centro{height:max(420px,calc(100vh - 335px))}.cj-notas{grid-column:1/-1}}
 @media (max-width:820px){
   .cj-dados{grid-template-columns:1fr 1fr}.cj-grelha{grid-template-columns:1fr 1fr;gap:8px}.cj-nt{grid-template-columns:1fr}
-  .cj-c-cab{flex-wrap:wrap}.cj-c-t{flex-basis:calc(100% - 60px)}.cj-c-b{margin-left:auto}.cj-tira{overflow-x:auto}
+  .cj-c-cab{flex-wrap:wrap}.cj-c-t{flex-basis:calc(100% - 60px)}.cj-c-b{margin-left:auto}.cj-tira{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cj-tira span:nth-child(n+5),.cj-tira em{display:none}.cj-tira img{max-width:100%}
   .ds-modo{max-width:100%}.ds-modo button{padding:0 10px;font-size:13px;white-space:normal}
   .cj-3{grid-template-columns:minmax(0,1fr)}
   .cj-folhas{height:auto;flex-direction:row;overflow-x:auto}.cj-sep{display:none}.cj-fl{flex-direction:column;align-items:flex-start;width:96px}.cj-fl-i{width:84px;height:58px}.cj-fl-t{width:84px}.cj-fl-t strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ds-setas{flex-wrap:nowrap;overflow-x:auto}.ds-seta{flex:none}.ds-arrastar-dica{display:none}
-  .cj .chips{flex-wrap:nowrap;overflow-x:auto}.cj .chip{flex:none}.cj-fl-t small{white-space:nowrap}
+  .ds-arrastar-dica{display:none}
   .cj-centro{height:54vh}.cj-area{padding:8px}.cj-barra{gap:4px;padding:6px}.cj-barra .btn{padding:5px 9px}.cj-barra>strong{font-size:12px}.cj-par{flex-direction:column}
 }
 /* lista de tarefas no telemóvel: o nome numa linha e o resto por baixo, sem colunas espremidas (01/01/2027) */
@@ -1835,3 +1834,50 @@ html.texto-maior #view{zoom:1.1}
   .tl-subadd{font-size:0;gap:0;flex:none;opacity:1}
   .cj-fl{overflow:hidden}.cj-fl-t small{overflow:hidden;text-overflow:ellipsis}
 }
+
+/* ---------- telemóvel: só se anda para cima e para baixo (02/01/2027) ---------- */
+.so-tel,.cj-salta,.of-parte{display:none}
+@media (max-width:820px){
+  #view{overflow-x:hidden}
+  .so-pc{display:none!important}
+  .tf-modo{display:grid;grid-template-columns:1fr 1fr;align-self:stretch}
+  .ag-barra{flex-wrap:wrap}.ag-nav{max-width:100%}.ag-nav .ag-rot{min-width:0;font-size:15px}
+  .ds-setas{gap:6px}.ds-seta,.ds-seta:first-child{clip-path:none;margin:0;padding:6px 12px;border-radius:999px;min-height:36px}
+  .cj-folhas{display:none}.cj-salta{display:flex;gap:8px}.cj-salta select{order:1;flex:1;min-width:0}
+  .of-parte{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--texto2);margin-bottom:12px}.of-parte select{flex:1;min-width:0}
+  .tabs{flex-wrap:wrap;overflow:visible}
+  body .tw:has(.nao-cartoes){overflow-x:auto} /* mapas com mais de 9 colunas (um mês de presenças): só esses deslizam, dentro da caixa deles */
+  .autos-nota{white-space:normal;overflow-wrap:anywhere}
+  .ag-nav .ag-rot{flex:1 1 0;white-space:normal}
+}
+.gm{display:flex;flex-direction:column;gap:12px}
+.gm-nav{display:flex;align-items:center;gap:8px}.gm-nav strong{flex:1;text-align:center;font-size:15px}.gm-nav .seg{flex:1}
+.gm-p{padding:12px 14px}.gm-p h3{margin:0 0 8px;font-size:16px}
+.gm-dias{display:flex;font-size:11px;color:var(--texto2);padding-bottom:6px;border-bottom:1px solid var(--divisoria2)}
+.gm-dias span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.gm-dias b{font-size:14px;color:var(--texto);width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.gm-dias .hoje b{background:var(--laranja);color:#fff}
+.gm-t{display:flex;flex-direction:column;gap:6px;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--divisoria);background:none;color:var(--texto);font:inherit;text-align:left;cursor:pointer}.gm-t:last-child{border-bottom:0}
+.gm-t.sub .gm-n{padding-left:16px}
+.gm-n{display:flex;align-items:baseline;gap:8px;font-size:14.5px}.gm-n>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.gm-n small{flex:none;font-size:12px}.gm-n .neg{color:#C0392B;font-weight:600}
+:root[data-theme="dark"] .gm-n .neg{color:inherit}
+.gm-l{position:relative;display:block;height:18px;border-radius:6px;background:linear-gradient(to right,var(--divisoria2) 1px,transparent 1px),var(--divisoria)}
+.gm-b{position:absolute;top:2px;bottom:2px;border-radius:5px;background:#A6998F}.gm-b.e-em-curso{background:var(--petroleo)}.gm-b.e-feita{background:#2E7D4F}.gm-b.atraso{background:#C0392B}
+.gm-h{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--laranja);z-index:1}
+.gm-fora{font-size:12px}
+/* ---------- conversas com pessoas escolhidas (02/01/2027) ---------- */
+.nova-conv{display:flex;flex-direction:column;gap:10px;padding:14px 16px}.msg-pop-corpo .nova-conv{padding:0}
+.nc-cab{display:flex;justify-content:space-between;align-items:center}.nova-conv>label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--texto2)}.nova-conv select{width:100%}
+.nc-tit{font-size:13px;color:var(--texto2)}.nc-todos{display:flex;gap:8px;flex-wrap:wrap}
+.nc-lista{display:flex;flex-direction:column;border:1px solid var(--divisoria2);border-radius:10px;max-height:260px;overflow-y:auto}.nc-lista p{margin:0;padding:12px}
+.nc-p{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-bottom:1px solid var(--divisoria);cursor:pointer}.nc-p:last-child{border-bottom:0}.nc-p.sem{opacity:.6;cursor:default}
+.nc-p input{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--petroleo)}.nc-p span{display:flex;flex-direction:column;min-width:0}.nc-p small{font-size:12px}
+.mp-item .doca-cara{width:44px;height:44px;font-size:13px}.mp-txt>small{font-size:12px}.mp-txt>.muted{display:flex;gap:4px}.mp-txt strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doca-escrever{z-index:1}
+.msgs-2{display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px;height:max(440px,calc(100vh - 210px))}
+.msgs-l,.msgs-c{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}.msgs-l>select{margin:12px;width:auto}
+.msgs-l .doca-fios{padding-bottom:0}.mp-item.on{background:var(--divisoria)}
+.msgs-cab{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--divisoria)}.msgs-cab strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msgs-cab a{font-size:13px;max-width:40%;text-align:right}
+.msgs-c .conversa{flex:1;min-height:0;display:flex;flex-direction:column;border:0;box-shadow:none;margin:0}.msgs-c .mlist{flex:1;min-height:0;max-height:none;overflow-y:auto}.msgs-c .nova-conv{overflow-y:auto}
+.msgs-volta{display:none}.msgs-vazio{margin:auto}
+@media (max-width:820px){.msgs-2{display:block;height:auto}.msgs-c{display:none}.msgs-pag.aberta .msgs-l,.msgs-pag.aberta .phead{display:none}.msgs-pag.aberta .msgs-c{display:flex;height:calc(100dvh - 190px)}.msgs-volta{display:block}}
+@media (max-width:820px){.hc-bts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.hc-bts .btn{min-width:0;white-space:normal}.trocar-obra.of-trocar{margin:8px 0 0;width:100%;text-align:left;align-items:stretch}}

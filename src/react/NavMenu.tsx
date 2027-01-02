@@ -1,3 +1,4 @@
+import { porLerMsgs } from "./conversas";
 import { useState } from "react";
 import { convidado, L, participante, useLegacy, cx } from "./bridge";
 import { todosAvisosEquip } from "./equip";
@@ -113,7 +114,7 @@ export function menuDe(X: any) {
   const hj = X.today();
   const pendN = X.list("autos").filter((a: any) => a.estado === "enviado").length + X.list("tma").filter((t: any) => t.estado === "proposto").length;
   const bd: Record<string, number> = {
-    mensagens: X.list("obras").reduce((n: number, o: any) => n + X.naoLidasEq(o), 0),
+    mensagens: porLerMsgs(X),
     aprovacoes: X.can("autos") ? pendN : 0,
     faturas: X.list("custos").filter((c: any) => X.isDoc(c) && !c.pago && X.cVenc(c) < hj).length,
     avisos: X.avisosN(),

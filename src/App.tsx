@@ -29,6 +29,7 @@ import TemaCard, { TemaSync } from "./react/Tema";
 import EquipasEcra from "./react/EquipasEcra";
 import Agenda from "./react/Agenda";
 import { Documentos, TesourariaGeral, FaturacaoMovel, limparCompleto, pedirCompleto } from "./react/Movel";
+import { MensagensPagina } from "./react/Mensagens";
 import { SubMenu, TopoIcones, TabelasCartoes, novoMenu } from "./react/Construtor";
 import { Ocorrencias, Materiais, Maquinas, Contactos } from "./react/Estaleiro";
 
@@ -134,7 +135,7 @@ function ReactScreen() {
   if (L() && L().route === "painel" && novoMenu(L()) && location.hash === "#painel") location.replace("#resumo");
   const host = typeof document !== "undefined" ? document.getElementById("rx-view") : null;
   if (!screen || !host) return null;
-  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, fichas: <Fichas />, perguntas: <Perguntas />, notificacoes: <CentralAvisos />, perfil: <Perfil /> };
+  const ecras = { portal: <Portal />, hoje: <ObraDoDia />, resumo: <Resumo />, equip: <Equipamentos />, equipficha: <EquipFicha key={String(L().route)} id={String(L().route || "").slice(6)} />, fotos: <ObraDoDia key="fotos" so="fotos" />, diario: <ObraDoDia key="diario" so="diario" />, obras: <ObrasLista />, obra: <ObraFicha />, plan: <Planeamento />, tarefas: <Tarefas />, desenhos: <Desenhos />, mensagens: <MensagensPagina />, equipas: <EquipasEcra />, agenda: <Agenda />, documentos: <Documentos />, tesouraria: <TesourariaGeral />, fatmovel: <FaturacaoMovel X={L()} completo={() => pedirCompleto(L())} />, ocorrencias: <Ocorrencias X={L()} />, materiais: <Materiais X={L()} />, maquinas: <Maquinas X={L()} />, contactos: <Contactos X={L()} />, fichas: <Fichas />, perguntas: <Perguntas />, notificacoes: <CentralAvisos />, perfil: <Perfil /> };
   return createPortal(ecras[screen], host);
 }
 

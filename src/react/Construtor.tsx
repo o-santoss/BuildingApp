@@ -7,8 +7,13 @@ import { filtroObra, prepararFiltro, projetoAberto, setFiltroObra, useFiltroObra
 import { mudarTema, temaNoite } from "./Tema";
 import Conversa from "./Conversa";
 import { T as TC } from "./AreaCliente";
+import { eu as euT } from "./Tarefas";
 import { obrasEnc } from "./Estaleiro";
 import { iniciaisObra } from "./Lateral";
+import { Cara, LinhaFio, NovaConversa, haQuanto, nomeFio } from "./Mensagens";
+import type { Alvo } from "./Mensagens";
+import { camposCanal, fiosMsgs, porLerMsgs } from "./conversas";
+export { iniciaisObra };
 
 // Menu acordado para o construtor (e o administrador), 14/12/2026, com os esboços da Beatriz:
 // barra de baixo Hoje · Operações · Equipas · Gestão · Mais; no topo o contexto à esquerda e, à direita,
@@ -206,7 +211,7 @@ export function SubMenu() {
   return (
     <div className="submenu" role="navigation" aria-label={rotuloGrupo(s.g)}>
       <h1 className="sm-tit">{rotuloGrupo(s.g)}</h1>
-      <div className={cx("sm-quadros", s.q.length > 4 && "desliza")} style={{ gridTemplateColumns: s.q.length > 4 ? "repeat(" + s.q.length + ", 92px)" : "repeat(" + s.q.length + ", minmax(0, 1fr))" }}>
+      <div className={"sm-quadros"} style={{ gridTemplateColumns: "repeat(" + (s.q.length > 4 ? 4 : s.q.length) + ", minmax(0, 1fr))" }}>
         {s.q.map((h) => (
           <a key={h} href={"#" + h} className={cx("sm-q", s.cur === h && "on")} aria-current={s.cur === h ? "page" : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ic(X, h) }} />
@@ -314,7 +319,7 @@ export function TopoIcones() {
   const completo = ativo || (!movelT && X && X.S && !convidado(X) && X.role !== "dono" && !document.body.classList.contains("entrar"));
   if (!completo) {
     if (!X || !X.S || document.body.classList.contains("entrar")) return null;
-    const nLidas = X.role !== "dono" ? X.list("obras").reduce((n: number, o: any) => n + X.naoLidasEq(o), 0) : 0;
+    const nLidas = X.role !== "dono" ? porLerMsgs(X) : 0;
     return (
       <div className="topo-ic so-lua">
         <button type="button" className="ti" aria-label={cliEn(X) ? (noite ? "Switch to day mode" : "Switch to night mode") : noite ? "Mudar para o modo de dia" : "Mudar para o modo noturno"} aria-pressed={noite} onClick={() => { mudarTema(!noite); setNoite(!noite); }}>
@@ -336,7 +341,7 @@ export function TopoIcones() {
       </div>
     );
   }
-  const naoLidas = X.list("obras").reduce((n: number, o: any) => n + X.naoLidasEq(o), 0);
+  const naoLidas = porLerMsgs(X);
   const r: string = X.route || "";
   const s = secaoDe(X);
   const ctx = r === "resumo" ? <span className="tc-txt">{X.perfil === "admin" ? (X.PERFIS.admin || {}).nome + " · " + dataCurta(X, X.today()).toLowerCase() : dataLonga(X)}</span>
@@ -372,23 +377,13 @@ const hora = (X: any, em: string) => {
   const ontem = new Date(Date.parse(hj) - 864e5).toISOString().slice(0, 10);
   return d === ontem ? "Ontem" : X.fdate(d);
 };
-type Canal = "cliente" | "interno";
-// as conversas que a pessoa pode ler, a mais recente primeiro (uma por obra e por canal)
-function fiosMsgs(X: any) {
-  const fios: { ob: any; canal: Canal; ult: any; porLer: boolean; ms: any[] }[] = [];
-  X.list("obras").filter((o: any) => !o.arquivada).forEach((o: any) => (["cliente", "interno"] as const).forEach((canal) => {
-    const ms = X.msgsOb(o, canal);
-    if (ms.length) fios.push({ ob: o, canal, ult: ms[ms.length - 1], ms, porLer: canal === "cliente" && ms.some((m: any) => m.lado === "cliente" && !m.lidaEquipa) });
-  }));
-  return fios.sort((a, b) => String(b.ult.em).localeCompare(String(a.ult.em)));
-}
 function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
   const fios = fiosMsgs(X);
-  const [aberta, setAberta] = useState<{ ob: string; canal: "cliente" | "interno" } | null>(null);
+  const [aberta, setAberta] = useState<Alvo | null>(null);
   const [resp, setResp] = useState("");
   // começar uma conversa num projeto onde ainda não há mensagens (24/12/2026)
   const podeComecar = X.list("obras").filter((o: any) => !o.arquivada && escreveMensagens(X, o.id));
-  const [novaOb, setNovaOb] = useState("");
+  const [nova, setNova] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") fechar(); };
     document.addEventListener("keydown", k);
@@ -403,7 +398,7 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
     if (!t || !topo) return;
     if (!escreveMensagens(X, topo.ob.id)) { X.toast("Neste projeto só pode ler as mensagens."); return; }
     const eq = X.equipaOb ? X.equipaOb(topo.ob) : [];
-    X.msgAdd(topo.ob, { canal: topo.canal, lado: "equipa", autor: X.ui.msgAutor || (X.membro && X.membro.nome) || eq[0] || "Equipa", texto: t, lig: null });
+    X.msgAdd(topo.ob, { ...camposCanal(topo.canal, topo.com), autorId: euT(X).id, lado: "equipa", autor: X.ui.msgAutor || (X.membro && X.membro.nome) || eq[0] || "Equipa", texto: t, lig: null });
     setResp(""); X.render(); X.toast("Mensagem enviada.");
   };
   const ob = aberta ? X.S.obras[aberta.ob] : null;
@@ -412,19 +407,19 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
       <div className="msg-pop" role="dialog" aria-modal="true" aria-label="Mensagens">
         <div className="msg-pop-cab">
           {ob ? <button type="button" className="mp-volta" onClick={() => setAberta(null)} aria-label="Voltar às mensagens">‹</button> : null}
-          <h3>{ob ? nomeCurtoObra(ob) + (aberta && aberta.canal === "interno" ? " · equipa" : " · cliente") : "Mensagens"}</h3>
+          <h3>{ob ? nomeFio(X, ob, aberta!.canal, aberta!.com) : "Mensagens"}</h3>
           {!ob ? <a href="#perguntas" className="mp-perg" onClick={() => { try { sessionStorage.setItem("lpjcdb-nova-pergunta", "1"); } catch (e) { /* */ } fechar(); }}>+ Pergunta</a> : null}
           {!ob ? <a href="#mensagens" onClick={fechar}>Ver todas</a> : null}
           <button type="button" className="mp-x" onClick={fechar} aria-label="Fechar">×</button>
         </div>
         {ob && aberta ? (
           <div className="msg-pop-corpo">
-            <Conversa key={aberta.ob + aberta.canal} X={X} ob={ob} lado="equipa" canal={aberta.canal} T={TC} ed={escreveMensagens(X, ob.id)} />
+            <Conversa key={aberta.ob + aberta.canal} X={X} ob={ob} lado="equipa" canal={aberta.canal} com={aberta.com} T={TC} ed={escreveMensagens(X, ob.id)} />
           </div>
-        ) : topo ? (
+        ) : nova ? <div className="msg-pop-corpo"><NovaConversa X={X} comecar={(a) => { setNova(false); setAberta(a); }} fechar={() => setNova(false)} /></div> : topo ? (
           <div className="msg-pop-corpo sem-pad">
             <div className="mp-topo">
-              <button type="button" className="mp-de" onClick={() => setAberta({ ob: topo.ob.id, canal: topo.canal })}><strong>{quem(topo.ms.filter((m: any) => !eu(m)).slice(-1)[0] || topo.ult, topo.ob)}</strong> · {nomeCurtoObra(topo.ob)}</button>
+              <button type="button" className="mp-de" onClick={() => setAberta({ ob: topo.ob.id, canal: topo.canal, com: topo.com })}><strong>{quem(topo.ms.filter((m: any) => !eu(m)).slice(-1)[0] || topo.ult, topo.ob)}</strong> · {nomeCurtoObra(topo.ob)}</button>
               {topo.ms.slice(-2).map((m: any) => (
                 <div key={m.id} className={cx("mp-bolha", eu(m) && "minha")}>{m.texto || (m.anexo ? "Anexo: " + (m.anexo.nome || "fotografia") : "")}</div>
               ))}
@@ -433,25 +428,10 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
                 <button type="button" className="mp-env" aria-label="Enviar" onClick={responder}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg></button>
               </div>
             </div>
-            {fios.slice(1).map((x) => (
-              <button key={x.ob.id + x.canal} type="button" className="mp-item" onClick={() => setAberta({ ob: x.ob.id, canal: x.canal })}>
-                <span className={cx("mp-ponto", x.porLer && "on")} aria-hidden="true" />
-                <span className="mp-txt"><strong>{quem(x.ult, x.ob)}</strong><span className="muted">{nomeCurtoObra(x.ob)}: {x.ult.texto || "anexo"}</span></span>
-                <span className="muted mp-h">{hora(X, x.ult.em)}</span>
-              </button>
-            ))}
+            {fios.slice(1).map((x) => <LinhaFio key={x.ob.id + x.canal} X={X} f={x} abrir={() => setAberta({ ob: x.ob.id, canal: x.canal, com: x.com })} />)}
           </div>
         ) : <div className="msg-pop-corpo muted">Ainda não há mensagens.</div>}
-        {!ob && podeComecar.length ? (
-          <div className="mp-nova">
-            <span className="muted">Nova conversa</span>
-            <select aria-label="Projeto da conversa" value={novaOb} onChange={(e) => setNovaOb(e.target.value)}>
-              {podeComecar.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
-            </select>
-            <button type="button" className="btn sm" onClick={() => setAberta({ ob: novaOb || podeComecar[0].id, canal: "interno" })}>Com a equipa</button>
-            {X.can("obras", 2) ? <button type="button" className="btn sm" onClick={() => setAberta({ ob: novaOb || podeComecar[0].id, canal: "cliente" })}>Com o cliente</button> : null}
-          </div>
-        ) : null}
+        {!ob && !nova && podeComecar.length ? <div className="mp-nova"><button type="button" className="btn primary" onClick={() => setNova(true)}>+ Nova conversa</button></div> : null}
       </div>
     </div>
   );
@@ -460,18 +440,12 @@ function MensagensPopup({ X, fechar }: { X: any; fechar: () => void }) {
 // Mensagens no computador (30/12/2026, como no Instagram e no e-mail): um botão «Mensagens» fixo no canto de baixo,
 // a lista das conversas por cima dele e cada conversa aberta numa janela própria, ao lado, que se pode
 // minimizar (fica só a barra do nome) ou fechar. As janelas abertas ficam guardadas neste navegador.
-type JanMsg = { ob: string; canal: Canal; min?: boolean };
-// «há quanto tempo», como no Instagram: 5 min, 2 h, 3 d
-const haQuanto = (em: string) => {
-  const m = Math.max(0, Math.round((Date.now() - new Date(em).getTime()) / 60000));
-  return m < 60 ? (m || 1) + " min" : m < 1440 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + " d";
-};
+type JanMsg = Alvo & { min?: boolean };
 const DOCA_K = "lpjcdb-doca-mensagens";
 const lerDoca = (): JanMsg[] => { try { const v = JSON.parse(localStorage.getItem(DOCA_K) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 function MensagensDoca({ X, lista, setLista }: { X: any; lista: boolean; setLista: (v: boolean) => void }) {
   const [jans, setJansE] = useState<JanMsg[]>(lerDoca);
   const setJans = (v: JanMsg[]) => { setJansE(v); try { localStorage.setItem(DOCA_K, JSON.stringify(v)); } catch (e) { /* sem espaço: fica só nesta sessão */ } };
-  const [novaOb, setNovaOb] = useState("");
   const [nova, setNova] = useState(false);
   useEffect(() => { if (!lista) setNova(false); }, [lista]);
   useEffect(() => {
@@ -481,15 +455,13 @@ function MensagensDoca({ X, lista, setLista }: { X: any; lista: boolean; setList
     return () => document.removeEventListener("keydown", k);
   }, [lista, setLista]);
   const fios = fiosMsgs(X);
-  const naoLidas = X.list("obras").reduce((n: number, o: any) => n + X.naoLidasEq(o), 0);
+  const naoLidas = porLerMsgs(X);
   const podeComecar = X.list("obras").filter((o: any) => !o.arquivada && escreveMensagens(X, o.id));
   const visiveis = jans.filter((j) => X.S.obras[j.ob]);
   // abrir põe a conversa à frente (à direita); no máximo 3 janelas, a mais antiga fecha
-  const abrir = (ob: string, canal: Canal) => { setJans([{ ob, canal }, ...visiveis.filter((j) => !(j.ob === ob && j.canal === canal))].slice(0, 3)); setLista(false); };
+  const abrir = ({ ob, canal, com }: Alvo) => { setNova(false); setJans([{ ob, canal, com }, ...visiveis.filter((j) => !(j.ob === ob && j.canal === canal))].slice(0, 3)); setLista(false); };
   const mudar = (j: JanMsg, d: Partial<JanMsg> | null) => setJans(d ? visiveis.map((x) => (x === j ? { ...x, ...d } : x)) : visiveis.filter((x) => x !== j));
   const caras = Array.from(new Map(fios.map((f) => [f.ob.id, f.ob])).values()).slice(0, 3);
-  const nomeJan = (ob: any, canal: Canal) => nomeCurtoObra(ob) + (canal === "interno" ? " · equipa" : " · cliente");
-  const cara = (ob: any) => <span className="doca-cara" style={{ background: ob.cor || X.CORES[0] }} aria-hidden="true">{iniciaisObra(ob)}</span>;
   // fora do cabeçalho: o cabeçalho fixo prenderia o botão e as janelas dentro dele
   return createPortal(
     <div className="doca" aria-label="Mensagens">
@@ -504,24 +476,8 @@ function MensagensDoca({ X, lista, setLista }: { X: any; lista: boolean; setList
               <button type="button" className="doca-bt" aria-label="Fechar as mensagens" title="Fechar" onClick={() => setLista(false)}>×</button>
             </div>
             <div className="doca-fios">
-              {fios.length ? fios.map((x) => (
-                <button key={x.ob.id + x.canal} type="button" className="mp-item" onClick={() => abrir(x.ob.id, x.canal)}>
-                  {cara(x.ob)}
-                  <span className="mp-txt"><strong>{nomeJan(x.ob, x.canal)}</strong><span className="muted"><span className="doca-ult">{x.ult.autor ? x.ult.autor + ": " : ""}{x.ult.texto || "anexo"}</span> · {haQuanto(x.ult.em)}</span></span>
-                  {x.porLer ? <span className="mp-ponto on" aria-label="Por ler" /> : null}
-                </button>
-              )) : <p className="muted doca-vazio">Ainda não há mensagens.</p>}
+              {nova ? <NovaConversa X={X} comecar={abrir} fechar={() => setNova(false)} /> : fios.length ? fios.map((x) => <LinhaFio key={x.ob.id + x.canal} X={X} f={x} abrir={() => abrir({ ob: x.ob.id, canal: x.canal, com: x.com })} />) : <p className="muted doca-vazio">Ainda não há mensagens.</p>}
             </div>
-            {podeComecar.length && nova ? (
-              <div className="mp-nova">
-                <span className="muted">Nova conversa</span>
-                <select aria-label="Projeto da conversa" value={novaOb} onChange={(e) => setNovaOb(e.target.value)}>
-                  {podeComecar.map((o: any) => <option key={o.id} value={o.id}>{nomeCurtoObra(o)}</option>)}
-                </select>
-                <button type="button" className="btn sm" onClick={() => abrir(novaOb || podeComecar[0].id, "interno")}>Com a equipa</button>
-                {X.can("obras", 2) ? <button type="button" className="btn sm" onClick={() => abrir(novaOb || podeComecar[0].id, "cliente")}>Com o cliente</button> : null}
-              </div>
-            ) : null}
             {podeComecar.length && !nova ? (
               <button type="button" className="doca-escrever" aria-label="Nova conversa" title="Nova conversa" onClick={() => setNova(true)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13 7l4 4" /></svg>
@@ -533,20 +489,20 @@ function MensagensDoca({ X, lista, setLista }: { X: any; lista: boolean; setList
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z" /><path d="M10 13l11-10" /></svg>
           <span className="doca-nome">Mensagens</span>
           {naoLidas ? <b className="badge">{naoLidas}</b> : null}
-          {caras.length ? <span className="doca-caras">{caras.map((o) => <span key={o.id}>{cara(o)}</span>)}</span> : null}
+          {caras.length ? <span className="doca-caras">{caras.map((o) => <span key={o.id}><Cara X={X} ob={o} /></span>)}</span> : null}
         </button>
       </div>
       {visiveis.map((j) => {
         const ob = X.S.obras[j.ob];
-        const nome = nomeJan(ob, j.canal);
+        const com = j.com || [], nome = nomeFio(X, ob, j.canal, com);
         return (
           <section key={j.ob + j.canal} className={cx("doca-jan", j.min && "min")} aria-label={"Conversa " + nome}>
             <div className="doca-jan-cab">
-              <button type="button" className="doca-jan-tit" aria-expanded={!j.min} onClick={() => mudar(j, { min: !j.min })}>{cara(ob)}<span>{nome}</span></button>
+              <button type="button" className="doca-jan-tit" aria-expanded={!j.min} onClick={() => mudar(j, { min: !j.min })}><Cara X={X} ob={ob} canal={j.canal} com={com} /><span>{nome}</span></button>
               <button type="button" className="doca-bt" aria-label={(j.min ? "Abrir " : "Minimizar ") + nome} title={j.min ? "Abrir" : "Minimizar"} onClick={() => mudar(j, { min: !j.min })}>{j.min ? "▴" : "–"}</button>
               <button type="button" className="doca-bt" aria-label={"Fechar " + nome} title="Fechar" onClick={() => mudar(j, null)}>×</button>
             </div>
-            {!j.min ? <div className="doca-jan-corpo"><Conversa X={X} ob={ob} lado="equipa" canal={j.canal} T={TC} ed={escreveMensagens(X, ob.id)} /></div> : null}
+            {!j.min ? <div className="doca-jan-corpo"><Conversa X={X} ob={ob} lado="equipa" canal={j.canal} com={com} T={TC} ed={escreveMensagens(X, ob.id)} /></div> : null}
           </section>
         );
       })}
@@ -717,7 +673,7 @@ export function botoesObra(X: any, ob?: any): [string, string, string, string][]
 export function TabelasCartoes() {
   useLegacy();
   const X = L();
-  const ativo = novoMenu(X);
+  const ativo = !!(X && X.S && X.role !== "dono");
   useEffect(() => {
     const v = document.getElementById("main");
     if (!v || !ativo) return;

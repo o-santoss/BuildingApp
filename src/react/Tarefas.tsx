@@ -569,6 +569,50 @@ const entre = (a: string, b: string) => Math.round((dIso(b).getTime() - dIso(a).
 const MESES_C = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const DSEM_C = ["dom", "2ª", "3ª", "4ª", "5ª", "6ª", "sáb"];
 const semanaN = (t: string) => { const d = dIso(t); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const j = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d.getTime() - j.getTime()) / DIA_MS - 3 + ((j.getDay() + 6) % 7)) / 7); };
+// No telemóvel (02/01/2027): uma semana ou cinco de cada vez, à largura do ecrã. O nome fica por cima da barra e muda-se
+// de datas com as setas; nada se arrasta para o lado. Tocar numa tarefa abre-a, para mudar as datas.
+function CronogramaMovel({ X, ts, hoje, abrir }: { X: any; ts: any[]; hoje: string; abrir: (t: any) => void }) {
+  const [n, setN] = useState(7);
+  const seg = (d: string) => somaDias(d, -((dIso(d).getDay() + 6) % 7));
+  const [de, setDe] = useState(seg(hoje));
+  const ate = somaDias(de, n - 1), dias = Array.from({ length: n }, (_, i) => somaDias(de, i));
+  const dm = (d: string) => dIso(d).getDate() + " " + MESES_C[dIso(d).getMonth()];
+  const obrasL: string[] = [...new Set(ts.map((t: any) => String(t.obraId || "")))];
+  return (
+    <div className="gm">
+      <div className="gm-nav">
+        <button type="button" className="btn" aria-label="Datas anteriores" onClick={() => setDe(somaDias(de, -n))}>‹</button>
+        <strong aria-live="polite">{dm(de)} – {dm(ate)}</strong>
+        <button type="button" className="btn" aria-label="Datas seguintes" onClick={() => setDe(somaDias(de, n))}>›</button>
+      </div>
+      <div className="gm-nav">
+        <div className="seg" role="group" aria-label="Escala">
+          <button type="button" className={cx(n === 7 && "on")} aria-pressed={n === 7} onClick={() => setN(7)}>Semana</button>
+          <button type="button" className={cx(n === 35 && "on")} aria-pressed={n === 35} onClick={() => { setN(35); }}>5 semanas</button>
+        </div>
+        <button type="button" className="btn" onClick={() => setDe(seg(hoje))}>Hoje</button>
+      </div>
+      {obrasL.map((oid) => (
+        <section key={oid} className="card gm-p" aria-label={nomeProj(X, oid ? X.S.obras[oid] : null)}>
+          <h3>{nomeProj(X, oid ? X.S.obras[oid] : null)}</h3>
+          <div className="gm-dias" aria-hidden="true">{dias.filter((_, i) => n === 7 || i % 7 === 0).map((d) => <span key={d} className={cx(d === hoje && n === 7 && "hoje")}>{n === 7 ? <>{DSEM_C[dIso(d).getDay()]}<b>{dIso(d).getDate()}</b></> : dm(d)}</span>)}</div>
+          {ts.filter((t: any) => String(t.obraId || "") === oid).sort((a: any, b: any) => String(a.inicio || a.prazo || "9999").localeCompare(String(b.inicio || b.prazo || "9999"))).map((t: any) => {
+            const i = t.inicio || t.prazo, f = t.prazo || t.inicio;
+            const a = i ? Math.max(0, entre(de, i)) : 0, b = i ? Math.min(n - 1, entre(de, f)) : -1;
+            const late = t.estado !== "feita" && f && f < hoje;
+            return (
+              <button key={t.id} type="button" className={cx("gm-t", t.paiId && "sub")} onClick={() => abrir(t)}>
+                <span className="gm-n"><span className={cx("gt-est", "e-" + (t.estado || "por-fazer"))} aria-hidden="true" /><span>{t.titulo}</span><small className={cx("muted", late && "neg")}>{!i ? "sem datas" : i === f ? dm(f) : dm(i) + " – " + dm(f)}</small></span>
+                {b >= a ? <span className="gm-l" style={{ backgroundSize: 100 / (n === 7 ? 7 : 5) + "% 100%" }} aria-hidden="true">{hoje >= de && hoje <= ate ? <i className="gm-h" style={{ left: ((entre(de, hoje) + 0.5) / n) * 100 + "%" }} /> : null}<i className={cx("gm-b", "e-" + (t.estado || "por-fazer"), late && "atraso")} style={{ left: (a / n) * 100 + "%", width: ((b - a + 1) / n) * 100 + "%" }} /></span>
+                  : i ? <small className="muted gm-fora">{f < de ? "‹ antes destas datas" : "depois destas datas ›"}</small> : null}
+              </button>
+            );
+          })}
+        </section>
+      ))}
+    </div>
+  );
+}
 function Cronograma({ X, ts, hoje, abrir }: { X: any; ts: any[]; hoje: string; abrir: (t: any) => void }) {
   const [escala, setEscala] = useState<"semana" | "mes">("semana");
   const [arr, setArr] = useState<{ id: string; modo: "mover" | "fim"; x0: number; dd: number } | null>(null);
@@ -705,6 +749,7 @@ function TarefasCompleto() {
   useLegacy();
   const X = L();
   const me = eu(X);
+  const movelC = useMovel();
   const [vista, setVista] = useState<Vista>(lerVista);
   const [aberta, setAberta] = useState<any>(null);
   useEffect(() => { try { localStorage.setItem(UI_KEY, JSON.stringify(vista)); } catch (e) { /* sem armazenamento */ } }, [vista]);
@@ -819,7 +864,7 @@ function TarefasCompleto() {
         <button type="button" role="tab" aria-selected={modo === "tempo"} className={cx(modo === "tempo" && "on")} onClick={() => setVista({ ...vista, modo: "tempo" })}>Mapa do tempo</button>
       </div>
       {modo === "tempo" && ts.length ? <MapaTempo X={X} ts={ts} /> : null}
-      {modo === "cronograma" && ts.length ? <Cronograma X={X} ts={ts} hoje={hoje} abrir={setAberta} /> : null}
+      {modo === "cronograma" && ts.length ? (movelC ? <CronogramaMovel X={X} ts={ts} hoje={hoje} abrir={setAberta} /> : <Cronograma X={X} ts={ts} hoje={hoje} abrir={setAberta} />) : null}
       {(modo === "tempo" || modo === "cronograma") && ts.length ? null : modo === "lista" && (ts.length || todas.length) ? (
         <ListaTarefas X={X} ts={ts} me={me} hoje={hoje} abrir={setAberta} mover={mover} vistaObra={vista.obra} criar={criar} />
       ) : !ts.length ? (

@@ -44,7 +44,7 @@ const thumb=(a,alt,h=120)=>{const u=isImg(a)?axUrl(a):'';return u?`<img src="${e
 /* dados por obra */
 const byOb=(c,ob)=>list(c).filter(x=>x.obraId===ob.id);
 const fotosOb=(ob,cli)=>byOb('fotos',ob).filter(f=>!cli||f.visivel===true).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
-const msgsOb=(ob,canal)=>byOb('mensagens',ob).filter(m=>(m.canal||'cliente')===canal).sort((a,b)=>String(a.em).localeCompare(String(b.em)));
+const msgsOb=(ob,canal)=>byOb('mensagens',ob).filter(m=>(m.conversa?'p:'+m.conversa.k:m.canal||'cliente')===canal).sort((a,b)=>String(a.em).localeCompare(String(b.em)));
 const naoLidasCli=ob=>msgsOb(ob,'cliente').filter(m=>m.lado==='equipa'&&!m.lidaCliente).length;
 const naoLidasEq=ob=>msgsOb(ob,'cliente').filter(m=>m.lado==='cliente'&&!m.lidaEquipa).length;
 const propsPed=p=>list('propostas').filter(x=>x.pedidoId===p.id).sort((a,b)=>num(a.ordem)-num(b.ordem)||String(a.fornecedor).localeCompare(String(b.fornecedor),'pt'));

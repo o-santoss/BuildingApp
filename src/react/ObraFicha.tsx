@@ -3,7 +3,7 @@ import { ObraMovel, emCompleto, pedirCompleto, sairCompleto } from "./Movel";
 import { contarUsoObra } from "./filtro";
 import { useLayoutEffect, useRef, useState } from "react";
 import { convidado, L, useLegacy, cx } from "./bridge";
-import Conversa from "./Conversa";
+import { ArquivoObra } from "./Mensagens";
 import { T as TC } from "./AreaCliente";
 import { Pill, Kpi, Empty, NoAccess } from "./Ui";
 import Orcamento from "./Orcamento";
@@ -71,23 +71,6 @@ function Dados({ X, ob }: { X: any; ob: any }) {
           <button type="button" className="btn" data-act="arquivar" data-id={ob.id}>{ob.arquivada ? "Retirar do arquivo" : "Arquivar obra"}</button>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-// Mensagens da obra (18/12/2026): lê-se e responde-se aqui mesmo, sem ir à Área do cliente.
-function Mensagens({ X, ob }: { X: any; ob: any }) {
-  const [canal, setCanal] = useState<"cliente" | "interno">(X.ui.mCanal === "interno" ? "interno" : "cliente");
-  const muda = (c: "cliente" | "interno") => { X.ui.mCanal = c; setCanal(c); };
-  return (
-    <div className="card area-cli of-msgs">
-      <div className="cb">
-        <div className="chips" role="group" aria-label="Conversa">
-          <button type="button" className={cx("chip", canal === "cliente" && "on")} aria-pressed={canal === "cliente"} onClick={() => muda("cliente")}>Conversa com o cliente</button>
-          <button type="button" className={cx("chip", canal === "interno" && "on")} aria-pressed={canal === "interno"} onClick={() => muda("interno")}>Conversa interna da equipa</button>
-        </div>
-        <Conversa key={canal} X={X} ob={ob} lado="equipa" canal={canal} T={TC} ed={X.podeCol && X.podeCol("mensagens", true) !== null ? !!X.podeCol("mensagens", true) : X.can("obras", 2)} />
-      </div>
     </div>
   );
 }
@@ -167,14 +150,15 @@ export default function ObraFicha() {
         ) : null}
         <Kpi l="Prazo" v={prazo[0]} s={prazo[1]} cls={prazo[2]} />
       </div>
-      <div className="tabs" role="tablist">
+      {movel && !novoMenu(X) ? <label className="of-parte">Ver<select value={tab} onChange={(e) => { X.ui.tab[id] = e.target.value; X.render(); }}>{tabs.map((t) => <option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label> : null}
+      <div className={cx("tabs", movel && "so-pc")} role="tablist">
         {tabs.map((t) => (
           <button key={t[0]} type="button" role="tab" aria-selected={t[0] === tab} className={cx("tab", t[0] === tab && "on")} data-act="tab" data-id={id} data-t={t[0]}>{t[1]}</button>
         ))}
       </div>
       <h2 className="of-sec">{NOME_TAB[tab] || ""}</h2>
       {tab === "dados" || tab === "orcamento" ? <PropostaEstado X={X} ob={ob} /> : null}
-      {tab === "dados" ? <Dados X={X} ob={ob} /> : tab === "mensagens" ? <Mensagens X={X} ob={ob} />
+      {tab === "dados" ? <Dados X={X} ob={ob} /> : tab === "mensagens" ? <ArquivoObra X={X} ob={ob} />
         : tab === "contacto" ? <Contacto X={X} ob={ob} /> : tab === "projeto" ? <ProjetoLic X={X} ob={ob} /> : tab === "cronograma" ? <Cronograma X={X} ob={ob} />
         : tab === "compras" ? <Compras X={X} ob={ob} /> : tab === "subempreitadas" ? <Subempreitadas X={X} ob={ob} /> : tab === "garantia" ? <Garantia X={X} ob={ob} /> : tab === "orcamento" ? <Orcamento X={X} ob={ob} /> : tab === "autos" ? <Autos X={X} ob={ob} /> : tab === "pagamentos" ? <Pagamentos X={X} ob={ob} /> : tab === "tma" ? <TrabalhosMais X={X} ob={ob} /> : tab === "custos" ? <Custos X={X} ob={ob} /> : tab === "tesouraria" ? <Tesouraria X={X} ob={ob} /> : tab === "cliente" ? <AreaCliente X={X} ob={ob} /> : tab === "pessoas" ? <Pessoas refId={ob.id} /> : tab === "equipamento" ? <EquipObra X={X} ob={ob} /> : <LegacyHtml html={X[LEGACY_TAB[tab]](ob, c)} />}
     </div>

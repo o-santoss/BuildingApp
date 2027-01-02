@@ -367,6 +367,7 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
   };
   const nPorFolha = (id: string) => enviadas.filter((n) => n.d === id).length + porEnviar.filter((n) => n.d === id).length;
   const tipos = TIPOS.filter(([t]) => c.folhas.some((x) => x.conjunto.tipo === t));
+  const visF = c.folhas.filter((x) => !tipo || x.conjunto.tipo === tipo);
   const Bt = ({ f, n }: { f: Ferr; n: string }) => <button type="button" className={cx("btn sm", ferr === f && "on")} aria-pressed={ferr === f} disabled={!folha || comp || (f === "medir" && !folha.mm)} title={f === "medir" && folha && !folha.mm ? "Só dá para medir em PDF" : undefined} onClick={() => { setFerr(ferr === f ? "ver" : f); if (f !== "medir") setMedida(null); }}>{n}</button>;
   const atual = { ...(sitio || {}), id: "nova" } as Nota;
   return (
@@ -381,6 +382,10 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
       </div>
       <div className="chips" role="group" aria-label="Tipos de folha">
         {[["", "Todas", c.folhas.length] as const, ...tipos.map(([t, , n]) => [t, n, c.folhas.filter((x) => x.conjunto.tipo === t).length] as const)].map(([t, n, q]) => <button key={t} type="button" className={cx("chip", tipo === t && "on")} aria-pressed={tipo === t} onClick={() => setTipo(t)}>{n} · {q}</button>)}
+      </div>
+      <div className="cj-salta">
+        {[[-1, "‹", "Folha anterior"], [1, "›", "Folha seguinte"]].map(([p, s, l]) => <button key={s} type="button" className="btn" aria-label={String(l)} style={{ order: p === -1 ? 0 : 2 }} disabled={!visF[visF.indexOf(d) + Number(p)]} onClick={() => setSel(visF[visF.indexOf(d) + Number(p)].id)}>{s}</button>)}
+        <select aria-label="Folha" value={d.id} onChange={(e) => setSel(e.target.value)}>{(visF.includes(d) ? visF : [d, ...visF]).map((x) => <option key={x.id} value={x.id}>{x.numero} · {x.titulo}{x.conjunto.mudou ? " · mudou" : ""}</option>)}</select>
       </div>
       <div className="cj-3">
         <nav className="cj-folhas" aria-label="Folhas">
