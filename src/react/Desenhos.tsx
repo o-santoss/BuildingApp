@@ -5,7 +5,7 @@ import { useSeguirFiltro } from "./filtro";
 import { useEffect, useMemo, useState } from "react";
 import { L, useLegacy, cx } from "./bridge";
 import { Pill, Kpi, Head, Empty, NoAccess } from "./Ui";
-import { marcarSubstituido } from "./marcaSubstituido";
+import { abrirDesenho, desenhoCarimbado } from "./carimboDesenho";
 import { vistosDe, quando } from "./vistos";
 import { CarregarConjunto, ConjuntoAberto, ListaConjuntos, conjuntosDe } from "./ConjuntosDesenhos";
 import { BotaoFicheiros, GuardarFicheiros, ListaFicheiros, TIPOS_TECNICOS, aceite, ehFolha, ficheirosDe } from "./FicheirosDesenhos";
@@ -271,10 +271,7 @@ export default function Desenhos() {
   // Ficheiro de uma revisão substituída: sai sempre com a marca "SUBSTITUÍDO".
   const abrirSubstituido = async (r: any) => {
     try {
-      const b = await X.axBlob(r.anexo);
-      if (!b) { X.toast("Não foi possível abrir o ficheiro."); return; }
-      const atual = X.S.desenhos[r.substituidoPor] || X.list("desenhos").find((x: any) => chave(x) === chave(r) && x.estado === "aprovado");
-      const m = await marcarSubstituido(b, { numero: r.numero, revisao: r.revisao || "0", porRevisao: atual ? atual.revisao || "0" : "", data: X.fdate(X.today()) });
+      const { b: m } = await desenhoCarimbado(X, r);
       const ext = m.type === "application/pdf" ? "pdf" : m.type === "image/png" ? "png" : String((r.anexo.nome || "").split(".").pop() || "bin");
       const u = URL.createObjectURL(m), a = document.createElement("a");
       a.href = u; a.download = `${String(r.numero).replace(/[^\w.-]+/g, "_")}_rev${r.revisao || "0"}_SUBSTITUIDO.${ext}`;
@@ -283,7 +280,7 @@ export default function Desenhos() {
       X.toast("Ficheiro descarregado com a marca de substituído.");
     } catch (e) { X.toast("Não foi possível marcar o ficheiro como substituído."); }
   };
-  const abrir = (r: any) => (r.estado === "substituido" ? abrirSubstituido(r) : X.openAnexo(r.anexo));
+  const abrir = (r: any) => (r.estado === "substituido" ? abrirSubstituido(r) : abrirDesenho(X, r));
   const Estado = ({ d }: { d: any }) => { const s = ESTADOS[d.estado] || ESTADOS.estudo; return <Pill t={s[0]} cls={s[1]} />; };
   const fase = (k: string) => (X.DES_FASES.find((x: any) => x[0] === (k || "exe")) || ["", ""])[1];
 

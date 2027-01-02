@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "./bridge";
 import { Empty, Pill } from "./Ui";
-import { marcarSubstituido } from "./marcaSubstituido";
+import { desenhoCarimbado } from "./carimboDesenho";
 import { escreveEm, escreveMensagens } from "./escreveMensagens";
 import { eu } from "./Tarefas";
 import { usePessoas } from "./Mensagens";
@@ -32,13 +32,12 @@ export function conjuntosDe(X: any): Conjunto[] {
 const anteriorDe = (X: any, c: Conjunto) => conjuntosDe(X).find((x) => x.obraId === c.obraId && x.fase === c.fase && x.versao < c.versao && (x.folhas[0].especialidade || "") === (c.folhas[0].especialidade || ""));
 const mudouTxt = (c: Conjunto) => (c.mudaram ? (c.mudaram === 1 ? "1 folha mudou" : c.mudaram + " folhas mudaram") : "");
 
-// O ficheiro de uma folha; o de uma revisão substituída sai sempre com a marca.
+// A folha para ver na app: sem carimbo, para se comparar e medir; a de uma revisão substituída vem sempre marcada.
 async function ficheiroDe(X: any, d: any): Promise<Blob> {
+  if (d.estado === "substituido") return (await desenhoCarimbado(X, d)).b;
   const b = await X.axBlob(d.anexo);
   if (!b) throw new Error("sem ficheiro");
-  if (d.estado !== "substituido") return b;
-  const atual = X.S.desenhos[d.substituidoPor] || X.list("desenhos").find((x: any) => chave(x) === chave(d) && x.estado === "aprovado");
-  return marcarSubstituido(b, { numero: d.numero, revisao: d.revisao || "0", porRevisao: atual ? atual.revisao || "0" : "", data: X.fdate(X.today()) });
+  return b;
 }
 
 // ---------- carregar ----------
@@ -198,7 +197,7 @@ export function ListaConjuntos({ X, lista, abrir, ed, esp, carregar }: { X: any;
     setAJuntar(c.id);
     try {
       const bs: Blob[] = [];
-      for (const d of c.folhas) bs.push(await ficheiroDe(X, d));
+      for (const d of c.folhas) bs.push((await desenhoCarimbado(X, d)).b); // cada folha com o seu carimbo
       const u = URL.createObjectURL(await juntar(bs)), a = document.createElement("a");
       a.href = u; a.download = [(X.S.obras[c.obraId] || {}).codigo, faseCod(X, c.fase), "V" + c.versao].filter(Boolean).join("_").replace(/[^\w.-]+/g, "_") + ".pdf";
       document.body.appendChild(a); a.click(); a.remove();

@@ -1,3 +1,4 @@
+import { abrirDesenho } from "./carimboDesenho";
 import { escreverLivro, niveisObra, paraMim, perguntas, quemDecide, useLivro } from "./livro";
 import { PropostaDono, propostaPorResponder } from "./ObraFases";
 import { CartaoPergunta } from "./DesenhosObra";
@@ -386,7 +387,7 @@ function Contas({ X, ob, lang, T }: Ctx) {
 }
 
 /* ---------- Desenhos ---------- */
-function Desenhos({ X, ob, T }: Ctx) {
+function Desenhos({ X, ob, T, lang }: Ctx) {
   const ds = X.byOb("desenhos", ob).filter((d: any) => d.estado === "aprovado");
   const v = X.seenGet(ob.id);
   const novos = v.des ? ds.filter((d: any) => !v.des.includes(d.id)) : [];
@@ -403,7 +404,7 @@ function Desenhos({ X, ob, T }: Ctx) {
               <div key={d.id} className="prow" style={{ cursor: "default" }}>
                 <span><strong className="mono">{d.numero}</strong> {d.titulo || ""}<span className="muted" style={{ display: "block", fontSize: 12 }}>{T("rev")} {d.revisao || "0"} · {X.fdate(d.data)}{novos.includes(d) ? " · Novo" : ""}</span></span>
                 <span className="pacts" style={{ margin: 0 }}>
-                  {d.anexo && d.anexo.id ? <button type="button" className="btn sm" onClick={() => X.openAnexo(d.anexo)}>{T("ver")}</button> : null}
+                  {d.anexo && d.anexo.id ? <button type="button" className="btn sm" onClick={() => abrirDesenho(X, d, lang === "en")}>{T("ver")}</button> : null}
                   <button type="button" className="btn sm" onClick={() => X.pInfo("desenho", d.id)}>{T("comentar")}</button>
                 </span>
               </div>

@@ -1,3 +1,4 @@
+import { abrirDesenho } from "./carimboDesenho";
 import { filtroObra, setFiltroObra, useSeguirFiltro } from "./filtro";
 import { useEffect, useRef, useState } from "react";
 import { convidado, L, useLegacy, cx } from "./bridge";
@@ -302,7 +303,7 @@ export default function ObraDoDia({ so }: { so?: "fotos" | "diario" }) {
             {desenhos.map((d: any) => (
               <li key={d.id} className="hoje-pessoa">
                 <div className="hp-nome"><strong>{d.numero} · {d.titulo || ""}</strong><span className="muted">Rev. {d.revisao || "0"} · {X.fdate(d.data)}</span></div>
-                {d.anexo && d.anexo.id ? <button type="button" className="btn big" onClick={() => X.openAnexo(d.anexo)}>Abrir</button> : null}
+                {d.anexo && d.anexo.id ? <button type="button" className="btn big" onClick={() => abrirDesenho(X, d)}>Abrir</button> : null}
               </li>
             ))}
           </ul>
