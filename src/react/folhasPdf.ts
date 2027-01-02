@@ -42,18 +42,45 @@ const NUM = /^(?:(?:des(?:enho)?|folha|n)\.?\s*(?:n\.?\s*)?[ºo°]?\s*:?\s*)?([A
 const TITULO = /\b(planta|alcado|corte|pormenor|detalhe|mapa|cobertura|implantacao|localizacao|perfil|fachada|quadro de|capa|indice)/;
 // Lê número e título em todas as folhas de um ficheiro. A legenda costuma estar em baixo ou à direita, por isso esses
 // textos pesam mais; um código repetido na maioria das folhas é o do projeto, não o do desenho.
+// Campos da legenda com nome («Desenho Nº», «Título Desenho»…): o valor está por baixo do nome, na mesma coluna, ou ao lado.
+const ROT_NUM = [/^(desenho n|n do desenho|n de desenho|numero do desenho|numero de desenho|desenho numero|folha n|n da folha)$/, /^(drawing number|drawing no|sheet number|sheet no)$/];
+const ROT_TIT = [/^(titulo( do| de)? desenho|titulo da folha|nome do desenho|designacao( do desenho)?|desenho)$/, /^(drawing name|drawing title|sheet name|sheet title)$/];
+const ROT_OUTROS = /^(titulo|title|escalas?|scale|data|date|codigo|code|equipa( tecnica)?|team|fase|stage|phase|disciplina|discipline|especialidade|localizacao|local|location|projec?to|project( title| name)?|promotor|requerente|cliente|client|owner|revisao|revision|rev|folha|sheet|numero|number|n)$/;
+const rotulo = (s: string) => semAcentos(s).replace(/[º°ª.:#/]/g, " ").replace(/\bno\b/g, "n").replace(/\bn o\b/g, "n").replace(/\s+/g, " ").trim();
+const ehRotulo = (s: string) => { const r = rotulo(s); return ROT_OUTROS.test(r) || [...ROT_NUM, ...ROT_TIT].some((x) => x.test(r)); };
+function campo(ts: Texto[], rot: RegExp[], serve: (s: string) => boolean): string {
+  for (const re of rot) for (const l of ts) {
+    if (!re.test(rotulo(l.s))) continue;
+    const c = ts.filter((t) => t !== l && serve(t.s.trim()) && !ehRotulo(t.s));
+    const baixo = c.filter((t) => Math.abs(t.x - l.x) < 0.02 && t.y > l.y && t.y - l.y < 0.03 + t.h).sort((a, b) => a.y - b.y)[0];
+    const lado = c.filter((t) => Math.abs(t.y - l.y) < Math.max(t.h, l.h) && t.x > l.x && t.x - l.x < 0.12).sort((a, b) => a.x - b.x)[0];
+    const v = baixo || lado;
+    if (!v) continue;
+    // um título comprido pode ocupar mais linhas, com a mesma letra
+    let txt = v.s.trim(), y = v.y;
+    if (rot === ROT_TIT) for (const t of c.filter((t) => t.y > v.y && Math.abs(t.x - v.x) < 0.01 && Math.abs(t.h - v.h) < 0.0008).sort((a, b) => a.y - b.y)) { if (t.y - y > v.h * 1.7) break; txt += " " + t.s.trim(); y = t.y; }
+    return txt;
+  }
+  return "";
+}
+const ehNumero = (s: string) => /^(?=.*\d)[A-Z]{0,5}[-. ]?\d{1,4}(?:[.\-/]\d{1,3}){0,3}[A-Z]?$/i.test(s);
 export function lerLegendas(folhas: { textos: Texto[]; rotulo: string }[]) {
   const peso = (t: Texto) => t.h * 12 + Math.max(t.x, 0.35) + Math.max(t.y, 0.35);
   const cods = folhas.map((f) => f.textos.map((t) => ({ t, n: (t.s.trim().match(NUM) || [])[1] })).filter((c) => c.n));
   const vezes: Record<string, number> = {};
   cods.forEach((c) => new Set(c.map((x) => x.n!.toUpperCase())).forEach((n) => { vezes[n] = (vezes[n] || 0) + 1; }));
   const repetido = (n: string) => folhas.length > 2 && vezes[n.toUpperCase()] > folhas.length / 2;
+  // primeiro o que a legenda diz; só depois o nome nos marcadores do PDF e, no fim, o que parecer um número ou um título
+  const legN = folhas.map((f) => campo(f.textos, ROT_NUM, ehNumero)), legT = folhas.map((f) => campo(f.textos, ROT_TIT, (s) => /\p{L}{3}/u.test(s)));
+  const dif = (l: string[]) => folhas.length < 3 || new Set(l.filter(Boolean)).size > 1; // igual em todas: não é o do desenho
+  const usaN = dif(legN), usaT = dif(legT);
   return folhas.map((f, i) => {
+    const ln = usaN ? legN[i] : "", lt = usaT ? legT[i] : "";
     const r = lerNome(f.rotulo);
     const cod = cods[i].filter((c) => !repetido(c.n!)).sort((a, b) => peso(b.t) - peso(a.t))[0];
     const tit = f.textos.filter((t) => t.s.trim().length < 90 && TITULO.test(semAcentos(t.s))).sort((a, b) => peso(b) - peso(a))[0];
-    const numero = r.numero || (cod ? cod.n!.replace(/\s+/g, "-").toUpperCase() : "");
-    const titulo = (r.numero || !tit ? r.titulo : "") || (tit ? tit.s.trim() : "");
+    const numero = (ln ? ln.replace(/\s+/g, "-").toUpperCase() : "") || r.numero || (cod ? cod.n!.replace(/\s+/g, "-").toUpperCase() : "");
+    const titulo = lt || (r.numero || !tit ? r.titulo : "") || (tit ? tit.s.trim() : "");
     const capa = tipoDe(titulo) === "capa" || (!numero && i === 0 && folhas.length > 1 && !(tit && tipoDe(tit.s) !== "capa"));
     return { numero: capa ? "" : numero, titulo: titulo || (capa ? "Capa" : ""), tipo: capa ? ("capa" as Tipo) : tipoDe(titulo) };
   });

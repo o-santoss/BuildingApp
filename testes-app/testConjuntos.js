@@ -12,6 +12,12 @@ async function pdf(v){const d=await PDFDocument.create(),f=await d.embedFont(Sta
   p.drawText('P003-ARQ',{x:900,y:170,size:9,font:f});p.drawText('ESCALA 1:100',{x:900,y:120,size:9,font:f});p.drawText(t,{x:900,y:90,size:14,font:f});p.drawText(n,{x:1060,y:50,size:22,font:f});
   p.drawText(v===2?'30/12/2026 VERSAO 2':'01/12/2026 VERSAO 1',{x:900,y:50,size:10,font:f})});
  return{name:'P003_PIP_V'+v+'.pdf',mimeType:'application/pdf',buffer:Buffer.from(await d.save())}}
+// Legenda como a da Beatriz: nomes dos campos em pequeno, com o valor por baixo; o nome do ficheiro diz outra coisa.
+async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=await d.embedFont(StandardFonts.Helvetica),W=1190,H=841,p=d.addPage([W,H]);
+ const t=(s,x,y,h)=>p.drawText(s,{x:x*W,y:H-y*H,size:h*H,font:f});
+ [['Projeto',.753,.573],['Localização',.753,.612],['Fase',.753,.711],['Título Desenho',.753,.745],['Drawing Name',.958,.745],['Código',.753,.778],['Code',.976,.779],['Escala',.903,.813],['Desenho Nº',.903,.846],['Drawing number',.957,.846],['Equipa Técnica',.753,.847]].forEach(([s,x,y])=>t(s,x,y,.0071));
+ t('CASA PEQ. LOULÉ',.753,.589,.0095);t('PROJETO DE EXECUÇÃO',.753,.727,.0095);t(tit,.753,.759,.0095);t('P003 PEX',.753,.795,.0095);t('1:100',.903,.828,.0107);t(num,.903,.885,.0333);t('PLANTA',.25,.9,.012);t('E-03',.3,.2,.01);
+ return{name:ficheiro+'.pdf',mimeType:'application/pdf',buffer:Buffer.from(await d.save())}}
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});let fails=0;const errs=[];
  const ok=(c,m)=>{if(!c){fails++;console.log('FALHA:',m)}else console.log('ok -',m)};const W=t=>new Promise(r=>setTimeout(r,t||400));
  const ctx=await b.newContext({viewport:{width:1440,height:900}});
@@ -42,11 +48,11 @@ async function pdf(v){const d=await PDFDocument.create(),f=await d.embedFont(Sta
  ok(mud==='A-101','só a folha que mudou fica assinalada, a data na legenda não conta ('+mud+')');
  // notas
  await p.locator('.cj-fl:has-text("A-101")').click();await W(600);await p.waitForSelector('.cj-papel');
- const cx=await p.locator('.cj-papel').boundingBox(),em=(x,y)=>[cx.x+cx.width*x,cx.y+cx.height*y];
- await p.getByRole('button',{name:'Nota',exact:true}).click();await p.mouse.click(...em(.3,.4));await p.fill('#cj-nota','Rever a bancada');await p.getByRole('button',{name:'Criar tarefa'}).click();await W();
- await p.getByRole('button',{name:'Nuvem'}).click();await p.mouse.move(...em(.45,.3));await p.mouse.down();await p.mouse.move(...em(.6,.5),{steps:4});await p.mouse.up();await p.fill('#cj-nota','Confirmar medida');await p.getByRole('button',{name:'Guardar nota'}).click();await W();
+ const em=async(x,y)=>{const c=await p.locator('.cj-papel').boundingBox();return[c.x+c.width*x,c.y+c.height*y]};
+ await p.getByRole('button',{name:'Nota',exact:true}).click();await p.mouse.click(...await em(.3,.4));await p.fill('#cj-nota','Rever a bancada');await p.getByRole('button',{name:'Criar tarefa'}).click();await W();
+ await p.getByRole('button',{name:'Nuvem'}).click();await p.mouse.move(...await em(.45,.3));await p.mouse.down();await p.mouse.move(...await em(.6,.5),{steps:4});await p.mouse.up();await p.fill('#cj-nota','Confirmar medida');await p.getByRole('button',{name:'Guardar nota'}).click();await W();
  await p.getByRole('button',{name:'Medir'}).click();ok(await p.inputValue('.cj-escala input')==='100','lê a escala da legenda');
- await p.mouse.move(...em(120/1190,.5));await p.mouse.down();await p.mouse.move(...em(820/1190,.5),{steps:4});await p.mouse.up();await W(200);
+ await p.mouse.move(...await em(120/1190,.5));await p.mouse.down();await p.mouse.move(...await em(820/1190,.5),{steps:4});await p.mouse.up();await W(200);
  const m=parseFloat((await p.locator('.cj-med').textContent()).replace(',','.'));ok(Math.abs(m-24.69)<.15,'700 pontos a 1:100 medem 24,69 m (deu '+m+')');await foto('3-aberto');
  ok(await p.evaluate(()=>LPJ.list('tarefas').some(t=>t.titulo==='Rever a bancada'&&t.obraId==='ob1'&&/A-101/.test(t.descricao))),'a nota criou uma tarefa na obra');
  await p.reload();await W(1500);ok(await p.getByRole('button',{name:'Enviar notas (2)'}).count()===1,'as notas por enviar não se perdem ao recarregar a página');
@@ -63,5 +69,24 @@ async function pdf(v){const d=await PDFDocument.create(),f=await d.embedFont(Sta
  if(FOTO){await p.evaluate(()=>document.documentElement.dataset.theme='dark');await W(300);await foto('6-noite');await p.locator('.cj-c').first().getByRole('button',{name:'Abrir'}).click();await W(1200);await foto('7-noite-aberto');await p.evaluate(()=>document.documentElement.dataset.theme='light')}
  await p.setViewportSize({width:390,height:844});await W(900);if(!await p.locator('.cj-aberto').count()){await p.locator('.cj-c').first().getByRole('button',{name:'Abrir'}).click();await W(1200)}
  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no telemóvel não há deslize para o lado');await foto('8-telemovel');if(FOTO){await p.locator('.cj-centro').scrollIntoViewIfNeeded();await p.evaluate(()=>document.querySelector('.cj-centro').scrollIntoView());await W(300);await foto('9-telemovel');await p.evaluate(()=>document.querySelector('.cj-notas').scrollIntoView());await W(300);await foto('10-telemovel');await p.getByRole('button',{name:'← Conjuntos'}).click();await W(600);await foto('11-telemovel')}
+ // a legenda manda, não o nome do ficheiro; e cada um só vê as suas especialidades
+ await p.setViewportSize({width:1440,height:900});await W(500);const volta=p.getByRole('button',{name:'← Conjuntos'});if(await volta.count())await volta.click();await W();
+ const entraEng=async()=>{await p.evaluate(()=>{const x=document.createElement('button');x.dataset.act='entrar';x.dataset.k='engenheiro';document.body.appendChild(x);x.click();x.remove()});await W(900);if(await p.getByRole('button',{name:'Saltar por agora'}).count())await p.getByRole('button',{name:'Saltar por agora'}).click();await p.evaluate(()=>{location.hash='#desenhos'});await W(600)};
+ await foto('19');const tres=[await legenda('E-01 PLANTA PISO 1','9.1','PLANTAS - PISO 1 E COBERTURA'),await legenda('E-02 PLANTA PISO 0','9.2','PLANTAS - PISO -1 E PISO 0'),await legenda('E-03 CORTE AA','9.3','CORTES AA E BB')];
+ const sobe=async()=>{await p.locator('label.btn:has-text("Carregar desenhos") input').setInputFiles(tres);await p.waitForFunction(()=>document.querySelectorAll('.cj-f').length===3&&/legenda/.test(document.querySelector('.cj-dica').textContent),null,{timeout:30000})};
+ await sobe();const lg=await ler();
+ ok(lg[0]==='true|9.1|planta|PLANTAS - PISO 1 E COBERTURA'&&lg[1].startsWith('true|9.2|planta|PLANTAS - PISO -1')&&lg[2]==='true|9.3|corte|CORTES AA E BB','lê «Desenho Nº» e «Título Desenho» da legenda ('+lg.join(' / ')+')');
+ await p.selectOption('#cj-obra','ob1');ok(await p.locator('#cj-esp').count()===0,'o arquiteto não escolhe a especialidade');await p.getByRole('button',{name:'Cancelar'}).click();await W();
+ await entraEng();await p.evaluate(()=>{empId='e1';meusPapeis.set('e1/ob1',{papel:'engenheiro'});LPJ.render()});await W();await sobe();await p.selectOption('#cj-obra','ob1');
+ const op=await p.locator('#cj-esp option').allTextContents();ok(op.includes('Estruturas')&&op.includes('Acústica')&&!op.includes('Arquitetura'),'o engenheiro escolhe entre as suas especialidades');
+ await p.locator('.cj button[type=submit]').click();await W();ok(await p.locator('.cj-aberto').count()===0,'e não guarda sem a escolher');
+ await p.selectOption('#cj-esp','Estruturas');await p.locator('.cj button[type=submit]').click();await p.waitForSelector('.cj-aberto',{timeout:30000});
+ ok(await p.evaluate(()=>LPJ.list('desenhos').filter(d=>/^9\./.test(d.numero)).every(d=>d.especialidade==='Estruturas')),'fica com a especialidade certa');
+ await p.waitForSelector('.cj-papel');await W(700);{const a=await p.locator('.cj-papel').boundingBox(),x=a.x+a.width*.3,y=a.y+a.height*.3;await p.mouse.move(x,y);for(let i=0;i<4;i++){await p.mouse.wheel(0,-150);await W(60)}await W(300);const d=await p.locator('.cj-papel').boundingBox();
+ ok(d.width>a.width*2&&Math.abs(d.x+d.width*.3-x)<3&&Math.abs(d.y+d.height*.3-y)<3,'a roda do rato aproxima no sítio onde está o rato');for(let i=0;i<8;i++)await p.mouse.wheel(0,150);await W(400);ok(Math.abs((await p.locator('.cj-papel').boundingBox()).width-a.width)<2,'e afasta até se ver a folha toda')}
+ if(FOTO){await p.waitForSelector('.cj-papel');await W(600);await foto('20-maior');await p.getByRole('button',{name:'Ecrã inteiro'}).click();await W(700);await foto('21-inteiro');await p.keyboard.press('Escape');await W(300)}
+ await p.getByRole('button',{name:'← Conjuntos'}).click();await W();await foto('22-eng');
+ const nA=await p.locator('.cj-c').count();await p.locator('.cj-c').first().getByRole('button',{name:'Apagar'}).click();await W(300);await p.getByRole('button',{name:'Apagar',exact:true}).last().click();await W(500);
+ ok(!(await p.evaluate(()=>LPJ.list('desenhos').some(d=>/^9\./.test(d.numero)))),'um conjunto em estudo pode apagar-se');
  ok(!errs.length,'sem erros na página '+errs.join(' | '));
  await b.close();console.log(fails?fails+' FALHAS':'TUDO OK')})().catch(e=>{console.log('FALHA:',e.message);process.exit(1)});

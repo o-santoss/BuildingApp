@@ -13,13 +13,23 @@ import { CarregarConjunto, ConjuntoAberto, ListaConjuntos, conjuntosDe } from ".
 // (a mesma regra que a área do cliente e a Obra do dia já usam: só veem a revisão aprovada).
 
 export const ESTADOS: Record<string, [string, string]> = { estudo: ["Em estudo", "warn"], aprovado: ["Aprovado", "ok"], substituido: ["Substituído", ""] };
-export const ESPECIALIDADES = ["Arquitetura", "Estruturas", "Águas e esgotos", "Eletricidade", "Telecomunicações (ITED)", "AVAC", "Gás", "Segurança contra incêndio", "Paisagismo", "Outra"];
+export const ESPECIALIDADES = ["Arquitetura", "Estruturas", "Águas e esgotos", "Eletricidade", "Telecomunicações (ITED)", "AVAC", "Gás", "Segurança contra incêndio", "Comportamento térmico", "Acústica", "Paisagismo", "Outra"];
 // Folha 1 do arquiteto (21/12/2026): a especialidade de quem está a ver. Os seus desenhos organizam-se pelas fases do
 // projeto; os das outras especialidades ficam em «Consultar desenhos». Por agora só se sabe a do arquiteto.
 // É arquiteto quem entra como arquiteto ou quem tem o papel de arquiteto num projeto desta empresa
 // (um convidado pode ser arquiteto num projeto e responsável noutro: o perfil geral passa a ser o de gestor).
 export const ehArquiteto = (X: any) => X.perfil === "arquiteto" || (!!X.meusPapeis && [...X.meusPapeis].some(([k, p]: [string, any]) => String(k).startsWith(X.empId + "/") && p && p.papel === "arquiteto"));
 const propriaDe = (X: any) => (ehArquiteto(X) ? "Arquitetura" : "");
+// O engenheiro trata das especialidades todas menos arquitetura e paisagismo (02/01/2027).
+const ENGENHARIA = ESPECIALIDADES.filter((x) => x !== "Arquitetura" && x !== "Paisagismo");
+const papelEm = (X: any, obraId: string) => { const m = obraId && X.meusPapeis && X.meusPapeis.get(X.empId + "/" + obraId); return (m && m.papel) || X.perfil; };
+const minhasDe = (X: any): string[] => (ehArquiteto(X) ? ["Arquitetura"] : X.perfil === "engenheiro" || (!!X.meusPapeis && [...X.meusPapeis].some(([k, p]: [string, any]) => String(k).startsWith(X.empId + "/") && p && p.papel === "engenheiro")) ? ENGENHARIA : []);
+// Que especialidades se podem escolher ao carregar: a arquitetura é sempre Arquitetura, a engenharia escolhe uma das suas,
+// e quem gere a obra (ou está a guardar desenhos recebidos, em «Consultar») escolhe entre todas.
+export const especsPara = (X: any, obraId: string, consultar?: boolean): string[] => {
+  const p = papelEm(X, obraId);
+  return consultar ? ESPECIALIDADES.filter((x) => !minhasDe(X).includes(x)) : p === "arquiteto" ? ["Arquitetura"] : p === "engenheiro" ? ENGENHARIA : ESPECIALIDADES;
+};
 const UI_KEY = "lpjcdb-desenhos-vista";
 
 // Próxima revisão: 0 → 1, A → B, 1.2 → 1.3; se não der para adivinhar, acrescenta "+1".
@@ -46,13 +56,15 @@ export function escreveDesenhos(X: any, obraId: string) {
   return !!(f && f(m, X.permEmp || {}, true).includes("desenhos"));
 }
 
-function Formulario({ X, d, novoDesenho, fechar }: { X: any; d: any; novoDesenho: boolean; fechar: () => void }) {
+function Formulario({ X, d, novoDesenho, consultar, fechar }: { X: any; d: any; novoDesenho: boolean; consultar: boolean; fechar: () => void }) {
   const [v, setV] = useState<any>(() => ({ ...d }));
   const [ficheiro, setFicheiro] = useState<File | null>(null);
   const [aGuardar, setAGuardar] = useState(false);
   const set = (k: string, x: any) => setV((o: any) => ({ ...o, [k]: x }));
   const obras = X.list("obras").filter((o: any) => (!o.arquivada || o.id === v.obraId) && (o.id === v.obraId || escreveDesenhos(X, o.id))).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const existe = !!X.S.desenhos[d.id];
+  const especs = especsPara(X, v.obraId, consultar), opEsp = v.especialidade && !especs.includes(v.especialidade) && !novoDesenho ? [v.especialidade, ...especs] : especs;
+  const esp = opEsp.length === 1 ? opEsp[0] : opEsp.includes(v.especialidade) ? v.especialidade : "";
   const anteriores = X.list("desenhos").filter((x: any) => x.id !== d.id && chave(x) === chave(v));
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +77,7 @@ function Formulario({ X, d, novoDesenho, fechar }: { X: any; d: any; novoDesenho
     if (ficheiro) {
       try { anexo = await X.storeFile(ficheiro); } catch (err) { X.toast(X.anexoErr(err)); setAGuardar(false); return; }
     }
-    const o = { ...v, numero: String(v.numero).trim(), anexo, atualizado: X.nowIso() };
+    const o = { ...v, especialidade: esp, numero: String(v.numero).trim(), anexo, atualizado: X.nowIso() };
     if (o.estado === "aprovado") {
       if (!o.aprovadoEm) { o.aprovadoEm = X.nowIso(); o.aprovadoPor = (X.membro && X.membro.nome) || (X.PERFIS[X.perfil] || {}).nome || ""; }
       X.list("desenhos").filter((x: any) => x.id !== o.id && chave(x) === chave(o) && x.estado === "aprovado")
@@ -98,12 +110,12 @@ function Formulario({ X, d, novoDesenho, fechar }: { X: any; d: any; novoDesenho
               </div>
               <div className="fld"><label htmlFor="d-num">Número *</label><input id="d-num" placeholder="ex.: A-101" value={v.numero || ""} disabled={!novoDesenho || existe} onChange={(e) => set("numero", e.target.value)} /></div>
               <div className="fld" style={{ gridColumn: "1 / -1" }}><label htmlFor="d-tit">Título</label><input id="d-tit" placeholder="ex.: Planta do piso 0" value={v.titulo || ""} onChange={(e) => set("titulo", e.target.value)} /></div>
-              <div className="fld"><label htmlFor="d-esp">Especialidade</label>
-                <select id="d-esp" value={v.especialidade || ""} onChange={(e) => set("especialidade", e.target.value)}>
+              {opEsp.length > 1 ? <div className="fld"><label htmlFor="d-esp">Especialidade</label>
+                <select id="d-esp" value={esp} onChange={(e) => set("especialidade", e.target.value)}>
                   <option value="">—</option>
-                  {ESPECIALIDADES.map((x) => <option key={x} value={x}>{x}</option>)}
+                  {opEsp.map((x) => <option key={x} value={x}>{x}</option>)}
                 </select>
-              </div>
+              </div> : null}
               <div className="fld"><label htmlFor="d-fase">Fase</label>
                 <select id="d-fase" value={v.fase || "exe"} onChange={(e) => set("fase", e.target.value)}>
                   {X.DES_FASES.map(([k, l]: [string, string]) => <option key={k} value={k}>{l}</option>)}
@@ -155,7 +167,7 @@ const lerVista = (): Vista => {
 
 // Menu do lado do arquiteto (21/12/2026): as fases de «Projetos» e as especialidades de «Consultar desenhos»
 // abrem este ecrã já filtrado. «ds-ir» vem do menu para o ecrã; «ds-mudou» vai do ecrã para o menu (para marcar a linha).
-export const ESPEC_CONSULTA = (X: any) => ESPECIALIDADES.filter((x) => x !== propriaDe(X) && x !== "Outra");
+export const ESPEC_CONSULTA = (X: any) => ESPECIALIDADES.filter((x) => !minhasDe(X).includes(x) && x !== "Outra");
 export const vistaDesenhos = lerVista;
 export function irDesenhos(p: Partial<Vista>) {
   try { localStorage.setItem(UI_KEY, JSON.stringify({ ...lerVista(), q: "", estado: "", conjunto: "", folha: "", ...p })); } catch (e) { /* sem armazenamento */ }
@@ -199,10 +211,11 @@ export default function Desenhos() {
   const edOb = (obraId: string) => (pfDes === null ? escreveDesenhos(X, obraId) : !!pfDes);
   const q = vista.q.trim().toLowerCase();
   const propria = propriaDe(X);
-  const consultar = !!propria && vista.modo === "consultar";
+  const minhas = minhasDe(X), eng = minhas.length > 1;
+  const consultar = !!minhas.length && vista.modo === "consultar";
   // Na vista «os meus desenhos» só entram os da própria especialidade (e os que ainda não têm especialidade);
   // em «Consultar» entram os das outras.
-  const daVista = (g: any) => !propria || (consultar ? !!g.ultima.especialidade && g.ultima.especialidade !== propria : !g.ultima.especialidade || g.ultima.especialidade === propria);
+  const daVista = (g: any) => !minhas.length || (consultar ? !!g.ultima.especialidade && !minhas.includes(g.ultima.especialidade) : !g.ultima.especialidade || minhas.includes(g.ultima.especialidade));
   const naObra = grupos.filter((g) => !vista.obra || g.ultima.obraId === vista.obra).filter(daVista);
   const vis = grupos
     .filter(daVista)
@@ -222,7 +235,7 @@ export default function Desenhos() {
   const revRecentes = todos.filter((d: any) => d.data && d.data >= h30).length;
   const [lote, setLote] = useState<File[] | null>(null);
   const [arrastar, setArrastar] = useState(false);
-  const novo = () => setForm({ novo: true, d: { id: X.uid(), obraId: vista.obra && edOb(vista.obra) ? vista.obra : "", numero: "", titulo: "", fase: (!consultar && vista.fase) || "exe", especialidade: consultar ? vista.esp : propria, revisao: "0", data: hoje, estado: "estudo", autor: (X.membro && X.membro.nome) || "" } });
+  const novo = () => setForm({ novo: true, d: { id: X.uid(), obraId: vista.obra && edOb(vista.obra) ? vista.obra : "", numero: "", titulo: "", fase: (!consultar && vista.fase) || "exe", especialidade: consultar || eng ? vista.esp : propria, revisao: "0", data: hoje, estado: "estudo", autor: (X.membro && X.membro.nome) || "" } });
   const novaRev = (g: any) => setForm({ novo: false, d: { ...g.ultima, id: X.uid(), revisao: proxRev(g.ultima.revisao), data: hoje, estado: "estudo", alteracoes: "", anexo: null, conjunto: undefined, mini: undefined, aprovadoEm: undefined, substituidoPor: undefined, autor: (X.membro && X.membro.nome) || g.ultima.autor || "" } });
   const aprovar = (d: any) => {
     X.list("desenhos").filter((x: any) => x.id !== d.id && chave(x) === chave(d) && x.estado === "aprovado")
@@ -255,7 +268,7 @@ export default function Desenhos() {
   const cjObra = todosCj.filter((c) => (!vista.obra || c.obraId === vista.obra) && daVista({ ultima: c.folhas[0] }));
   const daVistaCj = cjObra.filter((c) => (!vista.esp || c.folhas[0].especialidade === vista.esp) && (consultar || !vista.fase || c.fase === vista.fase));
   const verCj = (vista.ver || (todosCj.length ? "conjuntos" : "lista")) === "conjuntos";
-  if (lote) return <CarregarConjunto X={X} ficheiros={lote} obraIni={vista.obra} faseIni={(!consultar && vista.fase) || ""} espIni={consultar ? vista.esp : propria} fechar={(id) => { setLote(null); if (id) setVista({ ...vista, ver: "conjuntos", conjunto: id, folha: "" }); }} />;
+  if (lote) return <CarregarConjunto X={X} ficheiros={lote} obraIni={vista.obra} faseIni={(!consultar && vista.fase) || ""} espIni={consultar || eng ? vista.esp : propria} consultar={consultar} fechar={(id) => { setLote(null); if (id) setVista({ ...vista, ver: "conjuntos", conjunto: id, folha: "" }); }} />;
   if (aberta) return <ConjuntoAberto key={aberta.id} X={X} c={aberta} folhaIni={vista.folha} fechar={() => setVista({ ...vista, conjunto: "", folha: "" })} />;
   return (
     <div className={cx("wrap desenhos", arrastar && "ds-arrastar")}
@@ -278,15 +291,15 @@ export default function Desenhos() {
         <Kpi l="Em estudo" v={String(emEstudo)} s="última revisão ainda não aprovada" cls={emEstudo ? "warn" : ""} />
         <Kpi l="Revisões nos últimos 30 dias" v={String(revRecentes)} />
       </div>}
-      {propria ? (
+      {minhas.length ? (
         <div className="seg ds-modo" role="group" aria-label="Que desenhos ver">
-          <button type="button" className={cx(!consultar && "on")} aria-pressed={!consultar} onClick={() => setVista({ ...vista, modo: "meus", esp: "", fase: "" })}>Os meus desenhos · {propria}</button>
+          <button type="button" className={cx(!consultar && "on")} aria-pressed={!consultar} onClick={() => setVista({ ...vista, modo: "meus", esp: "", fase: "" })}>Os meus desenhos · {eng ? "Engenharia" : propria}</button>
           <button type="button" className={cx(consultar && "on")} aria-pressed={consultar} onClick={() => setVista({ ...vista, modo: "consultar", esp: "", fase: "" })}>Consultar desenhos</button>
         </div>
       ) : null}
-      {consultar ? (
+      {consultar || eng ? (
         <nav className="ds-setas" aria-label="Especialidades">
-          {[["", "Todas"], ...ESPECIALIDADES.filter((x) => x !== propria && x !== "Outra").map((x) => [x, x])].map(([k, l]) => {
+          {[["", "Todas"], ...(consultar ? ESPEC_CONSULTA(X) : minhas).map((x) => [x, x])].map(([k, l]) => {
             const n = verCj ? cjObra.filter((c) => !k || c.folhas[0].especialidade === k).length : naObra.filter((g) => !k || g.ultima.especialidade === k).length;
             return <button key={k || "todas"} type="button" className={cx("ds-seta", vista.esp === k && "on", !n && "zero")} aria-pressed={vista.esp === k} onClick={() => setVista({ ...vista, esp: k })}>{l}<b>{n}</b></button>;
           })}
@@ -306,7 +319,13 @@ export default function Desenhos() {
           <option value="">Todas as obras</option>
           {obrasCom.map((o: any) => <option key={o.id} value={o.id}>{o.codigo} · {o.designacao}</option>)}
         </select>
-        {!propria ? (
+        {eng && !consultar ? (
+          <select aria-label="Filtrar por fase" value={vista.fase} onChange={(e) => setVista({ ...vista, fase: e.target.value })} style={{ width: "auto" }}>
+            <option value="">Todas as fases</option>
+            {X.DES_FASES.map(([k, l]: [string, string]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        ) : null}
+        {!minhas.length ? (
           <select aria-label="Filtrar por especialidade" value={vista.esp} onChange={(e) => setVista({ ...vista, esp: e.target.value })} style={{ width: "auto" }}>
             <option value="">Todas as especialidades</option>
             {ESPECIALIDADES.map((x) => <option key={x} value={x}>{x}</option>)}
@@ -396,7 +415,7 @@ export default function Desenhos() {
         </div>
       )}
       <p className="muted" style={{ fontSize: 12.5 }}>Só a revisão aprovada aparece na Obra do dia do encarregado e na área do dono de obra. As revisões em estudo ficam só para a equipa.</p>
-      {form ? <Formulario X={X} d={form.d} novoDesenho={form.novo} fechar={() => setForm(null)} /> : null}
+      {form ? <Formulario consultar={consultar} X={X} d={form.d} novoDesenho={form.novo} fechar={() => setForm(null)} /> : null}
     </div>
   );
 }

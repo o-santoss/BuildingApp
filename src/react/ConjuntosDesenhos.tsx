@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cx } from "./bridge";
 import { Empty, Pill } from "./Ui";
 import { marcarSubstituido } from "./marcaSubstituido";
@@ -6,7 +6,7 @@ import { escreveEm, escreveMensagens } from "./escreveMensagens";
 import { eu, nomesPessoas } from "./Tarefas";
 import { COL, LIN, TIPOS, abrirFicheiro, diferencas, juntar, lerLegendas, miniatura, mudaram, separar } from "./folhasPdf";
 import type { Documento, Folha, Tipo } from "./folhasPdf";
-import { ESPECIALIDADES, ESTADOS, chave, escreveDesenhos, proxRev } from "./Desenhos";
+import { ESTADOS, chave, escreveDesenhos, especsPara, proxRev } from "./Desenhos";
 
 // Conjuntos de desenhos (01/01/2027): carregar um PDF inteiro, separá-lo em folhas e guardar tudo como uma versão de uma
 // fase (PIP · Versão 2). Cada folha continua a ser uma revisão normal de "desenhos", com o campo "conjunto" a juntá-las:
@@ -41,11 +41,12 @@ async function ficheiroDe(X: any, d: any): Promise<Blob> {
 
 // ---------- carregar ----------
 type Linha = { f: File; i: number; paginas: number; numero: string; titulo: string; tipo: Tipo; sel: boolean; mini: string; folha: Folha };
-export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, fechar }: { X: any; ficheiros: File[]; obraIni: string; faseIni: string; espIni: string; fechar: (id?: string) => void }) {
+export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, consultar, fechar }: { X: any; consultar?: boolean; ficheiros: File[]; obraIni: string; faseIni: string; espIni: string; fechar: (id?: string) => void }) {
   const obras = X.list("obras").filter((o: any) => !o.arquivada && escreveDesenhos(X, o.id)).sort((a: any, b: any) => String(a.codigo).localeCompare(String(b.codigo)));
   const [obraId, setObra] = useState(obras.some((o: any) => o.id === obraIni) ? obraIni : obras.length === 1 ? obras[0].id : "");
   const [fase, setFase] = useState(faseIni || "exe");
-  const [esp, setEsp] = useState(espIni || "");
+  const [espE, setEsp] = useState(espIni || "");
+  const especs = especsPara(X, obraId, consultar), esp = especs.length === 1 ? especs[0] : especs.includes(espE) ? espE : "";
   const [data, setData] = useState(X.today());
   const [versao, setVersao] = useState(""); // vazio: a sugerida
   const [mudou, setMudou] = useState("");
@@ -95,6 +96,7 @@ export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, fecha
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!obraId) { X.toast("Escolha a obra."); return; }
+    if (!esp) { X.toast("Escolha a especialidade."); return; }
     if (!data) { X.toast("Indique a data."); return; }
     if (!/^[1-9]\d{0,2}$/.test(ver)) { X.toast("A versão é um número, por exemplo 2."); return; }
     if (versoes.includes(Number(ver))) { X.toast("Já existe a versão " + ver + " desta fase."); return; }
@@ -160,8 +162,8 @@ export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, fecha
           <select id="cj-obra" value={obraId} onChange={(e) => setObra(e.target.value)}><option value="">Escolher…</option>{obras.map((o: any) => <option key={o.id} value={o.id}>{o.codigo} · {semExemplo(o.designacao)}</option>)}</select></div>
         <div className="fld cj-larga"><label htmlFor="cj-fase">Fase</label>
           <select id="cj-fase" value={fase} onChange={(e) => setFase(e.target.value)}>{X.DES_FASES.map(([k, l]: [string, string]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div className="fld"><label htmlFor="cj-esp">Especialidade</label>
-          <select id="cj-esp" value={esp} onChange={(e) => setEsp(e.target.value)}><option value="">—</option>{ESPECIALIDADES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
+        {especs.length > 1 ? <div className="fld"><label htmlFor="cj-esp">Especialidade *</label>
+          <select id="cj-esp" value={esp} onChange={(e) => setEsp(e.target.value)}><option value="">Escolher…</option>{especs.map((x) => <option key={x} value={x}>{x}</option>)}</select></div> : null}
         <div className="fld"><label htmlFor="cj-ver">Versão</label><input id="cj-ver" inputMode="numeric" value={ver} onChange={(e) => setVersao(e.target.value.trim())} /></div>
         <div className="fld"><label htmlFor="cj-data">Data</label><input id="cj-data" type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
       </div>
@@ -201,6 +203,7 @@ export function ListaConjuntos({ X, lista, abrir, ed }: { X: any; lista: Conjunt
     } catch (e) { X.toast("Não foi possível juntar as folhas num PDF."); }
     setAJuntar("");
   };
+  const apagar = (c: Conjunto) => X.askConfirm("Apagar " + c.nome + ", com " + plural(c.folhas.length) + "?", "Apagar", () => { c.folhas.forEach((d) => X.del("desenhos", d.id)); X.render(); });
   if (!lista.length) return <div className="card"><Empty t="Ainda não há conjuntos aqui" p={ed ? "Carregue um PDF com as folhas todas, em «Carregar desenhos», ou arraste-o para esta página. Fica guardado por fase e por versão." : "Quando a equipa de projeto carregar um conjunto, aparece aqui."} /></div>;
   return (
     <div className="cj-lista">
@@ -213,6 +216,7 @@ export function ListaConjuntos({ X, lista, abrir, ed }: { X: any; lista: Conjunt
               <div className="cj-c-t"><strong>{c.nome}</strong><span className="muted">{[X.fdate(c.data), semExemplo(ob.designacao || ob.codigo), plural(c.folhas.length)].join(" · ")}{c.mudaram ? <> · <b className="cj-mud">{mudouTxt(c)}</b></> : null}</span></div>
               <Pill t={c.estado[0]} cls={c.estado[1]} />
               <div className="cj-c-b">
+                {ed && escreveDesenhos(X, c.obraId) && c.folhas.every((d) => d.estado === "estudo") ? <button type="button" className="btn sm" onClick={() => apagar(c)}>Apagar</button> : null}
                 <button type="button" className="btn sm" disabled={!!aJuntar} onClick={() => descarregar(c)}>{aJuntar === c.id ? "A juntar…" : "Descarregar"}</button>
                 <button type="button" className="btn sm primary" onClick={() => abrir(c.id)}>Abrir</button>
               </div>
@@ -254,11 +258,18 @@ function useFolha(X: any, d: any): { folha: Folha | null; erro: boolean } {
 }
 function Tela({ folha, larg, children, ...resto }: { folha: Folha; larg: number; children?: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const feito = useRef<Folha | null>(null);
   useEffect(() => {
-    const px = Math.min(larg * (window.devicePixelRatio || 1), 5000); // shortcut: acima de 5000 px a folha fica menos nítida; desenhar só a parte visível se fizer falta
-    const c = document.createElement("canvas"), r = folha.desenhar(c, px);
-    r.pronto.then(() => { const v = ref.current; if (v) { v.width = c.width; v.height = c.height; v.getContext("2d")!.drawImage(c, 0, 0); } }, () => { /* parado */ });
-    return () => r.parar();
+    // ao mudar o zoom estica logo o que já está desenhado e só desenha com nitidez quando parar
+    let r: { pronto: Promise<void>; parar: () => void } | null = null;
+    const t = setTimeout(() => {
+      const px = Math.min(larg * (window.devicePixelRatio || 1), 5000); // shortcut: acima de 5000 px a folha fica menos nítida; desenhar só a parte visível se fizer falta
+      const c = document.createElement("canvas");
+      r = folha.desenhar(c, px);
+      r.pronto.then(() => { const v = ref.current; if (v) { v.width = c.width; v.height = c.height; v.getContext("2d")!.drawImage(c, 0, 0); } }, () => { /* parado */ });
+    }, feito.current === folha ? 150 : 0);
+    feito.current = folha;
+    return () => { clearTimeout(t); if (r) r.parar(); };
   }, [folha, larg]);
   return <div className="cj-papel" style={{ width: larg, height: (larg * folha.alt) / folha.larg }} {...resto}><canvas ref={ref} />{children}</div>;
 }
@@ -299,13 +310,44 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
     o.observe(area.current);
     return () => o.disconnect();
   }, []);
+  // a roda do rato aproxima e afasta, sem perder de vista o sítio onde está o rato
+  const ancora = useRef<{ p: HTMLElement; fx: number; fy: number; x: number; y: number } | null>(null);
+  useEffect(() => {
+    const a = area.current;
+    if (!a) return;
+    const roda = (e: WheelEvent) => {
+      const p = (e.target as HTMLElement).closest<HTMLElement>(".cj-papel") || a.querySelector<HTMLElement>(".cj-papel");
+      if (!p) return;
+      e.preventDefault();
+      const r = p.getBoundingClientRect(), dy = e.deltaY * (e.deltaMode ? 33 : 1);
+      ancora.current = { p, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height, x: e.clientX, y: e.clientY };
+      setZoom((z) => Math.min(8, Math.max(1, z * Math.exp(-Math.max(-150, Math.min(150, dy)) * 0.002))));
+    };
+    a.addEventListener("wheel", roda, { passive: false });
+    return () => a.removeEventListener("wheel", roda);
+  }, []);
+  useLayoutEffect(() => {
+    const k = ancora.current, a = area.current;
+    ancora.current = null;
+    if (!k || !a) return;
+    const r = k.p.getBoundingClientRect();
+    a.scrollLeft += r.left + k.fx * r.width - k.x; a.scrollTop += r.top + k.fy * r.height - k.y;
+  }, [zoom]);
   useEffect(() => { setZoom(1); setMedida(null); setSitio(null); setEscala(""); }, [d.id]);
-  const largDe = (f: Folha) => Math.max(120, Math.floor(Math.min((cabe.w - (comp ? 36 : 24)) / (comp ? 2 : 1), ((cabe.h - 24) * f.larg) / f.alt)) * zoom);
+  const largDe = (f: Folha) => Math.max(120, Math.floor(Math.min((cabe.w - (comp ? 12 : 0)) / (comp ? 2 : 1), ((cabe.h - (comp ? 26 : 0)) * f.larg) / f.alt)) * zoom);
 
   const podeNotas = escreveMensagens(X, c.obraId), podeTarefa = escreveEm(X, c.obraId, "tarefas");
   const k = kNotas(X, c);
   const [porEnviar, setPorEnviar] = useState<Nota[]>(() => lerNotas(k));
   const gravaNotas = (l: Nota[]) => { setPorEnviar(l); try { if (l.length) localStorage.setItem(k, JSON.stringify(l)); else localStorage.removeItem(k); } catch (e) { X.toast("Este browser não deixou guardar a nota. Envie-a antes de sair."); } };
+  const [notasAb, setNotasAb] = useState(porEnviar.length > 0); // as notas só ocupam espaço quando são precisas
+  const [inteiro, setInteiro] = useState(false);
+  useEffect(() => {
+    if (!inteiro) return;
+    const t = (e: KeyboardEvent) => { if (e.key === "Escape") setInteiro(false); };
+    document.addEventListener("keydown", t);
+    return () => document.removeEventListener("keydown", t);
+  }, [inteiro]);
   const [ferr, setFerr] = useState<Ferr>("ver");
   const [texto, setTexto] = useState("");
   const [para, setPara] = useState("");
@@ -368,7 +410,7 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
   const nPorFolha = (id: string) => enviadas.filter((n) => n.d === id).length + porEnviar.filter((n) => n.d === id).length;
   const tipos = TIPOS.filter(([t]) => c.folhas.some((x) => x.conjunto.tipo === t));
   const visF = c.folhas.filter((x) => !tipo || x.conjunto.tipo === tipo);
-  const Bt = ({ f, n }: { f: Ferr; n: string }) => <button type="button" className={cx("btn sm", ferr === f && "on")} aria-pressed={ferr === f} disabled={!folha || comp || (f === "medir" && !folha.mm)} title={f === "medir" && folha && !folha.mm ? "Só dá para medir em PDF" : undefined} onClick={() => { setFerr(ferr === f ? "ver" : f); if (f !== "medir") setMedida(null); }}>{n}</button>;
+  const Bt = ({ f, n }: { f: Ferr; n: string }) => <button type="button" className={cx("btn sm", ferr === f && "on")} aria-pressed={ferr === f} disabled={!folha || comp || (f === "medir" && !folha.mm)} title={f === "medir" && folha && !folha.mm ? "Só dá para medir em PDF" : undefined} onClick={() => { setFerr(ferr === f ? "ver" : f); if (f !== "medir") { setMedida(null); setNotasAb(true); } }}>{n}</button>;
   const atual = { ...(sitio || {}), id: "nova" } as Nota;
   return (
     <div className="wrap desenhos cj cj-aberto">
@@ -387,7 +429,7 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
         {[[-1, "‹", "Folha anterior"], [1, "›", "Folha seguinte"]].map(([p, s, l]) => <button key={s} type="button" className="btn" aria-label={String(l)} style={{ order: p === -1 ? 0 : 2 }} disabled={!visF[visF.indexOf(d) + Number(p)]} onClick={() => setSel(visF[visF.indexOf(d) + Number(p)].id)}>{s}</button>)}
         <select aria-label="Folha" value={d.id} onChange={(e) => setSel(e.target.value)}>{(visF.includes(d) ? visF : [d, ...visF]).map((x) => <option key={x.id} value={x.id}>{x.numero} · {x.titulo}{x.conjunto.mudou ? " · mudou" : ""}</option>)}</select>
       </div>
-      <div className="cj-3">
+      <div className={cx("cj-3", notasAb && "com-notas", inteiro && "cj-inteiro")}>
         <nav className="cj-folhas" aria-label="Folhas">
           {tipos.filter(([t]) => !tipo || t === tipo).map(([t, , n]) => [
             <span key={t} className="cj-sep">{n}</span>,
@@ -408,6 +450,8 @@ export function ConjuntoAberto({ X, c, folhaIni, fechar }: { X: any; c: Conjunto
             <span className="cj-zoom"><button type="button" className="btn sm" aria-label="Afastar" disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom / 1.5))}>−</button>
               <button type="button" className="btn sm" title="Ver a folha toda" onClick={() => setZoom(1)}>{Math.round(zoom * 100)} %</button>
               <button type="button" className="btn sm" aria-label="Aproximar" disabled={zoom >= 8} onClick={() => setZoom(Math.min(8, zoom * 1.5))}>+</button></span>
+            <button type="button" className={cx("btn sm so-pc", notasAb && "on")} aria-pressed={notasAb} onClick={() => setNotasAb(!notasAb)}>Notas{notas.length ? " · " + notas.length : ""}</button>
+            <button type="button" className={cx("btn sm", inteiro && "on")} aria-pressed={inteiro} onClick={() => { setInteiro(!inteiro); setZoom(1); }}>{inteiro ? "Sair do ecrã inteiro" : "Ecrã inteiro"}</button>
           </div>
           <div className={cx("cj-area", "f-" + ferr)} ref={area} tabIndex={0} aria-label="Desenho">
             {erro || (comp && fAnt.erro) ? <p className="muted cj-msg">Não foi possível abrir o ficheiro desta folha.</p> : !folha || (comp && !fAnt.folha) ? <p className="muted cj-msg">A abrir a folha…</p> : comp ? (
