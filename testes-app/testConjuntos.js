@@ -51,7 +51,7 @@ async function pdf(v){const d=await PDFDocument.create(),f=await d.embedFont(Sta
  ok(await p.evaluate(()=>LPJ.list('tarefas').some(t=>t.titulo==='Rever a bancada'&&t.obraId==='ob1'&&/A-101/.test(t.descricao))),'a nota criou uma tarefa na obra');
  await p.reload();await W(1500);ok(await p.getByRole('button',{name:'Enviar notas (2)'}).count()===1,'as notas por enviar não se perdem ao recarregar a página');
  await p.getByRole('button',{name:/^Enviar notas/}).click();await W(500);
- const msg=await p.evaluate(()=>LPJ.msgsOb(LPJ.S.obras.ob1,'interno').pop());
+ const msg=await p.evaluate(()=>LPJ.msgsOb(LPJ.S.obras.ob1,'interno').find(x=>x.notas));
  ok(msg&&msg.notas.length===2&&/A-101: Rever a bancada/.test(msg.texto),'as notas seguem para a conversa interna');
  ok(!(await p.evaluate(()=>LPJ.msgsOb(LPJ.S.obras.ob1,'cliente').some(x=>x.notas))),'e não para a conversa com o cliente');
  await p.waitForSelector('.cj-papel');ok(await p.locator('.cj-papel .cj-pino.env').count()===2,'depois de enviadas continuam marcadas na folha');
