@@ -23,7 +23,7 @@ const propriaDe = (X: any) => (ehArquiteto(X) ? "Arquitetura" : "");
 // O engenheiro trata das especialidades todas menos arquitetura e paisagismo (02/01/2027).
 const ENGENHARIA = ESPECIALIDADES.filter((x) => x !== "Arquitetura" && x !== "Paisagismo");
 const papelEm = (X: any, obraId: string) => { const m = obraId && X.meusPapeis && X.meusPapeis.get(X.empId + "/" + obraId); return (m && m.papel) || X.perfil; };
-const minhasDe = (X: any): string[] => (ehArquiteto(X) ? ["Arquitetura"] : X.perfil === "engenheiro" || (!!X.meusPapeis && [...X.meusPapeis].some(([k, p]: [string, any]) => String(k).startsWith(X.empId + "/") && p && p.papel === "engenheiro")) ? ENGENHARIA : []);
+export const minhasDe = (X: any): string[] => (ehArquiteto(X) ? ["Arquitetura"] : X.perfil === "engenheiro" || (!!X.meusPapeis && [...X.meusPapeis].some(([k, p]: [string, any]) => String(k).startsWith(X.empId + "/") && p && p.papel === "engenheiro")) ? ENGENHARIA : []);
 // Que especialidades se podem escolher ao carregar: a arquitetura é sempre Arquitetura, a engenharia escolhe uma das suas,
 // e quem gere a obra (ou está a guardar desenhos recebidos, em «Consultar») escolhe entre todas.
 export const especsPara = (X: any, obraId: string, consultar?: boolean): string[] => {

@@ -78,6 +78,7 @@ async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=aw
  ok(lg[0]==='true|9.1|planta|PLANTAS - PISO 1 E COBERTURA'&&lg[1].startsWith('true|9.2|planta|PLANTAS - PISO -1')&&lg[2]==='true|9.3|corte|CORTES AA E BB','lê «Desenho Nº» e «Título Desenho» da legenda ('+lg.join(' / ')+')');
  await p.selectOption('#cj-obra','ob1');ok(await p.locator('#cj-esp').count()===0,'o arquiteto não escolhe a especialidade');await p.getByRole('button',{name:'Cancelar'}).click();await W();
  await entraEng();await p.evaluate(()=>{empId='e1';meusPapeis.set('e1/ob1',{papel:'engenheiro'});LPJ.render()});await W();await sobe();await p.selectOption('#cj-obra','ob1');
+ ok(await p.locator('#col2 .col2-s:has-text("Licenciamento")').count()===1&&await p.locator('#col2 .col2-s:has-text("Arquitetura")').count()===1,'o engenheiro também tem as fases do projeto no menu');
  const op=await p.locator('#cj-esp option').allTextContents();ok(op.includes('Estruturas')&&op.includes('Acústica')&&!op.includes('Arquitetura'),'o engenheiro escolhe entre as suas especialidades');
  await p.locator('.cj button[type=submit]').click();await W();ok(await p.locator('.cj-aberto').count()===0,'e não guarda sem a escolher');
  await p.selectOption('#cj-esp','Estruturas');await p.locator('.cj button[type=submit]').click();await p.waitForSelector('.cj-aberto',{timeout:30000});
@@ -86,6 +87,7 @@ async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=aw
  ok(d.width>a.width*2&&Math.abs(d.x+d.width*.3-x)<3&&Math.abs(d.y+d.height*.3-y)<3,'a roda do rato aproxima no sítio onde está o rato');for(let i=0;i<8;i++)await p.mouse.wheel(0,150);await W(400);ok(Math.abs((await p.locator('.cj-papel').boundingBox()).width-a.width)<2,'e afasta até se ver a folha toda')}
  if(FOTO){await p.waitForSelector('.cj-papel');await W(600);await foto('20-maior');await p.getByRole('button',{name:'Ecrã inteiro'}).click();await W(700);await foto('21-inteiro');await p.keyboard.press('Escape');await W(300)}
  await p.getByRole('button',{name:'← Conjuntos'}).click();await W();await foto('22-eng');
+ ok(await p.locator('#col2 .col2-s.tem').allTextContents().then(l=>l.some(x=>/Execução/.test(x))&&!l.some(x=>/Licenciamento/.test(x))),'a fase com desenhos fica escura e as vazias apagadas');
  const nA=await p.locator('.cj-c').count();await p.locator('.cj-c').first().getByRole('button',{name:'Apagar'}).click();await W(300);await p.getByRole('button',{name:'Apagar',exact:true}).last().click();await W(500);
  ok(!(await p.evaluate(()=>LPJ.list('desenhos').some(d=>/^9\./.test(d.numero)))),'um conjunto em estudo pode apagar-se');
  ok(!errs.length,'sem erros na página '+errs.join(' | '));
