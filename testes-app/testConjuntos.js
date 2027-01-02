@@ -143,5 +143,11 @@ async function legenda(ficheiro,num,tit){const d=await PDFDocument.create(),f=aw
  await p.setViewportSize({width:1440,height:900});await W(400);
  const nA=await p.locator('.cj-c').count();await p.locator('.cj-c').first().getByRole('button',{name:'Apagar'}).click();await W(300);await p.getByRole('button',{name:'Apagar',exact:true}).last().click();await W(500);
  ok(!(await p.evaluate(()=>LPJ.list('desenhos').some(d=>/^9\./.test(d.numero)))),'um conjunto em estudo pode apagar-se');
+ // o mesmo número em duas especialidades são dois desenhos: aprovar um não substitui o outro
+ await p.evaluate(()=>{for(const e of ['Arquitetura','Estruturas'])LPJ.put('desenhos','k'+e,{id:'k'+e,obraId:'ob1',numero:'7.1',titulo:'Planta '+e,fase:'exe',especialidade:e,revisao:'0',estado:e==='Arquitetura'?'aprovado':'estudo',data:'2027-01-02'});location.hash='#desenhos'});await W();
+ await p.getByRole('button',{name:'Lista de desenhos'}).click();await p.locator('#col2 a:has-text("Projetos de engenharia")').click();await W();
+ {const l=p.locator('tr:has-text("7.1")');ok(await l.count()===1&&!/Histórico \(2\)/.test(await l.textContent()),'o 7.1 das estruturas não é uma revisão do 7.1 da arquitetura');await p.evaluate(()=>{const d=LPJ.S.desenhos.kEstruturas;window.__n=1});await l.getByRole('button',{name:/Histórico/}).click();await W();await p.getByRole('button',{name:/^Aprovar/}).first().click();await W();
+ const c=p.getByRole('button',{name:/^Aprovar/});if(await p.locator('.modal').count())await c.last().click();await W();
+ ok(await p.evaluate(()=>LPJ.S.desenhos.kEstruturas.estado==='aprovado'&&LPJ.S.desenhos.kArquitetura.estado==='aprovado'),'e aprovar um não substitui o outro')}
  ok(!errs.length,'sem erros na página '+errs.join(' | '));
  await b.close();console.log(fails?fails+' FALHAS':'TUDO OK')})().catch(e=>{console.log('FALHA:',e.message);process.exit(1)});

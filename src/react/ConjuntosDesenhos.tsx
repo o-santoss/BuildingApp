@@ -88,7 +88,7 @@ export function CarregarConjunto({ X, ficheiros, obraIni, faseIni, espIni, consu
     })();
     return () => { vivo = false; docs.forEach((d) => d.fechar()); };
   }, []);
-  const ultima = (num: string) => X.list("desenhos").filter((x: any) => chave(x) === chave({ obraId, numero: num })).sort((a: any, b: any) => String(b.revisao).localeCompare(String(a.revisao), undefined, { numeric: true }))[0];
+  const ultima = (num: string) => X.list("desenhos").filter((x: any) => chave(x) === chave({ obraId, especialidade: esp, numero: num })).sort((a: any, b: any) => String(b.revisao).localeCompare(String(a.revisao), undefined, { numeric: true }))[0];
   const versoes = conjuntosDe(X).filter((c) => c.obraId === obraId && c.fase === fase && (c.folhas[0].especialidade || "") === esp).map((c) => c.versao);
   const sugerida = Math.max(0, ...versoes) + 1;
   const ver = versao || String(sugerida);

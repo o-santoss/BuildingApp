@@ -55,7 +55,9 @@ export function proxRev(r: string) {
   if (/^[A-Y]$/i.test(s)) return String.fromCharCode(s.charCodeAt(0) + 1);
   return s + "+1";
 }
-export const chave = (d: any) => (d.obraId || "") + "|" + String(d.numero || "").trim().toUpperCase();
+// O mesmo desenho: a mesma obra, a mesma especialidade e o mesmo número. Sem a especialidade, a 9.1 das estruturas
+// substituía a 9.1 da arquitetura (02/01/2027). Os desenhos antigos, sem especialidade, contam como arquitetura.
+export const chave = (d: any) => (d.obraId || "") + "|" + (d.especialidade || "Arquitetura") + "|" + String(d.numero || "").trim().toUpperCase();
 
 // Quem pode carregar e rever desenhos numa obra: quem edita obras ou projetos (administrador, construtor,
 // gestor de projeto) e, em cada projeto, o responsável e quem tem «Desenhos» nas áreas em que escreve
@@ -78,7 +80,7 @@ function Formulario({ X, d, novoDesenho, consultar, fechar }: { X: any; d: any; 
   const existe = !!X.S.desenhos[d.id];
   const especs = especsPara(X, v.obraId, consultar), opEsp = v.especialidade && !especs.includes(v.especialidade) && !novoDesenho ? [v.especialidade, ...especs] : especs;
   const esp = opEsp.length === 1 ? opEsp[0] : opEsp.includes(v.especialidade) ? v.especialidade : "";
-  const anteriores = X.list("desenhos").filter((x: any) => x.id !== d.id && chave(x) === chave(v));
+  const anteriores = X.list("desenhos").filter((x: any) => x.id !== d.id && chave(x) === chave({ ...v, especialidade: esp }));
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!v.obraId) { X.toast("Escolha a obra."); return; }
